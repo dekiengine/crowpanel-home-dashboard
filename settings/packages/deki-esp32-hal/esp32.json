@@ -2,6 +2,7 @@
   "ESP32": {
     "drawOnBothCores": false,
     "hardwareFadeMemoryMB": 6,
-    "hardwareFades": true
+    "hardwareFades": true,
+    "wifiPowerSaving": false
   }
 }
