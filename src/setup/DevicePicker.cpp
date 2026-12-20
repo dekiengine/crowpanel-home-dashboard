@@ -1,0 +1,195 @@
+#include "setup/DevicePicker.h"
+
+#include "common/Style.h"
+#include "ha/Cards.h"
+#include "ha/Places.h"
+#include "ha/Words.h"
+
+#include <algorithm>
+#include <format>
+#include <memory>
+#include <utility>
+
+namespace Home
+{
+
+void DevicePicker::PickMany(Many many)
+{
+    // The same for as long as the screen is open
+    struct State
+    {
+        Many many;
+        std::string search;
+        std::vector<uint16_t> order;
+        bool sorted = false;
+    };
+    const auto state = std::make_shared<State>(State{ .many = std::move(many), .search = {}, .order = {} });
+    m_Screens.Push(
+        [this, state](SetupView& view)
+        {
+            view.title = state->many.title;
+            // Tapping one goes on by itself
+            view.leaves = state->many.one;
+            if (m_State.home.Empty())
+            {
+                view.kind = SetupView::Kind::Message;
+                view.warns = !m_Screens.Trouble().empty();
+                view.note = [this]
+                { return m_Screens.Trouble().empty() ? std::string("Getting your devices...") : m_Screens.Trouble(); };
+                return;
+            }
+            if (!state->sorted)
+            {
+                state->sorted = true;
+                state->order = m_State.home.Pick(state->many.use, state->search);
+                // What somebody can use comes before what only tells something
+                std::ranges::stable_partition(state->order,
+                                              [&](uint16_t i) { return !OnlyTells(m_State.home.Devices()[i]); });
+                // Those picked first; they stay where they are while somebody taps
+                std::ranges::stable_partition(
+                    state->order,
+                    [&](uint16_t i) { return state->many.has(m_State.home.Devices()[i].id) != state->many.one; });
+            }
+            view.note = [this, state]
+            {
+                if (state->order.empty())
+                {
+                    return state->search.empty() ? std::string("Home Assistant has none.")
+                                                 : std::string("Nothing found.");
+                }
+                if (state->many.one)
+                {
+                    // Those it does not show yet are first
+                    const bool all = state->many.has(m_State.home.Devices()[state->order.front()].id);
+                    return all ? std::string("All of them are on the panel. A new one goes in Home Assistant first.")
+                               : state->many.note;
+                }
+                const size_t n = state->many.count();
+                return n >= state->many.most ? std::format("{} picked, and that is all that fit", n)
+                                             : std::format("{} picked", n);
+            };
+            view.actions[0] = { .text = state->search.empty() ? "Search" : "\"" + state->search + "\"",
+                                .run = [this, state]
+                                {
+                                    m_Screens.Type("Find a device",
+                                                   "Part of its name, or its room. Leave it empty to see them all.",
+                                                   { .placeholder = "Lamp, window, kitchen",
+                                                     .text = state->search,
+                                                     .mayBeEmpty = true,
+                                                     .next = "Find",
+                                                     .done = [this, state](const std::string& typed)
+                                                     {
+                                                         state->search = typed;
+                                                         state->sorted = false;
+                                                         m_Screens.Pop();
+                                                         m_Screens.RedrawFromTop();
+                                                     } });
+                                } };
+            view.count = static_cast<int>(state->order.size());
+            view.row = [this, state](int i)
+            {
+                const ListedDevice& device = m_State.home.Devices()[state->order[static_cast<size_t>(i)]];
+                if (state->many.one)
+                {
+                    return SetupRow{ .name = m_State.NameOf(device),
+                                     .note = m_State.NoteOf(device),
+                                     .value = state->many.has(device.id) ? "On the panel" : "",
+                                     .end = SetupRow::End::Open };
+                }
+                return SetupRow{ .name = m_State.NameOf(device),
+                                 .note = m_State.NoteOf(device),
+                                 .end = SetupRow::End::Tick,
+                                 .ticked = state->many.has(device.id) };
+            };
+            view.tap = [this, state](int i, RowTap)
+            {
+                const ListedDevice& device = m_State.home.Devices()[state->order[static_cast<size_t>(i)]];
+                if (state->many.one)
+                {
+                    // A copy: it can take this screen away
+                    const auto flip = state->many.flip;
+                    flip(device);
+                    return;
+                }
+                if (state->many.has(device.id) || state->many.count() < state->many.most)
+                {
+                    state->many.flip(device);
+                    m_Screens.Refresh();
+                    m_Screens.RefreshNote();
+                }
+            };
+        });
+}
+
+void DevicePicker::PickIds(std::string title, Use use, size_t most, std::function<std::vector<std::string>&()> ids)
+{
+    PickMany({ .title = std::move(title),
+               .use = use,
+               .most = most,
+               .count = [ids] { return ids().size(); },
+               .has = [ids](std::string_view id) { return std::ranges::contains(ids(), id); },
+               .flip =
+                   [ids](const ListedDevice& device)
+               {
+                   std::vector<std::string>& list = ids();
+                   if (std::erase(list, device.id) == 0)
+                   {
+                       list.emplace_back(device.id);
+                   }
+               } });
+}
+
+void DevicePicker::PickOne(std::string title, Use use, std::string now, std::string none,
+                           std::function<void(std::string id, std::string name)> picked)
+{
+    m_Screens.Push(
+        [=, this](SetupView& view)
+        {
+            view.title = title;
+            // Tapping one is all there is to it
+            view.leaves = m_Screens.AtFirst();
+            if (m_State.home.Empty())
+            {
+                view.kind = SetupView::Kind::Message;
+                view.warns = !m_Screens.Trouble().empty();
+                view.note = [this]
+                { return m_Screens.Trouble().empty() ? std::string("Getting your devices...") : m_Screens.Trouble(); };
+                return;
+            }
+            const auto order = std::make_shared<std::vector<uint16_t>>(m_State.home.Pick(use, {}));
+            // The one picked now first
+            std::ranges::stable_partition(*order, [&](uint16_t i) { return m_State.home.Devices()[i].id == now; });
+            if (order->empty())
+            {
+                view.note = [] { return std::string("Home Assistant has none."); };
+            }
+            view.count = static_cast<int>(order->size()) + 1;
+            view.row = [this, order, now, none](int i)
+            {
+                if (i == 0)
+                {
+                    return SetupRow{ .name = none, .end = SetupRow::End::Tick, .ticked = now.empty() };
+                }
+                const ListedDevice& device = m_State.home.Devices()[(*order)[static_cast<size_t>(i - 1)]];
+                return SetupRow{ .name = m_State.NameOf(device),
+                                 .note = m_State.NoteOf(device),
+                                 .end = SetupRow::End::Tick,
+                                 .ticked = device.id == now };
+            };
+            view.tap = [this, order, picked](int i, RowTap)
+            {
+                if (i == 0)
+                {
+                    picked({}, {});
+                }
+                else
+                {
+                    const ListedDevice& device = m_State.home.Devices()[(*order)[static_cast<size_t>(i - 1)]];
+                    picked(std::string(device.id), m_State.NameOf(device));
+                }
+                m_Screens.Leave();
+            };
+        });
+}
+
+}

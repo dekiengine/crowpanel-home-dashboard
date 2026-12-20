@@ -1,0 +1,262 @@
+#include "ha/Places.h"
+
+#include "ha/Cards.h"
+
+#include <algorithm>
+#include <array>
+
+namespace Home
+{
+
+namespace
+{
+char Small(char c)
+{
+    return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
+}
+
+// "Bedroom blind" is in the bedroom, also when nobody said so
+bool CalledAfter(std::string_view name, std::string_view room)
+{
+    return !room.empty() && name.size() > room.size() && name[room.size()] == ' ' &&
+           std::ranges::equal(room, name.substr(0, room.size()), {}, Small, Small);
+}
+}
+
+bool Switches(std::string_view domain)
+{
+    static constexpr std::array<std::string_view, 5> kDomains{ "switch", "input_boolean", "fan", "humidifier",
+                                                               "light" };
+    return std::ranges::contains(kDomains, domain);
+}
+
+bool Heats(std::string_view domain)
+{
+    return domain == "climate" || domain == "water_heater";
+}
+
+namespace
+{
+bool Guards(std::string_view domain)
+{
+    static constexpr std::array<std::string_view, 5> kDomains{ "lock", "alarm_control_panel", "siren", "camera",
+                                                               "event" };
+    return std::ranges::contains(kDomains, domain);
+}
+
+// What keeps the home safe, or what plays, of the whole home: from each room,
+// then those of the cards that are in none
+std::vector<Spot> OfHome(const HomeSetup& setup, MenuPage::Kind kind)
+{
+    const bool safe = kind == MenuPage::Kind::Security;
+    const auto fits = [safe](std::string_view id)
+    { return safe ? Guards(DomainOf(id)) : DomainOf(id) == "media_player"; };
+    std::vector<Spot> out;
+    const auto add = [&out](const std::string& id, const RoomPlan* plan, int at)
+    {
+        if (!id.empty() && !std::ranges::contains(out, std::vector{ id }, &Spot::ids))
+        {
+            out.push_back({ .ids = { id },
+                            .room = plan ? plan->name : std::string(),
+                            .roomAt = at,
+                            .tellsRoom = plan != nullptr });
+        }
+    };
+    for (size_t i = 0; i < setup.rooms.size(); ++i)
+    {
+        const RoomPlan& plan = setup.rooms[i];
+        for (const std::string& id : plan.devices)
+        {
+            if (fits(id))
+            {
+                add(id, &plan, static_cast<int>(i));
+            }
+        }
+    }
+    // The cards' own are of their kind already: a doorbell can be a sensor
+    const std::vector<const std::string*> cards =
+        safe ? std::vector{ &setup.lock, &setup.camera, &setup.doorbell } : std::vector{ &setup.media };
+    for (const std::string* id : cards)
+    {
+        add(*id, nullptr, -1);
+    }
+    return out;
+}
+}
+
+std::vector<Spot> InRoom(const HomeSetup& setup, int room)
+{
+    std::vector<Spot> out;
+    if (room < 0 || static_cast<size_t>(room) >= setup.rooms.size())
+    {
+        return out;
+    }
+    const RoomPlan& plan = setup.rooms[static_cast<size_t>(room)];
+    const auto add = [&](const std::string& id, const std::string& name = {})
+    {
+        if (!id.empty() && !std::ranges::contains(out, std::vector{ id }, &Spot::ids))
+        {
+            out.push_back({ .ids = { id }, .name = name, .room = plan.name, .roomAt = room });
+        }
+    };
+    if (plan.lights.size() > 1)
+    {
+        out.push_back({ .ids = plan.lights, .name = "All lights", .room = plan.name, .roomAt = room });
+    }
+    for (const std::string& id : plan.lights)
+    {
+        add(id);
+    }
+    add(plan.climate);
+    for (const std::string& id : plan.devices)
+    {
+        add(id);
+    }
+    for (const NamedEntity& blind : setup.blinds)
+    {
+        if (CalledAfter(blind.name, plan.name))
+        {
+            add(blind.entity);
+        }
+    }
+    return out;
+}
+
+std::vector<Spot> OfKind(const HomeSetup& setup, MenuPage::Kind kind, std::span<const int> rooms)
+{
+    using Kind = MenuPage::Kind;
+    if (kind == Kind::Security || kind == Kind::Media)
+    {
+        return OfHome(setup, kind);
+    }
+    std::vector<Spot> out;
+    if (kind == Kind::Blinds)
+    {
+        for (const NamedEntity& blind : setup.blinds)
+        {
+            out.push_back({ .ids = { blind.entity }, .name = blind.name });
+        }
+        return out;
+    }
+    for (const int room : rooms)
+    {
+        const RoomPlan& plan = setup.rooms[static_cast<size_t>(room)];
+        const auto add = [&](const std::string& id)
+        { out.push_back({ .ids = { id }, .room = plan.name, .roomAt = room, .tellsRoom = true }); };
+        if (kind == Kind::Lights)
+        {
+            std::ranges::for_each(plan.lights, add);
+        }
+        if (kind == Kind::Heating && !plan.climate.empty())
+        {
+            add(plan.climate);
+        }
+        for (const std::string& id : plan.devices)
+        {
+            const std::string_view domain = DomainOf(id);
+            if ((kind == Kind::Heating && Heats(domain)) || (kind == Kind::Plugs && Switches(domain)))
+            {
+                add(id);
+            }
+        }
+    }
+    return out;
+}
+
+std::vector<Spot> OnPage(const MenuPage& page)
+{
+    std::vector<Spot> out;
+    for (const std::string& id : page.devices)
+    {
+        out.push_back({ .ids = { id }, .size = SizeOn(page, id) });
+    }
+    return out;
+}
+
+MenuPage Arranged(const HomeSetup& setup, const MenuPage& page)
+{
+    std::vector<int> rooms(setup.rooms.size());
+    for (size_t i = 0; i < rooms.size(); ++i)
+    {
+        rooms[i] = static_cast<int>(i);
+    }
+    const MenuPage shown = Dressed(page);
+    MenuPage out{ .kind = MenuPage::Kind::Own, .name = shown.name, .icon = shown.icon };
+    for (const Spot& spot : OfKind(setup, page.kind, rooms))
+    {
+        const std::string& id = spot.ids.front();
+        if (out.devices.size() < kMaxPageDevices && !std::ranges::contains(out.devices, id))
+        {
+            out.devices.push_back(id);
+        }
+    }
+    return out;
+}
+
+int CountOf(const HomeSetup& setup, MenuPage::Kind kind)
+{
+    using Kind = MenuPage::Kind;
+    if (kind == Kind::Home || kind == Kind::Own)
+    {
+        return 1;
+    }
+    if (kind == Kind::More)
+    {
+        return static_cast<int>(std::ranges::count_if(kAllCards, [&setup](Card card) { return HasCard(setup, card); }));
+    }
+    std::vector<int> all(setup.rooms.size());
+    for (size_t i = 0; i < all.size(); ++i)
+    {
+        all[i] = static_cast<int>(i);
+    }
+    return static_cast<int>(OfKind(setup, kind, all).size());
+}
+
+bool HasKind(const HomeSetup& setup, MenuPage::Kind kind)
+{
+    return CountOf(setup, kind) > 0;
+}
+
+std::vector<Cell> Pack(std::span<const TileSize> sizes, int across)
+{
+    std::vector<Cell> out;
+    // A row of bits for each row, one for each column taken
+    std::vector<uint32_t> taken;
+    for (const TileSize size : sizes)
+    {
+        Cell cell{ .wide = std::min(size == TileSize::Small ? 1 : 2, across), .tall = size == TileSize::Big ? 2 : 1 };
+        const uint32_t bits = (1u << cell.wide) - 1;
+        const auto free = [&](int row, int column)
+        {
+            if (cell.tall == 2 && row % 2 != 0)
+            {
+                return false;
+            }
+            for (int r = row; r < row + cell.tall; ++r)
+            {
+                if (static_cast<size_t>(r) < taken.size() && (taken[static_cast<size_t>(r)] & (bits << column)) != 0)
+                {
+                    return false;
+                }
+            }
+            return true;
+        };
+        while (!free(cell.row, cell.column))
+        {
+            if (++cell.column + cell.wide > across)
+            {
+                cell.column = 0;
+                ++cell.row;
+            }
+        }
+        taken.resize(std::max(taken.size(), static_cast<size_t>(cell.row + cell.tall)));
+        for (int r = cell.row; r < cell.row + cell.tall; ++r)
+        {
+            taken[static_cast<size_t>(r)] |= bits << cell.column;
+        }
+        out.push_back(cell);
+    }
+    return out;
+}
+
+}

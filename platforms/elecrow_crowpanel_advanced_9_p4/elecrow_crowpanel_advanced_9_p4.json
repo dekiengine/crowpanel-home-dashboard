@@ -1,0 +1,60 @@
+{
+  "bootScene": "platforms/elecrow_crowpanel_advanced_9_p4/boot.scene",
+  "colorFormat": "RGB565",
+  "defines": [
+    "ESP32"
+  ],
+  "displayName": "Elecrow CrowPanel Advanced 9\" (ESP32-P4)",
+  "externalMemorySize": 33554432,
+  "family": "espressif",
+  "framework": "espidf",
+  "frameworkOptions": {
+    "cpuFreqHz": 360000000,
+    "flashSize": 16777216,
+    "idfTarget": "esp32p4",
+    "mcuChip": "esp32p4",
+    "partitionTable": "# The program needs more than the usual 3 MB. userdata stays where it is,\n# so what a panel has saved is kept.\nnvs,      data, nvs,      0xa000,   0x4000,\notadata,  data, ota,      0xe000,   0x2000,\napp0,     app,  ota_0,    0x10000,  0x380000,\ngamedata, data, 0x40,     0x390000, 0xb70000,\nuserdata, data, littlefs, 0xf00000, 0x100000,\n",
+    "sdkconfig": [
+      "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y",
+      "CONFIG_ESP32P4_REV_MIN_100=y",
+      "CONFIG_CACHE_L2_CACHE_256KB=y",
+      "CONFIG_CACHE_L2_CACHE_LINE_128B=y"
+    ],
+    "wifiCoprocessor": "esp32c6",
+    "wifiCoprocessorSdkconfig": [
+      "CONFIG_ESP_HOSTED_SDIO_SLOT_1=y",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_BUS_WIDTH_4=y",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_CLK_KHZ=40000",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_PIN_CMD=19",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_PIN_CLK=18",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_PIN_D0=17",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_PIN_D1=16",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_PIN_D2=15",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_PIN_D3=14",
+      "CONFIG_ESP_HOSTED_HOST_RESET_GPIO=32",
+      "CONFIG_ESP_HOSTED_DFLT_TASK_FROM_SPIRAM=y",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_TX_Q_SIZE=10",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_RX_Q_SIZE=10",
+      "CONFIG_ESP_HOSTED_HOST_SDIO_RX_STAGING_SLOTS=1",
+      "CONFIG_EH_HOST_PORT_DMA_PREFER_SPIRAM=y",
+      "CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y"
+    ]
+  },
+  "id": "elecrow_crowpanel_advanced_9_p4",
+  "provides": [
+    "filesystem",
+    "threads",
+    "psram",
+    "spi",
+    "i2c",
+    "wifi",
+    "external-storage"
+  ],
+  "requiresPackages": [
+    "deki-esp32-integration",
+    "deki-display"
+  ],
+  "screenDiagonalInches": 9.0,
+  "screenHeight": 600,
+  "screenWidth": 1024
+}

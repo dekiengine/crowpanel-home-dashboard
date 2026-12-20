@@ -1,0 +1,189 @@
+{
+  "lockVersion": 1,
+  "packages": {
+    "deki-2d": {
+      "displayName": "deki-2d",
+      "installedVersion": "0.60.0",
+      "name": "deki-2d",
+      "packageType": "deki_package",
+      "requires": [
+        "deki-rendering",
+        "deki-input"
+      ],
+      "source": "custom"
+    },
+    "deki-audio": {
+      "displayName": "deki-audio",
+      "installedVersion": "0.60.0",
+      "name": "deki-audio",
+      "packageType": "deki_package",
+      "source": "custom"
+    },
+    "deki-ble": {
+      "commit": "dde13e73df2b1be31e748f5ee31504ec72591f40",
+      "description": "Bluetooth Low Energy interface: scanning, advertising, GATT server, connections",
+      "displayName": "BLE (abstract)",
+      "installedVersion": "0.60.0",
+      "name": "dekiengine/deki-ble",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-esp32-integration",
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-ble"
+    },
+    "deki-desktop-integration": {
+      "displayName": "deki-desktop-integration",
+      "installedVersion": "0.60.0",
+      "name": "deki-desktop-integration",
+      "packageType": "deki_package",
+      "source": "custom"
+    },
+    "deki-display": {
+      "displayName": "deki-display",
+      "installedVersion": "0.60.0",
+      "name": "deki-display",
+      "packageType": "deki_package",
+      "requires": [
+        "deki-spi",
+        "deki-gpio",
+        "deki-i2c",
+        "deki-input",
+        "deki-rendering"
+      ],
+      "source": "custom"
+    },
+    "deki-elecrow-boards": {
+      "displayName": "deki-elecrow-boards",
+      "installedVersion": "0.60.0",
+      "name": "deki-elecrow-boards",
+      "packageType": "deki_package",
+      "requires": [
+        "deki-esp32-integration",
+        "deki-display",
+        "deki-input",
+        "deki-i2c",
+        "deki-gpio",
+        "deki-sdcard",
+        "deki-audio",
+        "deki-i2s"
+      ],
+      "source": "custom"
+    },
+    "deki-esp32-integration": {
+      "displayName": "deki-esp32-integration",
+      "installedVersion": "0.60.0",
+      "name": "deki-esp32-integration",
+      "packageType": "deki_package",
+      "requires": [
+        "deki-wifi",
+        "deki-ble",
+        "deki-http",
+        "deki-i2s",
+        "deki-uart",
+        "deki-i2c",
+        "deki-gpio",
+        "deki-sdcard",
+        "deki-rendering"
+      ],
+      "resolvedBy": "deki-elecrow-boards",
+      "source": "custom"
+    },
+    "deki-gpio": {
+      "displayName": "deki-gpio",
+      "installedVersion": "0.60.0",
+      "name": "deki-gpio",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-display",
+      "source": "custom"
+    },
+    "deki-http": {
+      "displayName": "deki-http",
+      "installedVersion": "0.60.0",
+      "name": "deki-http",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-esp32-integration",
+      "source": "custom"
+    },
+    "deki-i2c": {
+      "displayName": "deki-i2c",
+      "installedVersion": "0.60.0",
+      "name": "deki-i2c",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-display",
+      "source": "custom"
+    },
+    "deki-i2s": {
+      "displayName": "deki-i2s",
+      "installedVersion": "0.60.0",
+      "name": "deki-i2s",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-elecrow-boards",
+      "source": "custom"
+    },
+    "deki-input": {
+      "displayName": "deki-input",
+      "installedVersion": "0.60.0",
+      "name": "deki-input",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-2d",
+      "source": "custom"
+    },
+    "deki-rendering": {
+      "displayName": "deki-rendering",
+      "installedVersion": "0.60.0",
+      "name": "deki-rendering",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-2d",
+      "source": "custom"
+    },
+    "deki-sdcard": {
+      "displayName": "deki-sdcard",
+      "installedVersion": "0.60.0",
+      "name": "deki-sdcard",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-elecrow-boards",
+      "source": "custom"
+    },
+    "deki-sdl3-integration": {
+      "displayName": "deki-sdl3-integration",
+      "installedVersion": "0.60.0",
+      "name": "deki-sdl3-integration",
+      "packageType": "deki_package",
+      "requires": [
+        "deki-input"
+      ],
+      "source": "custom"
+    },
+    "deki-spi": {
+      "displayName": "deki-spi",
+      "installedVersion": "0.60.0",
+      "name": "deki-spi",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-display",
+      "source": "custom"
+    },
+    "deki-tween": {
+      "displayName": "deki-tween",
+      "installedVersion": "0.40.0",
+      "name": "deki-tween",
+      "packageType": "deki_package",
+      "requires": [],
+      "source": "custom"
+    },
+    "deki-uart": {
+      "displayName": "deki-uart",
+      "installedVersion": "0.60.0",
+      "name": "deki-uart",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-esp32-integration",
+      "source": "custom"
+    },
+    "deki-wifi": {
+      "displayName": "deki-wifi",
+      "installedVersion": "0.60.0",
+      "name": "deki-wifi",
+      "packageType": "deki_package",
+      "resolvedBy": "deki-esp32-integration",
+      "source": "custom"
+    }
+  }
+}

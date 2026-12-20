@@ -1,0 +1,561 @@
+{
+  "formatVersion": 1,
+  "objects": [
+    {
+      "active": true,
+      "children": [
+        {
+          "active": true,
+          "children": [
+            {
+              "active": true,
+              "children": [
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "1b38cfd4-2210-fde4-3d6d-69e4164f1cc5",
+                        "width": 1.6875,
+                        "height": 1.6875,
+                        "tintColor": "#8793A6FF",
+                        "sortingOrder": 49,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 4,
+                  "name": "Icon",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.5625,
+                    "scaleY": 0.5625,
+                    "x": -27.625,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::TextComponent",
+                      "properties": {
+                        "text": "",
+                        "font": {
+                          "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
+                          "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
+                        },
+                        "fontSize": 16,
+                        "width": 32.5,
+                        "height": 1.5,
+                        "color": "#EEF2F8FF",
+                        "align": "Left",
+                        "verticalAlign": "Middle",
+                        "pixelScale": 1,
+                        "sortingOrder": 49,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "decorationColor": "#000000FF"
+                      }
+                    }
+                  ],
+                  "id": 5,
+                  "name": "Name",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": -10.0,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::TextComponent",
+                      "properties": {
+                        "text": "",
+                        "font": {
+                          "guid": "394c475f-bf20-d86a-6adb-ad18993675d4",
+                          "source": "31e1d123-aff2-48db-bb38-aecad841cd37"
+                        },
+                        "fontSize": 12,
+                        "width": 32.5,
+                        "height": 1.125,
+                        "color": "#8793A6FF",
+                        "align": "Left",
+                        "verticalAlign": "Middle",
+                        "pixelScale": 1,
+                        "sortingOrder": 49,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "decorationColor": "#000000FF"
+                      }
+                    }
+                  ],
+                  "id": 6,
+                  "name": "Note",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": -10.0,
+                    "y": -0.75
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::TextComponent",
+                      "properties": {
+                        "text": "",
+                        "font": {
+                          "guid": "394c475f-bf20-d86a-6adb-ad18993675d4",
+                          "source": "31e1d123-aff2-48db-bb38-aecad841cd37"
+                        },
+                        "fontSize": 14,
+                        "width": 18.75,
+                        "height": 1.3125,
+                        "color": "#8793A6FF",
+                        "align": "Right",
+                        "verticalAlign": "Middle",
+                        "pixelScale": 1,
+                        "sortingOrder": 49,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "decorationColor": "#000000FF"
+                      }
+                    }
+                  ],
+                  "id": 7,
+                  "name": "Value",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 16.375,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "baf2bc76-1e26-99c9-3d6f-4e72084be35d",
+                        "width": 1.25,
+                        "height": 1.25,
+                        "tintColor": "#8793A6FF",
+                        "sortingOrder": 49,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 8,
+                  "name": "Open",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.41667,
+                    "scaleY": 0.41667,
+                    "x": 28.0,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::SpriteComponent",
+                          "properties": {
+                            "sprite": "1b61a8d4-2233-c0b3-39b8-249236293446",
+                            "width": 1.125,
+                            "height": 1.125,
+                            "tintColor": "#0A0E15FF",
+                            "sortingOrder": 50,
+                            "renderMode": "Normal",
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "flipHorizontal": false,
+                            "flipVertical": false
+                          }
+                        }
+                      ],
+                      "id": 10,
+                      "name": "Mark",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 0.375,
+                        "scaleY": 0.375,
+                        "x": 0.0,
+                        "y": 0.0
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 1.75,
+                        "height": 1.75,
+                        "color": "#263043FF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 49,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 9,
+                  "name": "Tick",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 27.75,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::SpriteComponent",
+                          "properties": {
+                            "sprite": "fd1a391f-1707-b7ca-8def-7f36140f7f2c",
+                            "width": 1.25,
+                            "height": 1.25,
+                            "tintColor": "#FFFFFFFF",
+                            "sortingOrder": 50,
+                            "renderMode": "Normal",
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "flipHorizontal": false,
+                            "flipVertical": false
+                          }
+                        }
+                      ],
+                      "id": 12,
+                      "name": "Up icon",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 0.41667,
+                        "scaleY": 0.41667,
+                        "x": 0.0,
+                        "y": 0.0
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 2.5,
+                        "height": 2.5,
+                        "color": "#263043FF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 49,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    },
+                    {
+                      "type": "DekiInput::InputCollider",
+                      "properties": {
+                        "width": 3.25,
+                        "height": 3.5,
+                        "consumeInput": true,
+                        "paddingBottom": 0.0,
+                        "paddingLeft": 0.0,
+                        "paddingRight": 0.0,
+                        "paddingTop": 0.0
+                      }
+                    },
+                    {
+                      "type": "Deki2D::ButtonComponent",
+                      "properties": {
+                        "inputCollider": 11,
+                        "isEnabled": true,
+                        "state": "Normal"
+                      }
+                    }
+                  ],
+                  "id": 11,
+                  "name": "Up",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 21.375,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::SpriteComponent",
+                          "properties": {
+                            "sprite": "1b50b5d4-2225-6397-3dae-83e41686dfe8",
+                            "width": 1.25,
+                            "height": 1.25,
+                            "tintColor": "#FFFFFFFF",
+                            "sortingOrder": 50,
+                            "renderMode": "Normal",
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "flipHorizontal": false,
+                            "flipVertical": false
+                          }
+                        }
+                      ],
+                      "id": 14,
+                      "name": "Down icon",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 0.41667,
+                        "scaleY": 0.41667,
+                        "x": 0.0,
+                        "y": 0.0
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 2.5,
+                        "height": 2.5,
+                        "color": "#263043FF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 49,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    },
+                    {
+                      "type": "DekiInput::InputCollider",
+                      "properties": {
+                        "width": 3.25,
+                        "height": 3.5,
+                        "consumeInput": true,
+                        "paddingBottom": 0.0,
+                        "paddingLeft": 0.0,
+                        "paddingRight": 0.0,
+                        "paddingTop": 0.0
+                      }
+                    },
+                    {
+                      "type": "Deki2D::ButtonComponent",
+                      "properties": {
+                        "inputCollider": 13,
+                        "isEnabled": true,
+                        "state": "Normal"
+                      }
+                    }
+                  ],
+                  "id": 13,
+                  "name": "Down",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 24.625,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::SpriteComponent",
+                          "properties": {
+                            "sprite": "1b54c0d4-2229-5f1f-39cc-5292363a2b7a",
+                            "width": 1.25,
+                            "height": 1.25,
+                            "tintColor": "#FFFFFFFF",
+                            "sortingOrder": 50,
+                            "renderMode": "Normal",
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "flipHorizontal": false,
+                            "flipVertical": false
+                          }
+                        }
+                      ],
+                      "id": 16,
+                      "name": "Remove icon",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 0.41667,
+                        "scaleY": 0.41667,
+                        "x": 0.0,
+                        "y": 0.0
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 2.5,
+                        "height": 2.5,
+                        "color": "#263043FF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 49,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    },
+                    {
+                      "type": "DekiInput::InputCollider",
+                      "properties": {
+                        "width": 3.25,
+                        "height": 3.5,
+                        "consumeInput": true,
+                        "paddingBottom": 0.0,
+                        "paddingLeft": 0.0,
+                        "paddingRight": 0.0,
+                        "paddingTop": 0.0
+                      }
+                    },
+                    {
+                      "type": "Deki2D::ButtonComponent",
+                      "properties": {
+                        "inputCollider": 15,
+                        "isEnabled": true,
+                        "state": "Normal"
+                      }
+                    }
+                  ],
+                  "id": 15,
+                  "name": "Remove",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 27.875,
+                    "y": 0.0
+                  }
+                }
+              ],
+              "components": [
+                {
+                  "type": "Deki2D::ShapeComponent",
+                  "properties": {
+                    "kind": "Rectangle",
+                    "width": 59.0,
+                    "height": 3.5,
+                    "color": "#1C2534FF",
+                    "cornerRadius": 0.875,
+                    "lineWidth": 0.0,
+                    "sortingOrder": 48,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false
+                  }
+                },
+                {
+                  "type": "DekiInput::InputCollider",
+                  "properties": {
+                    "width": 59.0,
+                    "height": 3.5,
+                    "consumeInput": true,
+                    "paddingBottom": 0.0,
+                    "paddingLeft": 0.0,
+                    "paddingRight": 0.0,
+                    "paddingTop": 0.0
+                  }
+                },
+                {
+                  "type": "Deki2D::ButtonComponent",
+                  "properties": {
+                    "inputCollider": 3,
+                    "isEnabled": true,
+                    "state": "Normal"
+                  }
+                }
+              ],
+              "id": 3,
+              "name": "Face",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 0.0
+              }
+            }
+          ],
+          "components": [],
+          "id": 2,
+          "name": "Row body",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        }
+      ],
+      "components": [
+        {
+          "type": "Deki2D::ScrollElement",
+          "properties": {
+            "width": 59.0,
+            "height": 3.5
+          }
+        }
+      ],
+      "id": 1,
+      "name": "Setup row",
+      "transform": {
+        "rotation": 0.0,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "x": 0.0,
+        "y": 0.0
+      }
+    }
+  ]
+}

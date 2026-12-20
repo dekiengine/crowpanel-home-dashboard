@@ -1,0 +1,86 @@
+#pragma once
+
+// The panel as a picture on the wall, while nobody uses it. It comes up out of
+// the dark over everything, goes on to the next picture now and then, and is
+// gone with the first touch.
+
+#include "art/ArtSettings.h"
+#include "art/Gallery.h"
+#include "common/Parts.h"
+#include "common/Style.h"
+
+#include <array>
+#include <optional>
+#include <random>
+#include <string>
+
+namespace Home
+{
+
+class ArtScreen
+{
+public:
+    void Wire(const Parts& parts, Gallery& gallery);
+    // `idle`: seconds since the last touch. `time`: what the clock on it says.
+    void Update(float seconds, float idle, const ArtSettings& settings, const std::string& time);
+    // At once, whatever the settings say about when.
+    void ShowNow() { m_Now = true; }
+    // The panel is wanted back; with the next Update, so that this touch is
+    // not one on what is under the picture.
+    void Touched() { m_Now = false; }
+    // It has the whole screen: the panel under it is switched off.
+    bool IsUp() const { return m_Up; }
+
+private:
+    // Something written on the picture
+    struct Caption
+    {
+        Deki2D::TextComponent* text = nullptr;
+        // Behind it, where the photo is busy
+        Deki2D::SpriteComponent* haze = nullptr;
+    };
+
+    void Close();
+    void AskNext(const ArtSettings& settings);
+    void Put(Gallery::Ready next, const ArtSettings& settings);
+    // `there`: how much of it has come up, 0 to 1.
+    void Write(const Caption& caption, const Blend& blend, float there);
+    // The photographer's name: in the top right corner of a photo, under the
+    // right end of one on a mat.
+    void ShowCredit();
+    void ShowTime(const ArtSettings& settings, const std::string& time);
+    void SetPanel(bool shown);
+
+    Gallery* m_Gallery = nullptr;
+    Deki::Object* m_Root = nullptr;
+    Deki2D::ShapeComponent* m_Back = nullptr;
+    Deki2D::ShapeComponent* m_Edge = nullptr;
+    Deki2D::SpriteComponent* m_Picture = nullptr;
+    Caption m_Time;
+    Caption m_Credit;
+    // Where the scene puts the name, on a photo with no mat
+    float m_CreditX = 0.0f;
+    float m_CreditY = 0.0f;
+    Deki2D::ShapeComponent* m_Veil = nullptr;
+    // What is under it, and which of those were on
+    std::array<Deki::Object*, 7> m_Panel{};
+    std::array<bool, 7> m_WasOn{};
+
+    bool m_Now = false;
+    bool m_Up = false;
+    // The one on the wall, and the one to follow
+    Gallery::Ready m_Shown;
+    std::optional<Gallery::Ready> m_Next;
+    ArtSettings::Mat m_ShownMat = ArtSettings::Mat::None;
+    int m_Ticket = 0;
+    std::string m_Last;
+    std::string m_ShownId;
+    // Those in a row that could not be read
+    int m_Failed = 0;
+    // How dark, 0 to 1
+    float m_Dark = 0.0f;
+    float m_Seconds = 0.0f;
+    std::minstd_rand m_Random;
+};
+
+}

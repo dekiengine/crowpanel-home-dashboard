@@ -1,0 +1,49 @@
+#pragma once
+
+// How a tile of the board looks: its words, its icon and the colour of its
+// button, for a room or a device; and how lit it is drawn.
+
+#include "common/Style.h"
+#include "ha/Thing.h"
+#include "home/House.h"
+
+#include <string>
+#include <string_view>
+
+namespace Home
+{
+
+struct TileLook
+{
+    std::string name;
+    std::string says;
+    // In the corner: how warm it is
+    std::string corner;
+    std::string_view icon{};
+    Deki::Color colour{};
+};
+
+// How lit a room with its light at its lowest is drawn
+inline constexpr float kLitLeast = 0.3f;
+
+// The tile to add something: a room on the page of rooms, else a device.
+TileLook LookOfNew(bool room);
+TileLook LookOf(const House::Room& room);
+TileLook LookOf(const ThingState& thing);
+
+// 0 off; on, from kLitLeast at its lowest to 1
+float LitOf(const House::Room& room);
+float LitOf(const ThingState& thing);
+
+// What goes on in the room, on one line: "80% · Heating"; in one with only
+// plugs and such, how many are on.
+std::string RoomSays(const House::Room& room);
+
+// One of kSwatches as the panel shows it: on a tile's button, a dot to pick,
+// a light's bar.
+Deki::Color SwatchColour(int swatch);
+
+// From `a` to `b`, `t` of the way.
+Deki::Color Mix(const Deki::Color& a, const Deki::Color& b, float t);
+
+}

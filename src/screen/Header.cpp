@@ -1,0 +1,152 @@
+#include "screen/Header.h"
+
+#include <cmath>
+#include <format>
+#include <numbers>
+#include <string>
+#include <utility>
+
+namespace Home
+{
+
+void Header::Wire(const Parts& parts, std::function<void()> wifiChip, std::function<void()> settings)
+{
+    m_Greeting = parts.Get<Deki2D::TextComponent>("Greeting");
+    m_Date = parts.Get<Deki2D::TextComponent>("Date");
+    m_Clock = parts.Get<Deki2D::TextComponent>("Clock");
+    parts.Button("Wifi chip", std::move(wifiChip));
+    parts.Button("Settings chip", std::move(settings));
+    m_WifiIcons = { parts.Find("Wifi chip off"), parts.Find("Wifi chip low"), parts.Find("Wifi chip mid"),
+                    parts.Find("Wifi chip full") };
+    m_WifiDot = parts.Get<Deki2D::ShapeComponent>("Wifi chip dot");
+    m_Weather = parts.Get<Deki2D::TextComponent>("Weather");
+    m_WeatherIcons = { parts.Find("Weather icon"), parts.Find("Weather sun"), parts.Find("Weather moon"),
+                       parts.Find("Weather cloud"), parts.Find("Weather rain"), parts.Find("Weather snow") };
+    parts.Button("Clock", [this] { ShowFps(!m_ShowFps); });
+}
+
+void Header::Update(float seconds, const HomeClock& clock, const WiFiPage& wifi)
+{
+    CountFrames(seconds);
+    ShowClock(clock, wifi);
+    ShowWifi(wifi);
+}
+
+void Header::ShowWeather(std::optional<float> degrees, Sky sky)
+{
+    if (!degrees)
+    {
+        HideWeather();
+        return;
+    }
+    SetText(m_Weather, std::format("{}°", std::lround(*degrees)));
+    if (sky != m_ShownSky)
+    {
+        m_ShownSky = sky;
+        for (size_t i = 0; i < m_WeatherIcons.size(); ++i)
+        {
+            SetShown(m_WeatherIcons[i], i == static_cast<size_t>(sky));
+        }
+    }
+}
+
+void Header::HideWeather()
+{
+    m_ShownSky.reset();
+    SetText(m_Weather, "");
+    for (Deki::Object* icon : m_WeatherIcons)
+    {
+        SetShown(icon, false);
+    }
+}
+
+void Header::SetNotice(const std::string& notice)
+{
+    if (notice != m_Notice)
+    {
+        m_Notice = notice;
+        m_ShownSecond = -1;
+        if (m_Date)
+        {
+            m_Date->SetColor(notice.empty() ? kDim : kWarm);
+        }
+    }
+}
+
+// Frames counted over each second.
+void Header::CountFrames(float seconds)
+{
+    ++m_FpsFrames;
+    m_FpsSeconds += seconds;
+    if (m_FpsSeconds >= 1.0f)
+    {
+        m_Fps = static_cast<int>(std::lround(m_FpsFrames / m_FpsSeconds));
+        m_FpsFrames = 0;
+        m_FpsSeconds = 0.0f;
+    }
+}
+
+void Header::ShowClock(const HomeClock& clock, const WiFiPage& wifi)
+{
+    const HomeClock::Time& now = clock.Now();
+    // Nothing until there is a time to show
+    const int minute = clock.IsReal() ? now.MinuteOfDay() : -1;
+    if (minute != m_ShownMinute)
+    {
+        m_ShownMinute = minute;
+        SetText(m_Clock, clock.Text());
+        SetText(m_Greeting, clock.IsReal() ? HomeClock::Greeting(now.hour) : "Hello");
+    }
+    // The date once there is one; until then, how the Wi-Fi is. Once a second:
+    // it is a new string each time.
+    if (!clock.IsReal() || now.second != m_ShownSecond || clock.IsReal() != m_ShownReal)
+    {
+        m_ShownSecond = now.second;
+        m_ShownReal = clock.IsReal();
+        const std::string date = !m_Notice.empty() ? m_Notice
+                                 : m_ShownReal     ? HomeClock::Date(now) : wifi.Says();
+        SetText(m_Date, m_ShowFps ? std::format("{}  ·  {} fps", date, m_Fps) : date);
+    }
+}
+
+// The signal, or a dot when Wi-Fi wants seeing to.
+void Header::ShowWifi(const WiFiPage& wifi)
+{
+    using enum WiFiPage::Signal;
+    const WiFiPage::Signal signal = wifi.GetSignal();
+    if (signal != m_ShownSignal)
+    {
+        m_ShownSignal = signal;
+        const int shown = signal == Low ? 1 : signal == Mid ? 2 : signal == Full || signal == Connecting ? 3 : 0;
+        for (int i = 0; i < static_cast<int>(m_WifiIcons.size()); ++i)
+        {
+            if (m_WifiIcons[i] && m_WifiIcons[i]->IsActive() != (i == shown))
+            {
+                m_WifiIcons[i]->SetActive(i == shown);
+            }
+        }
+        if (m_WifiDot)
+        {
+            m_WifiDot->color = signal == None || signal == Off ? kWarm : WithAlpha(kWarm, 0.0f);
+        }
+    }
+    // Joining: the icon breathes.
+    if (signal == Connecting || m_WifiPulse > 0.0f)
+    {
+        // Kept to a turn: sinf is slow on large angles.
+        constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
+        m_WifiPulse = signal == Connecting ? std::fmod(m_WifiPulse + 0.05f, kTurn) : 0.0f;
+        if (auto* sprite = m_WifiIcons[3] ? m_WifiIcons[3]->GetComponent<Deki2D::SpriteComponent>() : nullptr)
+        {
+            const float a = signal == Connecting ? 0.45f + 0.4f * std::sin(m_WifiPulse) : 1.0f;
+            sprite->tintColor = WithAlpha(kDim, a);
+        }
+    }
+}
+
+std::string Header::Outside() const
+{
+    return m_Weather && m_Weather->GetOwner()->IsActive() ? std::string(m_Weather->GetText()) : std::string();
+}
+
+}

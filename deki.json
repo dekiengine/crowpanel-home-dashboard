@@ -1,0 +1,36 @@
+{
+  "activePlatformId": "elecrow_crowpanel_advanced_9_p4",
+  "engine": "deki",
+  "engineVersion": "0.70.0",
+  "forceIncludeGuids": [
+    "d39b00a7-49ce-d771-3083-994c83ba4bb7",
+    "cca16531-60fd-40fd-7112-8d1e635a6326",
+    "bf8ff765-03a9-86ca-731b-4cf9fcd025ce",
+    "96a36145-f88a-d12a-ce34-ee52230607cd",
+    "91ae0c76-4346-07e5-14db-e50cf79e9251",
+    "6c56197c-0f84-8a2a-5145-3a282bbbdcae",
+    "69c3e54a-ac8a-0b65-b629-c70178ad794c",
+    "f211443a-2ce7-dd4b-8432-2d5101045a33",
+    "17069a51-c1e4-ad39-3fb4-127b90e6ef0c",
+    "5320b78c-2f6a-d933-3b3a-136c05230f1a",
+    "2766d7bc-8a6f-2647-ab72-0dd3970d2497",
+    "0b5b2b75-f332-f5bd-a343-7a7fe8768396"
+  ],
+  "lastSavedBy": "0.70.0",
+  "name": "CrowPanel Home Dashboard",
+  "projectChecks": {
+    "deferred-destroy": true,
+    "deprecated-packages-0-50": true,
+    "editable-packages-0-40": true,
+    "rotation-code": true,
+    "rotation-scenes": true,
+    "version-macros": true
+  },
+  "renderPipelineGuid": "90e7ce28-2d91-48f6-9f01-9a6f0992e0b4",
+  "startupScene": "scenes/home.scene",
+  "structure": "v5",
+  "tags": [
+    "transform_2d"
+  ],
+  "version": "1.0"
+}

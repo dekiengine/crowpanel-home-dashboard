@@ -1,0 +1,7 @@
+{
+  "ESP32": {
+    "drawOnBothCores": false,
+    "hardwareFadeMemoryMB": 6,
+    "hardwareFades": true
+  }
+}

@@ -1,0 +1,406 @@
+#include "ha/HomeList.h"
+
+#include "ha/Messages.h"
+#include "net/WebSocket.h"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <optional>
+#include <thread>
+#include <utility>
+
+namespace Home
+{
+
+namespace
+{
+using namespace std::chrono_literals;
+using Clock = std::chrono::steady_clock;
+
+char Low(char c)
+{
+    return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
+}
+
+bool Has(std::string_view text, std::string_view word)
+{
+    return std::ranges::search(text, word, [](char a, char b) { return Low(a) == Low(b); }).begin() != text.end();
+}
+
+bool HasAny(const ListedDevice& device, std::initializer_list<std::string_view> words)
+{
+    return std::ranges::any_of(words, [&](std::string_view w) { return Has(device.name, w) || Has(device.id, w); });
+}
+
+// Cuts the next part off `left`, up to `end`.
+std::string_view Cut(std::string_view& left, char end)
+{
+    const size_t at = left.find(end);
+    const std::string_view part = left.substr(0, at);
+    left.remove_prefix(at == std::string_view::npos ? left.size() : at + 1);
+    return part;
+}
+}
+
+HomeList::HomeList(std::string text)
+    : m_Text(std::make_unique<const std::string>(std::move(text)))
+{
+    std::string_view left = *m_Text;
+    m_Devices.reserve(static_cast<size_t>(std::ranges::count(left, '\n')));
+    std::vector<std::pair<std::string_view, std::string_view>> floors;
+    // Each room with a floor, and that one's id
+    std::vector<std::pair<std::string_view, std::string_view>> onFloor;
+    while (!left.empty())
+    {
+        std::string_view line = Cut(left, '\n');
+        const std::string_view kind = Cut(line, '\t');
+        const std::string_view id = Cut(line, '\t');
+        const std::string_view name = Cut(line, '\t');
+        const std::string_view third = Cut(line, '\t');
+        if (kind == "F")
+        {
+            floors.emplace_back(id, name);
+        }
+        else if (kind == "A")
+        {
+            const auto there = std::ranges::find(onFloor, id, &std::pair<std::string_view, std::string_view>::first);
+            const std::string_view floorId = there != onFloor.end() ? there->second : std::string_view();
+            const auto floor =
+                std::ranges::find(floors, floorId, &std::pair<std::string_view, std::string_view>::first);
+            m_Rooms.push_back(
+                { .id = id, .name = name, .floor = floor != floors.end() ? floor->second : std::string_view() });
+        }
+        else if (kind == "L")
+        {
+            onFloor.emplace_back(id, name);
+        }
+        else if (kind == "M")
+        {
+            m_Meters.emplace_back(id, name);
+        }
+        // Places in the list are 16 bits wide
+        else if (kind == "E" && IsEntityId(id) && m_Devices.size() < 0xFFFF)
+        {
+            const std::string_view cls = Cut(line, '\t');
+            m_Devices.push_back({ .id = id,
+                                  .name = name.empty() ? id : name,
+                                  .room = third,
+                                  .cls = cls,
+                                  .pauses = Cut(line, '\t') == "pauses" });
+        }
+    }
+    std::ranges::sort(m_Devices,
+                      [](const ListedDevice& a, const ListedDevice& b)
+                      {
+                          return std::ranges::lexicographical_compare(a.name, b.name,
+                                                                      [](char x, char y) { return Low(x) < Low(y); });
+                      });
+}
+
+std::string HomeList::Meters(std::string_view what) const
+{
+    std::string out;
+    for (const auto& [use, meter] : m_Meters)
+    {
+        if (use == what)
+        {
+            out += (out.empty() ? "" : " ") + std::string(meter);
+        }
+    }
+    return out;
+}
+
+const ListedDevice* HomeList::Find(std::string_view id) const
+{
+    const auto found = std::ranges::find(m_Devices, id, &ListedDevice::id);
+    return found != m_Devices.end() ? &*found : nullptr;
+}
+
+std::string_view HomeList::RoomOf(const ListedDevice& device) const
+{
+    const auto room = std::ranges::find(m_Rooms, device.room, &ListedRoom::id);
+    return device.room.empty() || room == m_Rooms.end() ? std::string_view() : room->name;
+}
+
+std::vector<uint16_t> HomeList::Pick(Use use, std::string_view search) const
+{
+    std::vector<uint16_t> out;
+    for (size_t i = 0; i < m_Devices.size(); ++i)
+    {
+        const ListedDevice& device = m_Devices[i];
+        bool fits = Fits(device, use);
+        std::string_view left = search;
+        while (fits && !left.empty())
+        {
+            const std::string_view word = Cut(left, ' ');
+            fits = word.empty() || Has(device.name, word) || Has(device.id, word) || Has(RoomOf(device), word);
+        }
+        if (fits)
+        {
+            out.push_back(static_cast<uint16_t>(i));
+        }
+    }
+    return out;
+}
+
+bool OnlyTells(const ListedDevice& device)
+{
+    const std::string_view domain = DomainOf(device.id);
+    return domain == "sensor" || domain == "binary_sensor" || domain == "event";
+}
+
+bool Fits(const ListedDevice& device, Use use)
+{
+    const std::string_view domain = DomainOf(device.id);
+    const auto is = [domain](std::initializer_list<std::string_view> domains)
+    { return std::ranges::find(domains, domain) != domains.end(); };
+    const bool sensor = domain == "sensor";
+    switch (use)
+    {
+        case Use::Light: return domain == "light";
+        case Use::Other: return is({ "switch", "fan", "climate", "humidifier", "water_heater", "input_boolean" });
+        case Use::InRoom:
+            return Fits(device, Use::Other) ||
+                   is({ "cover", "media_player", "vacuum", "lock", "camera", "valve", "lawn_mower",
+                        "alarm_control_panel", "siren" });
+        case Use::Climate: return domain == "climate";
+        case Use::Temperature: return sensor && device.cls == "temperature";
+        case Use::Humidity: return sensor && device.cls == "humidity";
+        case Use::Blind: return domain == "cover";
+        case Use::Scene: return is({ "scene", "script" });
+        case Use::Media: return domain == "media_player";
+        case Use::Weather: return domain == "weather";
+        case Use::Vacuum: return domain == "vacuum";
+        case Use::Lock: return domain == "lock";
+        case Use::Doorbell:
+            return domain == "event" ||
+                   (domain == "binary_sensor" && (device.cls.empty() || device.cls == "occupancy" ||
+                                                  device.cls == "motion" || device.cls == "sound"));
+        case Use::Camera: return domain == "camera";
+        case Use::Power: return sensor && device.cls == "power";
+        case Use::Energy: return sensor && device.cls == "energy";
+        case Use::Tile: return true;
+        case Use::Any: return true;
+    }
+    return false;
+}
+
+namespace
+{
+// The devices, as Suggest has them, without a menu
+HomeSetup SuggestDevices(const HomeList& list)
+{
+    HomeSetup setup;
+    const std::vector<ListedDevice>& devices = list.Devices();
+    const auto first = [&](Use use, std::optional<std::string_view> room = {})
+    {
+        const auto found = std::ranges::find_if(devices, [&](const ListedDevice& d)
+                                                { return Fits(d, use) && (!room || d.room == *room); });
+        return found != devices.end() ? std::string(found->id) : std::string();
+    };
+    const auto named = [&](Use use, std::initializer_list<std::string_view> words)
+    {
+        const auto found =
+            std::ranges::find_if(devices, [&](const ListedDevice& d) { return Fits(d, use) && HasAny(d, words); });
+        return found != devices.end() ? std::string(found->id) : std::string();
+    };
+
+    // A level's name is worth its place only where there are several
+    const bool levels = std::ranges::any_of(list.Rooms(), [&](const ListedRoom& r)
+                                            { return !r.floor.empty() && r.floor != list.Rooms().front().floor; });
+    for (const ListedRoom& r : list.Rooms())
+    {
+        RoomPlan room{ .name = std::string(r.name),
+                       .floor = levels ? std::string(r.floor) : std::string(),
+                       .lights = {},
+                       .climate = first(Use::Climate, r.id),
+                       .temperature = first(Use::Temperature, r.id),
+                       .humidity = first(Use::Humidity, r.id) };
+        for (const ListedDevice& d : devices)
+        {
+            if (d.room != r.id || d.id == room.climate)
+            {
+                continue;
+            }
+            if (Fits(d, Use::Light) && room.lights.size() < kMaxRoomLights)
+            {
+                room.lights.emplace_back(d.id);
+            }
+            else if (Fits(d, Use::InRoom) && room.devices.size() < kMaxRoomDevices)
+            {
+                room.devices.emplace_back(d.id);
+            }
+        }
+        const bool empty =
+            room.lights.empty() && room.climate.empty() && room.temperature.empty() && room.devices.empty();
+        if (!empty && setup.rooms.size() < kMaxRooms)
+        {
+            setup.rooms.push_back(std::move(room));
+        }
+    }
+    // Nobody has put this home's devices in rooms: one to begin with
+    if (setup.rooms.empty())
+    {
+        RoomPlan room{
+            .name = "Home", .floor = {}, .lights = {}, .climate = first(Use::Climate), .temperature = {}, .humidity = {}
+        };
+        for (const uint16_t i : list.Pick(Use::Light, {}))
+        {
+            if (room.lights.size() < kMaxRoomLights)
+            {
+                room.lights.emplace_back(devices[i].id);
+            }
+        }
+        if (!room.lights.empty() || !room.climate.empty())
+        {
+            setup.rooms.push_back(std::move(room));
+        }
+    }
+    for (const ListedDevice& d : devices)
+    {
+        // A garage door is no blind: opening all the blinds must leave it shut
+        const bool blind = Fits(d, Use::Blind) && d.cls != "garage" && d.cls != "gate" && d.cls != "door";
+        if (blind && setup.blinds.size() < kMaxBlinds)
+        {
+            setup.blinds.push_back({ .name = std::string(d.name), .entity = std::string(d.id) });
+        }
+    }
+    for (const std::string_view domain : { "scene", "script" })
+    {
+        for (const ListedDevice& d : devices)
+        {
+            if (DomainOf(d.id) == domain && setup.scenes.size() < kMaxScenes)
+            {
+                setup.scenes.push_back({ .name = std::string(d.name), .entity = std::string(d.id) });
+            }
+        }
+    }
+    // One that only lists what there is to play is no use on the music card
+    const auto player = std::ranges::find_if(devices, [](const ListedDevice& d)
+                                             { return Fits(d, Use::Media) && d.pauses; });
+    setup.media = player != devices.end() ? std::string(player->id) : first(Use::Media);
+    // Their own, as Home Assistant or somebody named it, before any other: a
+    // home can have the weather of several places, or a made-up one to try
+    setup.weather = named(Use::Weather, { "home", "casa", "forecast" });
+    if (setup.weather.empty())
+    {
+        const auto real = std::ranges::find_if(devices, [](const ListedDevice& d)
+                                               { return Fits(d, Use::Weather) && !HasAny(d, { "demo" }); });
+        setup.weather = real != devices.end() ? std::string(real->id) : first(Use::Weather);
+    }
+    setup.vacuum = first(Use::Vacuum);
+    setup.lock = named(Use::Lock, { "front", "entrance", "main", "door" });
+    setup.lock = setup.lock.empty() ? first(Use::Lock) : setup.lock;
+    setup.doorbell = named(Use::Doorbell, { "doorbell", "door bell", "door_bell" });
+    setup.camera = named(Use::Camera, { "doorbell", "door bell", "front", "door", "entrance", "porch" });
+    // What they picked there themselves; else by the names
+    setup.power = list.Meters("power");
+    setup.power =
+        IsEntityId(setup.power) ? setup.power : named(Use::Power, { "house", "home", "total", "grid", "main" });
+    if (list.HasMeters())
+    {
+        setup.grid = list.Meters("grid");
+        setup.solar = list.Meters("solar");
+        setup.returned = list.Meters("returned");
+        return setup;
+    }
+    setup.grid = named(Use::Energy, { "grid", "import", "consum", "total" });
+    setup.solar = named(Use::Energy, { "solar", "pv", "panel" });
+    setup.returned = named(Use::Energy, { "return", "export", "feed" });
+    return setup;
+}
+}
+
+HomeSetup Suggest(const HomeList& list)
+{
+    // The menu stays the panel's own: the rooms, and the pages people add
+    return SuggestDevices(list);
+}
+
+FetchedList FetchHome(const std::string& server, const std::string& token, const std::atomic<bool>& stop)
+{
+    FetchedList out;
+    const std::optional<ServerAddress> address = ReadAddress(server, out.error);
+    if (!address)
+    {
+        return out;
+    }
+    WebSocket socket;
+    if (!socket.Open(address->host, address->port, "/api/websocket", 4000, address->secure))
+    {
+        out.error = NoAnswer(*address);
+        return out;
+    }
+    auto until = Clock::now() + 15s;
+    bool isShort = false;
+    constexpr int kEnergyId = 3;
+    // Whether the shorter list is still to be tried; asks for it
+    const auto again = [&]
+    {
+        if (std::exchange(isShort, true))
+        {
+            return false;
+        }
+        socket.Send(TemplateMessage(2, kShortListTemplate));
+        return true;
+    };
+    while (!stop && socket.IsOpen() && Clock::now() < until)
+    {
+        const std::optional<std::string> text = socket.Receive();
+        if (!text)
+        {
+            std::this_thread::sleep_for(10ms);
+            continue;
+        }
+        const JsonView message = JsonView::Parse(*text);
+        const std::string type = message["type"].Text();
+        if (type == "auth_required")
+        {
+            socket.Send(AuthMessage(token));
+        }
+        else if (type == "auth_invalid")
+        {
+            out.error = "Home Assistant does not let this panel in any more. Sign in again.";
+            return out;
+        }
+        else if (type == "auth_ok")
+        {
+            socket.Send(TemplateMessage(1, kListTemplate));
+        }
+        else if (type == "event")
+        {
+            const JsonView event = message["event"];
+            if (event["result"].IsString())
+            {
+                out.text = event["result"].Text();
+                // Nice to have: not waited for long
+                until = Clock::now() + 3s;
+                socket.Send(EnergyChoiceMessage(kEnergyId));
+                continue;
+            }
+            if (event["level"].Text() == "ERROR" && !again())
+            {
+                break;
+            }
+        }
+        else if (type == "result" && message["id"].Number() == kEnergyId)
+        {
+            // Without an energy page it has none to say
+            out.text += EnergyChoice(message["result"]);
+            return out;
+        }
+        else if (type == "result" && !message["success"].Bool() && !again())
+        {
+            break;
+        }
+    }
+    if (!out.text.empty())
+    {
+        return out;
+    }
+    out.error = "Home Assistant answered, but did not list its devices. Is it up to date?";
+    return out;
+}
+
+}

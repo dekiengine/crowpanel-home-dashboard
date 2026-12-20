@@ -1,0 +1,337 @@
+{
+  "formatVersion": 1,
+  "objects": [
+    {
+      "active": true,
+      "children": [
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "channel": 3,
+                "millivolts": 2500
+              },
+              "type": "DekiEsp32::ESP32LdoSetup"
+            }
+          ],
+          "id": 600,
+          "name": "LDO 3 (2.5 V, DSI PHY)",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "channel": 4,
+                "millivolts": 3300
+              },
+              "type": "DekiEsp32::ESP32LdoSetup"
+            }
+          ],
+          "id": 601,
+          "name": "LDO 4 (3.3 V, panel)",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "blBrightness": 98,
+                "blInvert": false,
+                "blPin": 31,
+                "blPwmHz": 30000,
+                "dataLanes": 2,
+                "drawInStrips": true,
+                "frameBuffers": 3,
+                "hBackPorch": 160,
+                "hFrontPorch": 160,
+                "hsyncPulse": 70,
+                "initSequence": "# EK79007, as Espressif's esp_lcd_ek79007 driver starts it (the one Elecrow's examples use)\n01; delay 20            # software reset (the panel's reset pin is not wired)\nB2 10                   # pad control: two DSI lanes\n80 8B; 81 78; 82 84; 83 88; 84 A8; 85 E3; 86 88   # the panel module's own settings\n11; delay 120           # sleep out\n",
+                "laneMbps": 900,
+                "panelHeight": 600,
+                "panelWidth": 1024,
+                "pixelClockHz": 51000000,
+                "rstPin": -1,
+                "vBackPorch": 23,
+                "vFrontPorch": 12,
+                "vsyncPulse": 10
+              },
+              "type": "DekiDisplay::DsiPanelComponent"
+            }
+          ],
+          "id": 602,
+          "name": "Display (EK79007, MIPI-DSI)",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "i2cHz": 400000,
+                "i2cPort": 0,
+                "sclPin": 46,
+                "sdaPin": 45
+              },
+              "type": "DekiI2c::I2CBusComponent"
+            }
+          ],
+          "id": 603,
+          "name": "I2C Bus (touch)",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "controller": "GT911",
+                "csPin": -1,
+                "i2cAddress": 0,
+                "i2cPort": 0,
+                "intPin": 42,
+                "offsetRotation": "None",
+                "rstPin": 40,
+                "spiHost": 1,
+                "spiHz": 1000000,
+                "xMax": 1023,
+                "xMin": 0,
+                "yMax": 599,
+                "yMin": 0
+              },
+              "type": "DekiDisplay::TouchPanelComponent"
+            }
+          ],
+          "id": 604,
+          "name": "Touch (GT911)",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "cdPin": -1,
+                "clkPin": 43,
+                "cmdPin": 44,
+                "csPin": 5,
+                "d0Pin": 39,
+                "d1Pin": 40,
+                "d2Pin": 41,
+                "d3Pin": 42,
+                "misoPin": 19,
+                "mode": "SDMMC1Bit",
+                "mosiPin": 23,
+                "required": false,
+                "sdmmcHz": 10000000,
+                "spiHz": 20000000
+              },
+              "type": "DekiSdCard::SDCardComponent"
+            }
+          ],
+          "id": 605,
+          "name": "SD Card",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "bclkPin": 22,
+                "channels": 1,
+                "dinPin": 23,
+                "i2sPort": 1,
+                "initialVolume": 10,
+                "lrclkPin": 21,
+                "sampleRate": 22050
+              },
+              "type": "DekiAudio::MAX98357AudioComponent"
+            }
+          ],
+          "id": 606,
+          "name": "Speaker",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "high": false,
+                "pin": 30,
+                "settleMs": 0
+              },
+              "type": "DekiGpio::GpioPinSetup"
+            }
+          ],
+          "id": 607,
+          "name": "Amplifier Enable (GPIO 30, low is on)",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "i2cHz": 400000,
+                "i2cPort": 1,
+                "sclPin": 13,
+                "sdaPin": 12
+              },
+              "type": "DekiI2c::I2CBusComponent"
+            }
+          ],
+          "id": 608,
+          "name": "I2C Bus (camera)",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
+          "active": true,
+          "children": [],
+          "components": [
+            {
+              "properties": {
+                "i2cPort": 1
+              },
+              "type": "DekiEsp32::ESP32CameraSetup"
+            }
+          ],
+          "id": 609,
+          "name": "Camera (SC2336, MIPI-CSI)",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        }
+      ],
+      "components": [
+        {
+          "properties": {
+            "setupComponents": [
+              {
+                "id": 600,
+                "typeId": 2263864890
+              },
+              {
+                "id": 601,
+                "typeId": 2263864890
+              },
+              {
+                "id": 602,
+                "typeId": 3477937945
+              },
+              {
+                "id": 603,
+                "typeId": 1919918867
+              },
+              {
+                "id": 604,
+                "typeId": 29374474
+              },
+              {
+                "id": 605,
+                "typeId": 4082406193
+              },
+              {
+                "id": 606,
+                "typeId": 291159633
+              },
+              {
+                "id": 607,
+                "typeId": 3968078442
+              },
+              {
+                "id": 608,
+                "typeId": 1919918867
+              },
+              {
+                "id": 609,
+                "typeId": 3461388460
+              }
+            ]
+          },
+          "type": "Deki::PlatformSetupComponent"
+        }
+      ],
+      "id": 1,
+      "name": "Setup",
+      "transform": {
+        "rotation": 0.0,
+        "scaleX": 1.0,
+        "scaleY": 1.0,
+        "x": 0.0,
+        "y": 0.0
+      }
+    }
+  ]
+}

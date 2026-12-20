@@ -1,0 +1,65 @@
+#include "cards/PowerCard.h"
+
+#include "ChartComponent.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <format>
+
+namespace Home
+{
+
+void PowerCard::Wire(const Parts& parts)
+{
+    m_Text = parts.Get<Deki2D::TextComponent>("Power");
+    m_Chart = parts.Get<Deki2D::ChartComponent>("Chart");
+    m_Label = parts.Get<Deki2D::TextComponent>("Power label");
+    if (!m_Chart)
+    {
+        return;
+    }
+    // Only the line: the chart's own back and grid would draw its whole box.
+    for (const std::string part : { "Back", "Grid" })
+    {
+        if (Deki::Object* o = m_Chart->GetOwner()->FindChildByName(part))
+        {
+            o->SetActive(false);
+        }
+    }
+    m_Chart->Clear();
+    SetShown(ObjectOf(m_Chart), false);
+    // The first point at once
+    m_ChartTimer = 1000.0f;
+}
+
+void PowerCard::Update(float seconds, std::optional<float> watts)
+{
+    SetText(m_Label, watts ? "Power now" : "The power meter does not answer");
+    if (!watts)
+    {
+        m_ShownWatts.reset();
+        SetText(m_Text, "");
+        return;
+    }
+    const int rounded = static_cast<int>(std::lround(*watts / 10.0f)) * 10;
+    if (rounded != m_ShownWatts)
+    {
+        m_ShownWatts = rounded;
+        SetText(m_Text, std::format("{:.2f} kW", rounded / 1000.0f));
+    }
+    // A point every 5 s: four minutes on the line.
+    constexpr float kStep = 5.0f;
+    m_ChartTimer += seconds;
+    if (m_Chart && m_ChartTimer >= kStep)
+    {
+        m_ChartTimer = 0.0f;
+        m_Chart->maxValue = std::max(m_Chart->maxValue, *watts * 1.15f);
+        m_Chart->AddPoint(std::max(0.0f, *watts));
+        // Once there is enough of it to be a line
+        ++m_Points;
+        SetShown(ObjectOf(m_Chart), m_Points >= 6);
+    }
+}
+
+}

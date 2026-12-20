@@ -1,0 +1,521 @@
+#include "SmartHome.h"
+
+#include "CameraComponent.h"
+#include "DekiInput.h"
+#include "common/Parts.h"
+#include "common/Store.h"
+#include "ha/HomeStore.h"
+#include "ha/Words.h"
+
+#include <deki/Scene.h>
+#include <deki/Time.h>
+
+#include <algorithm>
+#include <array>
+#include <format>
+#include <optional>
+#include <utility>
+
+using namespace Home;
+
+namespace
+{
+constexpr const char* kArtFile = "art.json";
+// There once the guide to changing the panel was read
+constexpr const char* kGuideFile = "edit-guide.txt";
+// assets/scenes/home.scene
+constexpr const char* kScene = "d37a380b-71d5-3484-6194-6f6ff0beb651";
+
+// Somebody who leaves it like that finds the panel as it was
+constexpr float kEditSeconds = 120.0f;
+
+// Where the panel was before it started anew with what somebody changed
+struct Return
+{
+    bool editing = false;
+    // It is their first look at their home
+    bool isNew = false;
+    int page = 0;
+    // The one they were in
+    int room = -1;
+};
+std::optional<Return> s_Return;
+
+RoomBoard::View ViewOf(MenuPage::Kind kind)
+{
+    switch (kind)
+    {
+        case MenuPage::Kind::Lights: return RoomBoard::View::Lights;
+        case MenuPage::Kind::Heating: return RoomBoard::View::Heating;
+        case MenuPage::Kind::Blinds: return RoomBoard::View::Blinds;
+        case MenuPage::Kind::Plugs: return RoomBoard::View::Others;
+        case MenuPage::Kind::Security: return RoomBoard::View::Security;
+        case MenuPage::Kind::Media: return RoomBoard::View::Media;
+        case MenuPage::Kind::Own: return RoomBoard::View::Own;
+        default: return RoomBoard::View::Home;
+    }
+}
+}
+
+// ---------------------------------------------------------------------------
+// Start and end
+
+SmartHome::~SmartHome()
+{
+    if (m_Listener)
+    {
+        DekiInput::DekiInput::UnregisterEventCallback(m_Listener);
+    }
+}
+
+void SmartHome::Start()
+{
+    m_Clock.Start();
+    m_Setup = HomeStore::Load();
+    m_HasHome = m_Setup.Configured();
+    ReadArt();
+    Wire();
+    m_Listener = DekiInput::DekiInput::RegisterEventCallback([this](const DekiInput::InputEvent& e) { OnInput(e); });
+    if (m_HasHome)
+    {
+        m_Link.Start(m_Setup);
+        const Return back = std::exchange(s_Return, std::nullopt).value_or(Return{});
+        ShowPage(std::clamp(back.page, 0, static_cast<int>(m_Menu.Size()) - 1));
+        if (back.room >= 0 && back.room < m_House.Count())
+        {
+            m_Room = back.room;
+            ShowBoard();
+        }
+        SetEditing(back.editing);
+        if (back.isNew)
+        {
+            m_Edit.ShowTip();
+        }
+    }
+    m_WifiPage.Start();
+    m_Header.Update(0.0f, m_Clock, m_WifiPage);
+}
+
+void SmartHome::Wire()
+{
+    const Parts parts(GetOwner()->GetOwnerScene(),
+                      [this](Deki2D::ButtonComponent* button, Deki2D::ShapeComponent* shape)
+                      { m_Touch.AddPress(button, shape); });
+
+    m_Art.Wire(parts);
+    m_RoomArt.Wire(parts);
+    m_Header.Wire(
+        parts, [this] { m_Pages.ShowWifi(!m_Pages.WifiWanted()); },
+        [this] { m_SetupPage.Open(SetupPage::At::Settings); });
+    // Before its covers are buttons, which keep the size they have then
+    m_More.Wire(parts, m_HasHome ? m_Setup : HomeSetup{});
+    WireEdit(parts);
+    m_Pages.Wire(parts, m_HasHome, [this] { m_WifiPage.Opened(); });
+    m_WifiPage.Wire(parts);
+    m_Touch.Wire(parts);
+    m_Camera = parts.Get<DekiRendering::CameraComponent>("Camera");
+    m_ArtScreen.Wire(parts, m_Gallery);
+    m_SetupPage.Wire(parts, m_Art, m_Touch, m_Link, m_Setup, m_Gallery, m_ArtSettings,
+                     { .save = [this](const HomeSetup& setup) { return ChangeSetup(setup); },
+                       .show =
+                           [this](bool show)
+                       {
+                           m_Pages.ShowSetup(show);
+                           KeepArt();
+                       },
+                       .wifi = [this] { m_Pages.ShowWifi(true); },
+                       .art = [this] { m_ArtScreen.ShowNow(); } });
+    m_HasHome ? WireHome(parts) : WireWelcome(parts);
+}
+
+void SmartHome::WireWelcome(const Parts& parts)
+{
+    m_Header.HideWeather();
+    m_Welcome.Wire(parts, [this] { m_Pages.ShowWifi(true); }, [this] { m_SetupPage.Open(SetupPage::At::Main); });
+}
+
+void SmartHome::WireHome(const Parts& parts)
+{
+    // What is on the cards rests while somebody changes the panel: the covers
+    // are over it, and take the touches
+    const Parts cards(
+        GetOwner()->GetOwnerScene(), [this](Deki2D::ButtonComponent* button, Deki2D::ShapeComponent* shape)
+        { m_Touch.AddPress(button, shape); }, m_Edit.Flag());
+    m_Scenes.Wire(parts, [this](int button) { m_Live.RunScene(button); });
+    m_Power.Wire(parts);
+    m_Media.Wire(cards);
+    m_Energy.Wire(parts);
+    m_InspectorCard = parts.Find("Group inspector");
+    m_SceneButtons = parts.Find("Group scenes");
+    // Before the scenes are put on their buttons
+    m_SceneKeeper.Wire(parts, m_Scenes, m_Live, m_Setup,
+                       [this](bool open)
+                       {
+                           // It is beside the rooms, which make room for it
+                           SetShown(m_InspectorCard, !open);
+                           ShowBoard();
+                       });
+    m_Live.Start(cards,
+                 { .house = m_House,
+                   .scenes = m_Scenes,
+                   .power = m_Power,
+                   .media = m_Media,
+                   .energy = m_Energy,
+                   .header = m_Header,
+                   .more = m_More },
+                 m_Link, m_Setup,
+                 { .ask = [this](LiveLocks::Pad::Ask ask) { m_SetupPage.AskLockCode(std::move(ask)); },
+                   .again = [this](std::string_view why) { m_SetupPage.CodeWrong(why); },
+                   .done = [this] { m_SetupPage.CodeRight(); } },
+                 [this](int room) { m_Board.ShowStatus(room); });
+    m_Side.Wire(parts, m_Art, m_Touch);
+    WireBoard(parts);
+}
+
+// The tiles, and the menu of what they show. The rooms are there.
+void SmartHome::WireBoard(const Parts& parts)
+{
+    m_Live.OnTiles(
+        [this]
+        {
+            m_Board.RefreshThings();
+            m_Side.Refresh();
+        });
+    m_Board.Wire(parts,
+                 { .house = m_House, .setup = m_Setup, .things = m_Live.Tiles(), .art = m_Art, .rooms = m_RoomArt },
+                 m_Touch,
+                 { .shows = [this](std::vector<Spot> spots) { m_Live.ShowTiles(std::move(spots)); },
+                   .enter =
+                       [this](int room)
+                   {
+                       m_Room = room;
+                       ShowBoard();
+                   },
+                   .back =
+                       [this]
+                   {
+                       m_Room = -1;
+                       ShowBoard();
+                   },
+                   .light =
+                       [this](int room)
+                   {
+                       if (m_House[room].lightKnown)
+                       {
+                           m_Live.SwitchLights(room, !m_House[room].on);
+                       }
+                   },
+                   .tap = [this](int tile) { m_Live.TapTile(tile); },
+                   .watch = [this](int tile) { m_Side.Watch(tile); },
+                   .picked = [this](int tile) { m_Side.Inspect(tile); },
+                   .lightsOff =
+                       [this](const std::vector<int>& rooms)
+                   {
+                       for (const int room : rooms)
+                       {
+                           if (m_House[room].on)
+                           {
+                               m_Live.SwitchLights(room, false);
+                           }
+                       }
+                   },
+                   .blinds = [this](bool open) { m_Live.MoveBlinds(open); },
+                   .edit = [this](const RoomBoard::Edited& edited) { EditTile(edited); } });
+    m_Menu.Build();
+    m_Rail.Wire(parts, m_Art, m_Touch, m_Menu.Pages(),
+                { .picked = [this](int page) { ShowPage(page); },
+                  .edit =
+                      [this](int page)
+                  {
+                      // The rooms are what "Home" is
+                      if (m_Menu[page].kind == MenuPage::Kind::Home)
+                      {
+                          m_SetupPage.Open(SetupPage::At::Rooms);
+                          return;
+                      }
+                      m_SetupPage.Open({ .at = SetupPage::At::Page, .page = m_Menu[page] });
+                  },
+                  .add = [this] { m_SetupPage.Open(SetupPage::At::NewPage); } });
+}
+
+void SmartHome::ReadArt()
+{
+    // Until there is a home the panel shows how to get there
+    const ArtSettings usual{ .on = m_HasHome };
+    const std::string text = Store::Read(kArtFile);
+    m_ArtSettings = ArtFromJson(JsonView::Parse(text), usual);
+    m_KeptArt = m_ArtSettings;
+}
+
+void SmartHome::KeepArt()
+{
+    if (m_ArtSettings != m_KeptArt && Store::Write(kArtFile, ToJson(m_ArtSettings)))
+    {
+        m_KeptArt = m_ArtSettings;
+    }
+}
+
+bool SmartHome::ChangeSetup(const HomeSetup& setup)
+{
+    const bool kept = setup.Configured() ? HomeStore::Save(setup) : HomeStore::Forget();
+    if (kept)
+    {
+        // Once the page is away
+        m_RestartIn = 0.4f;
+        s_Return = Return{ .editing = m_Edit.On(), .isNew = !m_HasHome, .page = m_Page, .room = m_Room };
+    }
+    return kept;
+}
+
+// ---------------------------------------------------------------------------
+// Touch
+
+// Any touch (or click, or key) wakes the panel, and a touch ripples where it
+// lands.
+void SmartHome::OnInput(const DekiInput::InputEvent& event)
+{
+    using Type = DekiInput::InputEventType;
+    const bool pointer = event.type == Type::TouchDown || event.type == Type::MouseButtonDown;
+    if (!pointer && event.type != Type::KeyDown)
+    {
+        return;
+    }
+    m_Idle = 0.0f;
+    m_ArtScreen.Touched();
+    if (!pointer)
+    {
+        return;
+    }
+    if (m_Camera)
+    {
+        const Deki::Engine& engine = Deki::Engine::GetInstance();
+        Point at;
+        m_Camera->ScreenToWorld(static_cast<float>(event.x), static_cast<float>(event.y), engine.GetScreenWidth(),
+                                engine.GetScreenHeight(), at.x, at.y);
+        m_Touch.Ripple(at);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// What a touch does
+
+void SmartHome::ShowPage(int page)
+{
+    const MenuPage& shown = m_Menu[page];
+    // Its cards settle in from below when it is further down the menu than
+    // the page shown, and from above when it is further up
+    const int from = page < m_Page ? -1 : 1;
+    m_Page = page;
+    m_Room = -1;
+    m_SceneKeeper.Close();
+    m_Rail.Show(page);
+    m_Pages.ShowMore(shown.kind == MenuPage::Kind::More);
+    if (shown.kind == MenuPage::Kind::More)
+    {
+        m_More.SettleIn(from);
+        return;
+    }
+    m_Board.SettleIn(from);
+    ShowBoard();
+}
+
+void SmartHome::ShowBoard()
+{
+    using View = RoomBoard::View;
+    const MenuPage& shown = m_Menu[m_Page];
+    const View view = m_Room >= 0 ? View::Room : ViewOf(shown.kind);
+    const bool editing = m_Edit.On();
+    const bool own = view == View::Own;
+    // Every page but the rooms is somebody's to arrange
+    const bool arranges = view != View::Home && view != View::Room;
+    m_Side.ShowTiles();
+    m_Board.Show({ .view = view,
+                   .title = view == View::Room ? m_House[m_Room].name : Drawable(shown.name),
+                   .room = m_Room,
+                   .own = own ? shown : MenuPage{},
+                   .narrow = view == View::Home   ? m_SceneKeeper.IsOpen()
+                             : view == View::Room ? true
+                                                  : !own && !editing,
+                   .low = view == View::Home || (arranges && editing),
+                   .editing = editing });
+    SetShown(m_SceneButtons, view == View::Home);
+    m_Edit.ShowRoom(view == View::Room && editing, view == View::Room ? m_House[m_Room].name : std::string());
+}
+
+// ---------------------------------------------------------------------------
+// Changing the panel
+
+void SmartHome::WireEdit(const Parts& parts)
+{
+    m_Edit.Wire(parts, m_Setup, !Store::Read(kGuideFile).empty(),
+                { .set = [this](bool on) { SetEditing(on); },
+                  .add = [this] { m_SetupPage.Open(SetupPage::At::Add); },
+                  .all = [this] { m_SetupPage.Open(SetupPage::At::Main); },
+                  .room = [this] { m_SetupPage.Open({ .at = SetupPage::At::Room, .index = m_Room }); },
+                  .card = [this](Card card) { EditCard(card); },
+                  .guided = [] { Store::Write(kGuideFile, "read"); } });
+}
+
+void SmartHome::SetEditing(bool on)
+{
+    m_Edit.Set(on);
+    m_SceneKeeper.Close();
+    m_Scenes.ShowEdit(on);
+    m_Rail.ShowEdit(on);
+    ShowBoard();
+}
+
+void SmartHome::EditTile(const RoomBoard::Edited& edited)
+{
+    using At = SetupPage::At;
+    using View = RoomBoard::View;
+    const auto blind = std::ranges::find(m_Setup.blinds, edited.device, &NamedEntity::entity);
+    if (!edited.device.empty() && blind != m_Setup.blinds.end())
+    {
+        m_SetupPage.Open({ .at = At::Blind, .index = static_cast<int>(blind - m_Setup.blinds.begin()) });
+        return;
+    }
+    if (edited.room >= 0 || edited.view == View::Room)
+    {
+        m_SetupPage.Open({ .at = At::Room, .index = edited.room >= 0 ? edited.room : m_Room });
+        return;
+    }
+    // The tile to add one: to this page, which becomes somebody's own
+    if (edited.view != View::Home)
+    {
+        m_Menu.MakeOwn(static_cast<size_t>(m_Page));
+        m_SetupPage.Open({ .at = At::PageDevices, .page = m_Menu[m_Page] });
+        return;
+    }
+    m_SetupPage.Open({ .at = At::AddRoom, .floor = edited.floor });
+}
+
+void SmartHome::ReplaceTile(int place)
+{
+    m_SetupPage.Open({ .at = SetupPage::At::ReplaceDevice, .index = place, .page = m_Menu[m_Page] });
+}
+
+void SmartHome::EditCard(Card card)
+{
+    using At = SetupPage::At;
+    switch (card)
+    {
+        case Card::Door: m_SetupPage.Open(At::Door); break;
+        case Card::Media: m_SetupPage.Open(At::Media); break;
+        case Card::Vacuum: m_SetupPage.Open(At::Vacuum); break;
+        case Card::Energy:
+        case Card::Power: m_SetupPage.Open(At::Energy); break;
+    }
+}
+
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Every frame
+
+void SmartHome::Update()
+{
+    const float seconds = std::min(0.1f, Deki::Time::GetDeltaTimeF() * 0.001f);
+    m_Clock.Update(seconds);
+    m_Idle += seconds;
+    m_WifiPage.Update(seconds);
+    if (!m_ArtScreen.IsUp())
+    {
+        // They switch on and off what the picture has put away
+        m_Pages.Update(seconds);
+    }
+    m_Gallery.Update();
+    const std::string outside = m_Header.Outside();
+    const std::string time = m_Clock.Text();
+    m_ArtScreen.Update(seconds, m_Idle, m_ArtSettings,
+                       time + (time.empty() || outside.empty() ? "" : "  ·  ") + outside);
+    m_Link.SetNetwork(m_WifiPage.IsOnline());
+    std::optional<HomeLink::News> news = m_Link.TakeNews();
+    if (news && news->setup)
+    {
+        m_SetupPage.Take(*std::move(news->setup));
+    }
+    if (news && news->time)
+    {
+        m_Clock.SetServer(*news->time);
+    }
+    m_SetupPage.Update(seconds, m_WifiPage.IsOnline());
+    m_Edit.Update(seconds, m_HasHome && !m_Pages.SetupWanted() && !m_Pages.WifiWanted());
+    if (m_RestartIn > 0.0f)
+    {
+        m_RestartIn -= seconds;
+        if (m_RestartIn <= 0.0f)
+        {
+            Deki::Engine::GetInstance().OpenScene(std::string(kScene));
+        }
+    }
+
+    if (m_HasHome)
+    {
+        UpdateHome(seconds, news ? &*news : nullptr);
+    }
+    else
+    {
+        UpdateWelcome(seconds);
+    }
+
+    m_Screen.Update(seconds, ScreenTarget());
+    m_Header.Update(Deki::Time::GetDeltaTimeF() * 0.001f, m_Clock, m_WifiPage);
+    // Last: it lights what is held over the colours set this frame
+    m_Touch.Update(seconds);
+}
+
+void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
+{
+    m_Side.Ask();
+    m_Live.Update(seconds, news, m_Clock.Now());
+    m_SceneKeeper.Update(seconds);
+    m_Rail.Update(seconds);
+    const int hour = m_Clock.Now().hour;
+    m_Side.Update(seconds, m_Clock.IsReal() ? std::optional(hour >= 20 || hour < 7) : std::nullopt);
+    m_Board.Update(seconds, fadeSpeed);
+    if (m_Menu.Due(seconds))
+    {
+        HomeStore::Save(m_Setup);
+    }
+    m_Scenes.Update(seconds);
+    m_Media.Update(seconds);
+    m_More.Update(seconds);
+    if (m_Edit.On() && m_Idle > kEditSeconds && !m_SetupPage.IsOpen())
+    {
+        SetEditing(false);
+    }
+}
+
+void SmartHome::UpdateWelcome(float seconds)
+{
+    m_Welcome.Update(m_WifiPage);
+    // In the network: a moment to read so, and on to the next step
+    constexpr float kReadSeconds = 1.5f;
+    if (!m_Pages.WifiWanted() || !m_WifiPage.HasJoined())
+    {
+        m_JoinedFor = 0.0f;
+        return;
+    }
+    m_JoinedFor += seconds;
+    if (m_JoinedFor >= kReadSeconds)
+    {
+        m_Pages.ShowWifi(false);
+    }
+}
+
+// The screen dims at night once nobody has touched it for a while.
+float SmartHome::ScreenTarget() const
+{
+    const int hour = m_Clock.Now().hour;
+    const bool nightHours = m_Clock.IsReal() && (hour >= 22 || hour < 6);
+    if (m_ArtScreen.IsUp())
+    {
+        constexpr std::array kLights{ 0.35f, 0.65f, 1.0f };
+        const float day = kLights[static_cast<size_t>(m_ArtSettings.light)];
+        return !nightHours || m_ArtSettings.night == ArtSettings::Night::Same ? day
+               : m_ArtSettings.night == ArtSettings::Night::Off               ? 0.0f
+                                                                              : std::min(day, nightBrightness);
+    }
+    return nightHours && m_Idle >= dimAfterSeconds ? nightBrightness : 1.0f;
+}

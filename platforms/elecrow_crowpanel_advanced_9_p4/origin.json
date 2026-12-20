@@ -1,0 +1,42 @@
+{
+  "files": {
+    "boot.scene": "111ec0a8f16ce1bd"
+  },
+  "package": "deki-elecrow-boards",
+  "platform": {
+    "bootScene": "platforms/elecrow_crowpanel_advanced_9_p4/boot.scene",
+    "colorFormat": "RGB565",
+    "defines": [
+      "ESP32"
+    ],
+    "displayName": "Elecrow CrowPanel Advanced 9\" (ESP32-P4)",
+    "externalMemorySize": 33554432,
+    "family": "espressif",
+    "framework": "espidf",
+    "frameworkOptions": {
+      "cpuFreqHz": 360000000,
+      "flashSize": 16777216,
+      "idfTarget": "esp32p4",
+      "mcuChip": "esp32p4",
+      "sdkconfig": [
+        "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y",
+        "CONFIG_ESP32P4_REV_MIN_100=y"
+      ]
+    },
+    "id": "elecrow_crowpanel_advanced_9_p4",
+    "provides": [
+      "filesystem",
+      "threads",
+      "psram",
+      "spi",
+      "i2c"
+    ],
+    "requiresPackages": [
+      "deki-esp32-integration",
+      "deki-display"
+    ],
+    "screenDiagonalInches": 9.0,
+    "screenHeight": 600,
+    "screenWidth": 1024
+  }
+}

@@ -1,0 +1,48 @@
+#pragma once
+
+// What the setup changes while it is open: a copy of the setup, which is kept
+// with "Done" and forgotten with "Cancel", and the home's devices as Home
+// Assistant lists them, to pick from.
+
+#include "ha/HomeList.h"
+#include "ha/HomeSetup.h"
+
+#include <string>
+#include <vector>
+
+namespace Home
+{
+
+struct SetupState
+{
+    // As it was when the setup opened, and as it is now
+    HomeSetup kept{};
+    HomeSetup draft{};
+    HomeList home{};
+    // What was added last, to say so
+    std::string added{};
+
+    bool Changed() const { return !(draft == kept); }
+    // Nothing of it: the setup is closed. A large home's list is half a
+    // megabyte.
+    void Clear();
+
+    // "Sofa lamp"; made from the id of one with no name, or that Home
+    // Assistant does not list ("Bed light" of "light.bed_light")
+    std::string NameOf(const std::string& id) const;
+    std::string NameOf(const ListedDevice& device) const;
+    // "Sofa lamp and 2 more"
+    std::string NamesOf(const std::vector<std::string>& ids) const;
+    // Under its name, in plain words: "Living room · Light". Its id only to
+    // tell it from another of the same name in the same room.
+    std::string NoteOf(const ListedDevice& device) const;
+
+    // The menu as it shows now, the panel's own if nobody arranged it
+    std::vector<MenuPage> MenuNow() const;
+    // The menu to change: the panel's own is written down first
+    std::vector<MenuPage>& Menu();
+    // Where a page as the menu shows it is in it
+    size_t PlaceInMenu(const MenuPage& shown) const;
+};
+
+}

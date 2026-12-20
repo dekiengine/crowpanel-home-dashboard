@@ -1,0 +1,66 @@
+#pragma once
+
+// A list in the inspector: a calendar's days, a shopping list, music to play,
+// or a choice of more than fit in a row. As many rows as fit in the room it
+// is given, and pages for the rest.
+
+#include "common/IconArt.h"
+#include "common/Parts.h"
+#include "common/Style.h"
+#include "ha/Details.h"
+
+#include <array>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace Home
+{
+
+class InspectorList
+{
+public:
+    // The least room it takes: one row, in pixels of the scene
+    static constexpr float kLeastTall = 44.0f;
+
+    // `tapped`: the row, counted from the first of all of them.
+    void Wire(const Parts& parts, const IconArt& art, std::function<void(int at)> tapped);
+    Deki::Object* Part() const { return m_Part; }
+    // How tall it is, in pixels of the scene.
+    void SetTall(float tall) { m_Tall = tall; }
+    // From its first page, for another device.
+    void Restart() { m_First = 0; }
+    // `items`: a list of things to do, where a ticked one is done. `note`
+    // stands in for rows there are not, or not yet.
+    void Show(std::vector<Row> rows, std::string note, bool items);
+
+private:
+    static constexpr int kRows = 7;
+
+    struct Slot
+    {
+        Deki2D::ShapeComponent* shape = nullptr;
+        Deki2D::SpriteComponent* icon = nullptr;
+        Deki2D::TextComponent* text = nullptr;
+        Deki2D::TextComponent* side = nullptr;
+    };
+    void Draw();
+
+    const IconArt* m_Art = nullptr;
+    std::function<void(int at)> m_Tapped;
+    std::vector<Row> m_Shown;
+    std::string m_Note;
+    bool m_Items = false;
+    float m_Tall = kLeastTall;
+    // The first row shown, and how many fit
+    int m_First = 0;
+    int m_Fit = 1;
+
+    Deki::Object* m_Part = nullptr;
+    std::array<Slot, kRows> m_Slots{};
+    Deki::Object* m_Pager = nullptr;
+    Deki2D::TextComponent* m_Page = nullptr;
+    Deki2D::TextComponent* m_NoteText = nullptr;
+};
+
+}
