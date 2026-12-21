@@ -84,8 +84,9 @@ void DevicePicker::PickMany(Many many)
                 }
                 return order;
             };
-            view.actions[0] = { .text = state->search.empty() ? "Search devices" : "\"" + state->search + "\"",
-                                .run = [this, state, found]
+            view.search = SetupSearch{ .text = state->search,
+                                       .hint = "Search devices",
+                                       .open = [this, state, found]
                                 {
                                     m_Screens.Type("Search devices", "Part of its name, or its room",
                                                    { .placeholder = "Lamp, window, kitchen",
@@ -121,17 +122,13 @@ void DevicePicker::PickMany(Many many)
                                                          }
                                                          return says + (order.size() > 3 ? "..." : "");
                                                      } });
-                                } };
-            if (!state->search.empty())
-            {
-                view.actions[1] = { .text = "Clear",
-                                    .run = [this, state]
-                                    {
-                                        state->search.clear();
-                                        state->sorted = false;
-                                        m_Screens.RedrawFromTop();
-                                    } };
-            }
+                                },
+                                       .clear = [this, state]
+                                       {
+                                           state->search.clear();
+                                           state->sorted = false;
+                                           m_Screens.RedrawFromTop();
+                                       } };
             view.count = static_cast<int>(state->order.size());
             view.row = [this, state](int i)
             {

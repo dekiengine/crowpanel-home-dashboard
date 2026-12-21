@@ -455,6 +455,12 @@ def close(i):
     i.line([(16.0, 8.0), (8.0, 16.0)], w=1.8)
 
 
+def search(i):
+    # A magnifier: the glass, and its handle down to the right
+    i.arc(10.4, 10.4, 5.6, 0, 360)
+    i.line([(14.6, 14.6), (19.0, 19.0)], w=2.0)
+
+
 def check(i):
     # Room all round it: it is drawn inside a circle
     i.line([(6.6, 12.5), (10.4, 16.2), (17.4, 8.4)], w=2.3)
@@ -585,7 +591,7 @@ ICONS = {
     'vacuum': vacuum, 'snow': snow, 'wifi': wifi, 'wifi_mid': wifi_mid, 'wifi_low': wifi_low,
     'wifi_off': wifi_off, 'play': play, 'pause': pause, 'next': next_, 'prev': prev, 'mic': mic, 'bell': bell,
     'house': house, 'stop': stop, 'forward': forward, 'dots': dots, 'blinds': blinds, 'blinds_closed': blinds_closed, 'speaker': speaker, 'chevron': chevron, 'back': back,
-    'close': close, 'check': check, 'solar': solar, 'camera': camera, 'grid': grid, 'wind': wind,
+    'close': close, 'check': check, 'search': search, 'solar': solar, 'camera': camera, 'grid': grid, 'wind': wind,
     'plug': plug, 'fan': fan, 'power': power, 'spark': spark,
 }
 

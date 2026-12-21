@@ -26255,6 +26255,202 @@
               }
             },
             {
+              "active": false,
+              "children": [
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "e6426476-36af-0193-b007-9491e86dae12",
+                        "width": 1.375,
+                        "height": 1.375,
+                        "tintColor": "#8793A6FF",
+                        "sortingOrder": 49,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 777,
+                  "name": "Setup search icon",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.45833,
+                    "scaleY": 0.45833,
+                    "x": -8.5,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::TextComponent",
+                      "properties": {
+                        "text": "Search devices",
+                        "font": {
+                          "guid": "394c475f-bf20-d86a-6adb-ad18993675d4",
+                          "source": "31e1d123-aff2-48db-bb38-aecad841cd37"
+                        },
+                        "fontSize": 15,
+                        "width": 16.5,
+                        "height": 1.40625,
+                        "color": "#8793A6FF",
+                        "align": "Left",
+                        "verticalAlign": "Middle",
+                        "pixelScale": 1,
+                        "sortingOrder": 50,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "decorationColor": "#000000FF"
+                      }
+                    }
+                  ],
+                  "id": 778,
+                  "name": "Setup search text",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 1.125,
+                    "y": 0.0
+                  }
+                }
+              ],
+              "components": [
+                {
+                  "type": "Deki2D::ShapeComponent",
+                  "properties": {
+                    "kind": "Rectangle",
+                    "width": 20.25,
+                    "height": 2.75,
+                    "color": "#1C2534FF",
+                    "cornerRadius": 1.125,
+                    "lineWidth": 0.0,
+                    "sortingOrder": 48,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false
+                  }
+                },
+                {
+                  "type": "DekiInput::InputCollider",
+                  "properties": {
+                    "width": 20.25,
+                    "height": 2.75,
+                    "consumeInput": true,
+                    "paddingBottom": 0.0,
+                    "paddingLeft": 0.0,
+                    "paddingRight": 0.0,
+                    "paddingTop": 0.0
+                  }
+                },
+                {
+                  "type": "Deki2D::ButtonComponent",
+                  "properties": {
+                    "inputCollider": 776,
+                    "isEnabled": true,
+                    "state": "Normal"
+                  }
+                }
+              ],
+              "id": 776,
+              "name": "Setup search",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 5.625,
+                "y": 13.75
+              }
+            },
+            {
+              "active": false,
+              "children": [
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "1b54c0d4-2229-5f1f-39cc-5292363a2b7a",
+                        "width": 1.375,
+                        "height": 1.375,
+                        "tintColor": "#8793A6FF",
+                        "sortingOrder": 49,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 780,
+                  "name": "Setup search clear icon",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.45833,
+                    "scaleY": 0.45833,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                }
+              ],
+              "components": [
+                {
+                  "type": "Deki2D::ShapeComponent",
+                  "properties": {
+                    "kind": "Rectangle",
+                    "width": 2.75,
+                    "height": 2.75,
+                    "color": "#1C2534FF",
+                    "cornerRadius": 1.125,
+                    "lineWidth": 0.0,
+                    "sortingOrder": 48,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false
+                  }
+                },
+                {
+                  "type": "DekiInput::InputCollider",
+                  "properties": {
+                    "width": 2.75,
+                    "height": 2.75,
+                    "consumeInput": true,
+                    "paddingBottom": 0.0,
+                    "paddingLeft": 0.0,
+                    "paddingRight": 0.0,
+                    "paddingTop": 0.0
+                  }
+                },
+                {
+                  "type": "Deki2D::ButtonComponent",
+                  "properties": {
+                    "inputCollider": 779,
+                    "isEnabled": true,
+                    "state": "Normal"
+                  }
+                }
+              ],
+              "id": 779,
+              "name": "Setup search clear",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 17.5,
+                "y": 13.75
+              }
+            },
+            {
               "active": true,
               "children": [
                 {
@@ -26275,7 +26471,7 @@
                               }
                             }
                           ],
-                          "id": 779,
+                          "id": 784,
                           "name": "Template",
                           "transform": {
                             "rotation": 0.0,
@@ -26296,7 +26492,7 @@
                           }
                         }
                       ],
-                      "id": 778,
+                      "id": 783,
                       "name": "Clip",
                       "transform": {
                         "rotation": 0.0,
@@ -26323,7 +26519,7 @@
                     {
                       "type": "Deki2D::ScrollComponent",
                       "properties": {
-                        "inputCollider": 777,
+                        "inputCollider": 782,
                         "mode": "Template",
                         "itemScene": "e60798e0-fe79-5265-8574-dcaf40dfdd06",
                         "direction": "Vertical",
@@ -26340,7 +26536,7 @@
                       }
                     }
                   ],
-                  "id": 777,
+                  "id": 782,
                   "name": "Setup scroll",
                   "transform": {
                     "rotation": 0.0,
@@ -26352,7 +26548,7 @@
                 }
               ],
               "components": [],
-              "id": 776,
+              "id": 781,
               "name": "Setup list",
               "transform": {
                 "rotation": 0.0,
@@ -26385,7 +26581,7 @@
                       }
                     }
                   ],
-                  "id": 781,
+                  "id": 786,
                   "name": "Setup message icon",
                   "transform": {
                     "rotation": 0.0,
@@ -26397,7 +26593,7 @@
                 }
               ],
               "components": [],
-              "id": 780,
+              "id": 785,
               "name": "Setup message",
               "transform": {
                 "rotation": 0.0,
@@ -26433,7 +26629,7 @@
                           }
                         }
                       ],
-                      "id": 784,
+                      "id": 789,
                       "name": "Setup icon art 0",
                       "transform": {
                         "rotation": 0.0,
@@ -26474,13 +26670,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 783,
+                        "inputCollider": 788,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 783,
+                  "id": 788,
                   "name": "Setup icon 0",
                   "transform": {
                     "rotation": 0.0,
@@ -26513,7 +26709,7 @@
                           }
                         }
                       ],
-                      "id": 786,
+                      "id": 791,
                       "name": "Setup icon art 1",
                       "transform": {
                         "rotation": 0.0,
@@ -26554,13 +26750,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 785,
+                        "inputCollider": 790,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 785,
+                  "id": 790,
                   "name": "Setup icon 1",
                   "transform": {
                     "rotation": 0.0,
@@ -26593,7 +26789,7 @@
                           }
                         }
                       ],
-                      "id": 788,
+                      "id": 793,
                       "name": "Setup icon art 2",
                       "transform": {
                         "rotation": 0.0,
@@ -26634,13 +26830,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 787,
+                        "inputCollider": 792,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 787,
+                  "id": 792,
                   "name": "Setup icon 2",
                   "transform": {
                     "rotation": 0.0,
@@ -26673,7 +26869,7 @@
                           }
                         }
                       ],
-                      "id": 790,
+                      "id": 795,
                       "name": "Setup icon art 3",
                       "transform": {
                         "rotation": 0.0,
@@ -26714,13 +26910,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 789,
+                        "inputCollider": 794,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 789,
+                  "id": 794,
                   "name": "Setup icon 3",
                   "transform": {
                     "rotation": 0.0,
@@ -26753,7 +26949,7 @@
                           }
                         }
                       ],
-                      "id": 792,
+                      "id": 797,
                       "name": "Setup icon art 4",
                       "transform": {
                         "rotation": 0.0,
@@ -26794,13 +26990,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 791,
+                        "inputCollider": 796,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 791,
+                  "id": 796,
                   "name": "Setup icon 4",
                   "transform": {
                     "rotation": 0.0,
@@ -26833,7 +27029,7 @@
                           }
                         }
                       ],
-                      "id": 794,
+                      "id": 799,
                       "name": "Setup icon art 5",
                       "transform": {
                         "rotation": 0.0,
@@ -26874,13 +27070,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 793,
+                        "inputCollider": 798,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 793,
+                  "id": 798,
                   "name": "Setup icon 5",
                   "transform": {
                     "rotation": 0.0,
@@ -26913,7 +27109,7 @@
                           }
                         }
                       ],
-                      "id": 796,
+                      "id": 801,
                       "name": "Setup icon art 6",
                       "transform": {
                         "rotation": 0.0,
@@ -26954,13 +27150,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 795,
+                        "inputCollider": 800,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 795,
+                  "id": 800,
                   "name": "Setup icon 6",
                   "transform": {
                     "rotation": 0.0,
@@ -26993,7 +27189,7 @@
                           }
                         }
                       ],
-                      "id": 798,
+                      "id": 803,
                       "name": "Setup icon art 7",
                       "transform": {
                         "rotation": 0.0,
@@ -27034,13 +27230,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 797,
+                        "inputCollider": 802,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 797,
+                  "id": 802,
                   "name": "Setup icon 7",
                   "transform": {
                     "rotation": 0.0,
@@ -27073,7 +27269,7 @@
                           }
                         }
                       ],
-                      "id": 800,
+                      "id": 805,
                       "name": "Setup icon art 8",
                       "transform": {
                         "rotation": 0.0,
@@ -27114,13 +27310,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 799,
+                        "inputCollider": 804,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 799,
+                  "id": 804,
                   "name": "Setup icon 8",
                   "transform": {
                     "rotation": 0.0,
@@ -27153,7 +27349,7 @@
                           }
                         }
                       ],
-                      "id": 802,
+                      "id": 807,
                       "name": "Setup icon art 9",
                       "transform": {
                         "rotation": 0.0,
@@ -27194,13 +27390,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 801,
+                        "inputCollider": 806,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 801,
+                  "id": 806,
                   "name": "Setup icon 9",
                   "transform": {
                     "rotation": 0.0,
@@ -27233,7 +27429,7 @@
                           }
                         }
                       ],
-                      "id": 804,
+                      "id": 809,
                       "name": "Setup icon art 10",
                       "transform": {
                         "rotation": 0.0,
@@ -27274,13 +27470,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 803,
+                        "inputCollider": 808,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 803,
+                  "id": 808,
                   "name": "Setup icon 10",
                   "transform": {
                     "rotation": 0.0,
@@ -27313,7 +27509,7 @@
                           }
                         }
                       ],
-                      "id": 806,
+                      "id": 811,
                       "name": "Setup icon art 11",
                       "transform": {
                         "rotation": 0.0,
@@ -27354,13 +27550,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 805,
+                        "inputCollider": 810,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 805,
+                  "id": 810,
                   "name": "Setup icon 11",
                   "transform": {
                     "rotation": 0.0,
@@ -27393,7 +27589,7 @@
                           }
                         }
                       ],
-                      "id": 808,
+                      "id": 813,
                       "name": "Setup icon art 12",
                       "transform": {
                         "rotation": 0.0,
@@ -27434,13 +27630,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 807,
+                        "inputCollider": 812,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 807,
+                  "id": 812,
                   "name": "Setup icon 12",
                   "transform": {
                     "rotation": 0.0,
@@ -27473,7 +27669,7 @@
                           }
                         }
                       ],
-                      "id": 810,
+                      "id": 815,
                       "name": "Setup icon art 13",
                       "transform": {
                         "rotation": 0.0,
@@ -27514,13 +27710,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 809,
+                        "inputCollider": 814,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 809,
+                  "id": 814,
                   "name": "Setup icon 13",
                   "transform": {
                     "rotation": 0.0,
@@ -27553,7 +27749,7 @@
                           }
                         }
                       ],
-                      "id": 812,
+                      "id": 817,
                       "name": "Setup icon art 14",
                       "transform": {
                         "rotation": 0.0,
@@ -27594,13 +27790,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 811,
+                        "inputCollider": 816,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 811,
+                  "id": 816,
                   "name": "Setup icon 14",
                   "transform": {
                     "rotation": 0.0,
@@ -27633,7 +27829,7 @@
                           }
                         }
                       ],
-                      "id": 814,
+                      "id": 819,
                       "name": "Setup icon art 15",
                       "transform": {
                         "rotation": 0.0,
@@ -27674,13 +27870,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 813,
+                        "inputCollider": 818,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 813,
+                  "id": 818,
                   "name": "Setup icon 15",
                   "transform": {
                     "rotation": 0.0,
@@ -27713,7 +27909,7 @@
                           }
                         }
                       ],
-                      "id": 816,
+                      "id": 821,
                       "name": "Setup icon art 16",
                       "transform": {
                         "rotation": 0.0,
@@ -27754,13 +27950,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 815,
+                        "inputCollider": 820,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 815,
+                  "id": 820,
                   "name": "Setup icon 16",
                   "transform": {
                     "rotation": 0.0,
@@ -27793,7 +27989,7 @@
                           }
                         }
                       ],
-                      "id": 818,
+                      "id": 823,
                       "name": "Setup icon art 17",
                       "transform": {
                         "rotation": 0.0,
@@ -27834,13 +28030,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 817,
+                        "inputCollider": 822,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 817,
+                  "id": 822,
                   "name": "Setup icon 17",
                   "transform": {
                     "rotation": 0.0,
@@ -27873,7 +28069,7 @@
                           }
                         }
                       ],
-                      "id": 820,
+                      "id": 825,
                       "name": "Setup icon art 18",
                       "transform": {
                         "rotation": 0.0,
@@ -27914,13 +28110,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 819,
+                        "inputCollider": 824,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 819,
+                  "id": 824,
                   "name": "Setup icon 18",
                   "transform": {
                     "rotation": 0.0,
@@ -27953,7 +28149,7 @@
                           }
                         }
                       ],
-                      "id": 822,
+                      "id": 827,
                       "name": "Setup icon art 19",
                       "transform": {
                         "rotation": 0.0,
@@ -27994,13 +28190,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 821,
+                        "inputCollider": 826,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 821,
+                  "id": 826,
                   "name": "Setup icon 19",
                   "transform": {
                     "rotation": 0.0,
@@ -28033,7 +28229,7 @@
                           }
                         }
                       ],
-                      "id": 824,
+                      "id": 829,
                       "name": "Setup icon art 20",
                       "transform": {
                         "rotation": 0.0,
@@ -28074,13 +28270,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 823,
+                        "inputCollider": 828,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 823,
+                  "id": 828,
                   "name": "Setup icon 20",
                   "transform": {
                     "rotation": 0.0,
@@ -28113,7 +28309,7 @@
                           }
                         }
                       ],
-                      "id": 826,
+                      "id": 831,
                       "name": "Setup icon art 21",
                       "transform": {
                         "rotation": 0.0,
@@ -28154,13 +28350,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 825,
+                        "inputCollider": 830,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 825,
+                  "id": 830,
                   "name": "Setup icon 21",
                   "transform": {
                     "rotation": 0.0,
@@ -28193,7 +28389,7 @@
                           }
                         }
                       ],
-                      "id": 828,
+                      "id": 833,
                       "name": "Setup icon art 22",
                       "transform": {
                         "rotation": 0.0,
@@ -28234,13 +28430,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 827,
+                        "inputCollider": 832,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 827,
+                  "id": 832,
                   "name": "Setup icon 22",
                   "transform": {
                     "rotation": 0.0,
@@ -28273,7 +28469,7 @@
                           }
                         }
                       ],
-                      "id": 830,
+                      "id": 835,
                       "name": "Setup icon art 23",
                       "transform": {
                         "rotation": 0.0,
@@ -28314,13 +28510,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 829,
+                        "inputCollider": 834,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 829,
+                  "id": 834,
                   "name": "Setup icon 23",
                   "transform": {
                     "rotation": 0.0,
@@ -28353,7 +28549,7 @@
                           }
                         }
                       ],
-                      "id": 832,
+                      "id": 837,
                       "name": "Setup icon art 24",
                       "transform": {
                         "rotation": 0.0,
@@ -28394,13 +28590,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 831,
+                        "inputCollider": 836,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 831,
+                  "id": 836,
                   "name": "Setup icon 24",
                   "transform": {
                     "rotation": 0.0,
@@ -28433,7 +28629,7 @@
                           }
                         }
                       ],
-                      "id": 834,
+                      "id": 839,
                       "name": "Setup icon art 25",
                       "transform": {
                         "rotation": 0.0,
@@ -28474,13 +28670,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 833,
+                        "inputCollider": 838,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 833,
+                  "id": 838,
                   "name": "Setup icon 25",
                   "transform": {
                     "rotation": 0.0,
@@ -28513,7 +28709,7 @@
                           }
                         }
                       ],
-                      "id": 836,
+                      "id": 841,
                       "name": "Setup icon art 26",
                       "transform": {
                         "rotation": 0.0,
@@ -28554,13 +28750,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 835,
+                        "inputCollider": 840,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 835,
+                  "id": 840,
                   "name": "Setup icon 26",
                   "transform": {
                     "rotation": 0.0,
@@ -28593,7 +28789,7 @@
                           }
                         }
                       ],
-                      "id": 838,
+                      "id": 843,
                       "name": "Setup icon art 27",
                       "transform": {
                         "rotation": 0.0,
@@ -28634,13 +28830,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 837,
+                        "inputCollider": 842,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 837,
+                  "id": 842,
                   "name": "Setup icon 27",
                   "transform": {
                     "rotation": 0.0,
@@ -28673,7 +28869,7 @@
                           }
                         }
                       ],
-                      "id": 840,
+                      "id": 845,
                       "name": "Setup icon art 28",
                       "transform": {
                         "rotation": 0.0,
@@ -28714,13 +28910,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 839,
+                        "inputCollider": 844,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 839,
+                  "id": 844,
                   "name": "Setup icon 28",
                   "transform": {
                     "rotation": 0.0,
@@ -28753,7 +28949,7 @@
                           }
                         }
                       ],
-                      "id": 842,
+                      "id": 847,
                       "name": "Setup icon art 29",
                       "transform": {
                         "rotation": 0.0,
@@ -28794,13 +28990,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 841,
+                        "inputCollider": 846,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 841,
+                  "id": 846,
                   "name": "Setup icon 29",
                   "transform": {
                     "rotation": 0.0,
@@ -28833,7 +29029,7 @@
                           }
                         }
                       ],
-                      "id": 844,
+                      "id": 849,
                       "name": "Setup icon art 30",
                       "transform": {
                         "rotation": 0.0,
@@ -28874,13 +29070,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 843,
+                        "inputCollider": 848,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 843,
+                  "id": 848,
                   "name": "Setup icon 30",
                   "transform": {
                     "rotation": 0.0,
@@ -28913,7 +29109,7 @@
                           }
                         }
                       ],
-                      "id": 846,
+                      "id": 851,
                       "name": "Setup icon art 31",
                       "transform": {
                         "rotation": 0.0,
@@ -28954,13 +29150,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 845,
+                        "inputCollider": 850,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 845,
+                  "id": 850,
                   "name": "Setup icon 31",
                   "transform": {
                     "rotation": 0.0,
@@ -28993,7 +29189,7 @@
                           }
                         }
                       ],
-                      "id": 848,
+                      "id": 853,
                       "name": "Setup icon art 32",
                       "transform": {
                         "rotation": 0.0,
@@ -29034,13 +29230,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 847,
+                        "inputCollider": 852,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 847,
+                  "id": 852,
                   "name": "Setup icon 32",
                   "transform": {
                     "rotation": 0.0,
@@ -29073,7 +29269,7 @@
                           }
                         }
                       ],
-                      "id": 850,
+                      "id": 855,
                       "name": "Setup icon art 33",
                       "transform": {
                         "rotation": 0.0,
@@ -29114,13 +29310,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 849,
+                        "inputCollider": 854,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 849,
+                  "id": 854,
                   "name": "Setup icon 33",
                   "transform": {
                     "rotation": 0.0,
@@ -29153,7 +29349,7 @@
                           }
                         }
                       ],
-                      "id": 852,
+                      "id": 857,
                       "name": "Setup icon art 34",
                       "transform": {
                         "rotation": 0.0,
@@ -29194,13 +29390,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 851,
+                        "inputCollider": 856,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 851,
+                  "id": 856,
                   "name": "Setup icon 34",
                   "transform": {
                     "rotation": 0.0,
@@ -29233,7 +29429,7 @@
                           }
                         }
                       ],
-                      "id": 854,
+                      "id": 859,
                       "name": "Setup icon art 35",
                       "transform": {
                         "rotation": 0.0,
@@ -29274,13 +29470,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 853,
+                        "inputCollider": 858,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 853,
+                  "id": 858,
                   "name": "Setup icon 35",
                   "transform": {
                     "rotation": 0.0,
@@ -29292,7 +29488,7 @@
                 }
               ],
               "components": [],
-              "id": 782,
+              "id": 787,
               "name": "Setup icons",
               "transform": {
                 "rotation": 0.0,
@@ -29334,7 +29530,7 @@
                           }
                         }
                       ],
-                      "id": 857,
+                      "id": 862,
                       "name": "Setup room text 0",
                       "transform": {
                         "rotation": 0.0,
@@ -29375,13 +29571,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 856,
+                        "inputCollider": 861,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 856,
+                  "id": 861,
                   "name": "Setup room 0",
                   "transform": {
                     "rotation": 0.0,
@@ -29420,7 +29616,7 @@
                           }
                         }
                       ],
-                      "id": 859,
+                      "id": 864,
                       "name": "Setup room text 1",
                       "transform": {
                         "rotation": 0.0,
@@ -29461,13 +29657,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 858,
+                        "inputCollider": 863,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 858,
+                  "id": 863,
                   "name": "Setup room 1",
                   "transform": {
                     "rotation": 0.0,
@@ -29500,7 +29696,7 @@
                           }
                         }
                       ],
-                      "id": 861,
+                      "id": 866,
                       "name": "Setup room art 2",
                       "transform": {
                         "rotation": 0.0,
@@ -29541,13 +29737,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 860,
+                        "inputCollider": 865,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 860,
+                  "id": 865,
                   "name": "Setup room 2",
                   "transform": {
                     "rotation": 0.0,
@@ -29580,7 +29776,7 @@
                           }
                         }
                       ],
-                      "id": 863,
+                      "id": 868,
                       "name": "Setup room art 3",
                       "transform": {
                         "rotation": 0.0,
@@ -29621,13 +29817,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 862,
+                        "inputCollider": 867,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 862,
+                  "id": 867,
                   "name": "Setup room 3",
                   "transform": {
                     "rotation": 0.0,
@@ -29660,7 +29856,7 @@
                           }
                         }
                       ],
-                      "id": 865,
+                      "id": 870,
                       "name": "Setup room art 4",
                       "transform": {
                         "rotation": 0.0,
@@ -29701,13 +29897,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 864,
+                        "inputCollider": 869,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 864,
+                  "id": 869,
                   "name": "Setup room 4",
                   "transform": {
                     "rotation": 0.0,
@@ -29740,7 +29936,7 @@
                           }
                         }
                       ],
-                      "id": 867,
+                      "id": 872,
                       "name": "Setup room art 5",
                       "transform": {
                         "rotation": 0.0,
@@ -29781,13 +29977,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 866,
+                        "inputCollider": 871,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 866,
+                  "id": 871,
                   "name": "Setup room 5",
                   "transform": {
                     "rotation": 0.0,
@@ -29820,7 +30016,7 @@
                           }
                         }
                       ],
-                      "id": 869,
+                      "id": 874,
                       "name": "Setup room art 6",
                       "transform": {
                         "rotation": 0.0,
@@ -29861,13 +30057,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 868,
+                        "inputCollider": 873,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 868,
+                  "id": 873,
                   "name": "Setup room 6",
                   "transform": {
                     "rotation": 0.0,
@@ -29900,7 +30096,7 @@
                           }
                         }
                       ],
-                      "id": 871,
+                      "id": 876,
                       "name": "Setup room art 7",
                       "transform": {
                         "rotation": 0.0,
@@ -29941,13 +30137,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 870,
+                        "inputCollider": 875,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 870,
+                  "id": 875,
                   "name": "Setup room 7",
                   "transform": {
                     "rotation": 0.0,
@@ -29980,7 +30176,7 @@
                           }
                         }
                       ],
-                      "id": 873,
+                      "id": 878,
                       "name": "Setup room art 8",
                       "transform": {
                         "rotation": 0.0,
@@ -30021,13 +30217,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 872,
+                        "inputCollider": 877,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 872,
+                  "id": 877,
                   "name": "Setup room 8",
                   "transform": {
                     "rotation": 0.0,
@@ -30060,7 +30256,7 @@
                           }
                         }
                       ],
-                      "id": 875,
+                      "id": 880,
                       "name": "Setup room art 9",
                       "transform": {
                         "rotation": 0.0,
@@ -30101,13 +30297,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 874,
+                        "inputCollider": 879,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 874,
+                  "id": 879,
                   "name": "Setup room 9",
                   "transform": {
                     "rotation": 0.0,
@@ -30140,7 +30336,7 @@
                           }
                         }
                       ],
-                      "id": 877,
+                      "id": 882,
                       "name": "Setup room art 10",
                       "transform": {
                         "rotation": 0.0,
@@ -30181,13 +30377,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 876,
+                        "inputCollider": 881,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 876,
+                  "id": 881,
                   "name": "Setup room 10",
                   "transform": {
                     "rotation": 0.0,
@@ -30220,7 +30416,7 @@
                           }
                         }
                       ],
-                      "id": 879,
+                      "id": 884,
                       "name": "Setup room art 11",
                       "transform": {
                         "rotation": 0.0,
@@ -30261,13 +30457,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 878,
+                        "inputCollider": 883,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 878,
+                  "id": 883,
                   "name": "Setup room 11",
                   "transform": {
                     "rotation": 0.0,
@@ -30300,7 +30496,7 @@
                           }
                         }
                       ],
-                      "id": 881,
+                      "id": 886,
                       "name": "Setup room art 12",
                       "transform": {
                         "rotation": 0.0,
@@ -30341,13 +30537,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 880,
+                        "inputCollider": 885,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 880,
+                  "id": 885,
                   "name": "Setup room 12",
                   "transform": {
                     "rotation": 0.0,
@@ -30380,7 +30576,7 @@
                           }
                         }
                       ],
-                      "id": 883,
+                      "id": 888,
                       "name": "Setup room art 13",
                       "transform": {
                         "rotation": 0.0,
@@ -30421,13 +30617,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 882,
+                        "inputCollider": 887,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 882,
+                  "id": 887,
                   "name": "Setup room 13",
                   "transform": {
                     "rotation": 0.0,
@@ -30460,7 +30656,7 @@
                           }
                         }
                       ],
-                      "id": 885,
+                      "id": 890,
                       "name": "Setup room art 14",
                       "transform": {
                         "rotation": 0.0,
@@ -30501,13 +30697,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 884,
+                        "inputCollider": 889,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 884,
+                  "id": 889,
                   "name": "Setup room 14",
                   "transform": {
                     "rotation": 0.0,
@@ -30540,7 +30736,7 @@
                           }
                         }
                       ],
-                      "id": 887,
+                      "id": 892,
                       "name": "Setup room art 15",
                       "transform": {
                         "rotation": 0.0,
@@ -30581,13 +30777,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 886,
+                        "inputCollider": 891,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 886,
+                  "id": 891,
                   "name": "Setup room 15",
                   "transform": {
                     "rotation": 0.0,
@@ -30620,7 +30816,7 @@
                           }
                         }
                       ],
-                      "id": 889,
+                      "id": 894,
                       "name": "Setup room art 16",
                       "transform": {
                         "rotation": 0.0,
@@ -30661,13 +30857,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 888,
+                        "inputCollider": 893,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 888,
+                  "id": 893,
                   "name": "Setup room 16",
                   "transform": {
                     "rotation": 0.0,
@@ -30700,7 +30896,7 @@
                           }
                         }
                       ],
-                      "id": 891,
+                      "id": 896,
                       "name": "Setup room art 17",
                       "transform": {
                         "rotation": 0.0,
@@ -30741,13 +30937,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 890,
+                        "inputCollider": 895,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 890,
+                  "id": 895,
                   "name": "Setup room 17",
                   "transform": {
                     "rotation": 0.0,
@@ -30780,7 +30976,7 @@
                           }
                         }
                       ],
-                      "id": 893,
+                      "id": 898,
                       "name": "Setup room art 18",
                       "transform": {
                         "rotation": 0.0,
@@ -30821,13 +31017,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 892,
+                        "inputCollider": 897,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 892,
+                  "id": 897,
                   "name": "Setup room 18",
                   "transform": {
                     "rotation": 0.0,
@@ -30860,7 +31056,7 @@
                           }
                         }
                       ],
-                      "id": 895,
+                      "id": 900,
                       "name": "Setup room art 19",
                       "transform": {
                         "rotation": 0.0,
@@ -30901,13 +31097,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 894,
+                        "inputCollider": 899,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 894,
+                  "id": 899,
                   "name": "Setup room 19",
                   "transform": {
                     "rotation": 0.0,
@@ -30919,7 +31115,7 @@
                 }
               ],
               "components": [],
-              "id": 855,
+              "id": 860,
               "name": "Setup rooms",
               "transform": {
                 "rotation": 0.0,
@@ -30961,7 +31157,7 @@
                           }
                         }
                       ],
-                      "id": 898,
+                      "id": 903,
                       "name": "Setup picture name 0",
                       "transform": {
                         "rotation": 0.0,
@@ -30991,7 +31187,7 @@
                           }
                         }
                       ],
-                      "id": 899,
+                      "id": 904,
                       "name": "Setup picture art 0",
                       "transform": {
                         "rotation": 0.0,
@@ -31024,7 +31220,7 @@
                               }
                             }
                           ],
-                          "id": 901,
+                          "id": 906,
                           "name": "Setup picture check 0",
                           "transform": {
                             "rotation": 0.0,
@@ -31051,184 +31247,8 @@
                           }
                         }
                       ],
-                      "id": 900,
-                      "name": "Setup picture tick 0",
-                      "transform": {
-                        "rotation": 0.0,
-                        "scaleX": 1.0,
-                        "scaleY": 1.0,
-                        "x": 5.75,
-                        "y": 2.6875
-                      }
-                    }
-                  ],
-                  "components": [
-                    {
-                      "type": "Deki2D::ShapeComponent",
-                      "properties": {
-                        "kind": "Rectangle",
-                        "width": 14.0,
-                        "height": 7.875,
-                        "color": "#1C2534FF",
-                        "cornerRadius": 0.0,
-                        "lineWidth": 0.0,
-                        "sortingOrder": 48,
-                        "alphaMode": "Blend",
-                        "ignoreClip": false
-                      }
-                    },
-                    {
-                      "type": "DekiInput::InputCollider",
-                      "properties": {
-                        "width": 14.75,
-                        "height": 8.375,
-                        "consumeInput": true,
-                        "paddingBottom": 0.0,
-                        "paddingLeft": 0.0,
-                        "paddingRight": 0.0,
-                        "paddingTop": 0.0
-                      }
-                    },
-                    {
-                      "type": "Deki2D::ButtonComponent",
-                      "properties": {
-                        "inputCollider": 897,
-                        "isEnabled": true,
-                        "state": "Normal"
-                      }
-                    }
-                  ],
-                  "id": 897,
-                  "name": "Setup picture 0",
-                  "transform": {
-                    "rotation": 0.0,
-                    "scaleX": 1.0,
-                    "scaleY": 1.0,
-                    "x": -22.5,
-                    "y": 8.5
-                  }
-                },
-                {
-                  "active": true,
-                  "children": [
-                    {
-                      "active": true,
-                      "children": [],
-                      "components": [
-                        {
-                          "type": "Deki2D::TextComponent",
-                          "properties": {
-                            "text": "",
-                            "font": {
-                              "guid": "394c475f-bf20-d86a-6adb-ad18993675d4",
-                              "source": "31e1d123-aff2-48db-bb38-aecad841cd37"
-                            },
-                            "fontSize": 12,
-                            "width": 13.0,
-                            "height": 1.125,
-                            "color": "#8793A6FF",
-                            "align": "Center",
-                            "verticalAlign": "Middle",
-                            "pixelScale": 1,
-                            "sortingOrder": 49,
-                            "alphaMode": "Blend",
-                            "ignoreClip": false,
-                            "decorationColor": "#000000FF"
-                          }
-                        }
-                      ],
-                      "id": 903,
-                      "name": "Setup picture name 1",
-                      "transform": {
-                        "rotation": 0.0,
-                        "scaleX": 1.0,
-                        "scaleY": 1.0,
-                        "x": 0.0,
-                        "y": 0.0
-                      }
-                    },
-                    {
-                      "active": true,
-                      "children": [],
-                      "components": [
-                        {
-                          "type": "Deki2D::SpriteComponent",
-                          "properties": {
-                            "sprite": "",
-                            "width": 14.0,
-                            "height": 7.875,
-                            "tintColor": "#FFFFFFFF",
-                            "sortingOrder": 50,
-                            "renderMode": "Normal",
-                            "alphaMode": "Blend",
-                            "ignoreClip": false,
-                            "flipHorizontal": false,
-                            "flipVertical": false
-                          }
-                        }
-                      ],
-                      "id": 904,
-                      "name": "Setup picture art 1",
-                      "transform": {
-                        "rotation": 0.0,
-                        "scaleX": 1.0,
-                        "scaleY": 1.0,
-                        "x": 0.0,
-                        "y": 0.0
-                      }
-                    },
-                    {
-                      "active": true,
-                      "children": [
-                        {
-                          "active": true,
-                          "children": [],
-                          "components": [
-                            {
-                              "type": "Deki2D::SpriteComponent",
-                              "properties": {
-                                "sprite": "1b61a8d4-2233-c0b3-39b8-249236293446",
-                                "width": 1.125,
-                                "height": 1.125,
-                                "tintColor": "#0A0E15FF",
-                                "sortingOrder": 52,
-                                "renderMode": "Normal",
-                                "alphaMode": "Blend",
-                                "ignoreClip": false,
-                                "flipHorizontal": false,
-                                "flipVertical": false
-                              }
-                            }
-                          ],
-                          "id": 906,
-                          "name": "Setup picture check 1",
-                          "transform": {
-                            "rotation": 0.0,
-                            "scaleX": 0.375,
-                            "scaleY": 0.375,
-                            "x": 0.0,
-                            "y": 0.0
-                          }
-                        }
-                      ],
-                      "components": [
-                        {
-                          "type": "Deki2D::ShapeComponent",
-                          "properties": {
-                            "kind": "Ellipse",
-                            "width": 1.75,
-                            "height": 1.75,
-                            "color": "#3BC3FFFF",
-                            "cornerRadius": 0.0,
-                            "lineWidth": 0.0,
-                            "sortingOrder": 51,
-                            "alphaMode": "Blend",
-                            "ignoreClip": false
-                          }
-                        }
-                      ],
                       "id": 905,
-                      "name": "Setup picture tick 1",
+                      "name": "Setup picture tick 0",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31275,12 +31295,12 @@
                     }
                   ],
                   "id": 902,
-                  "name": "Setup picture 1",
+                  "name": "Setup picture 0",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": -7.5,
+                    "x": -22.5,
                     "y": 8.5
                   }
                 },
@@ -31314,7 +31334,7 @@
                         }
                       ],
                       "id": 908,
-                      "name": "Setup picture name 2",
+                      "name": "Setup picture name 1",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31344,7 +31364,7 @@
                         }
                       ],
                       "id": 909,
-                      "name": "Setup picture art 2",
+                      "name": "Setup picture art 1",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31377,7 +31397,7 @@
                             }
                           ],
                           "id": 911,
-                          "name": "Setup picture check 2",
+                          "name": "Setup picture check 1",
                           "transform": {
                             "rotation": 0.0,
                             "scaleX": 0.375,
@@ -31404,7 +31424,7 @@
                         }
                       ],
                       "id": 910,
-                      "name": "Setup picture tick 2",
+                      "name": "Setup picture tick 1",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31451,12 +31471,12 @@
                     }
                   ],
                   "id": 907,
-                  "name": "Setup picture 2",
+                  "name": "Setup picture 1",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": 7.5,
+                    "x": -7.5,
                     "y": 8.5
                   }
                 },
@@ -31490,7 +31510,7 @@
                         }
                       ],
                       "id": 913,
-                      "name": "Setup picture name 3",
+                      "name": "Setup picture name 2",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31520,7 +31540,7 @@
                         }
                       ],
                       "id": 914,
-                      "name": "Setup picture art 3",
+                      "name": "Setup picture art 2",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31553,7 +31573,7 @@
                             }
                           ],
                           "id": 916,
-                          "name": "Setup picture check 3",
+                          "name": "Setup picture check 2",
                           "transform": {
                             "rotation": 0.0,
                             "scaleX": 0.375,
@@ -31580,7 +31600,7 @@
                         }
                       ],
                       "id": 915,
-                      "name": "Setup picture tick 3",
+                      "name": "Setup picture tick 2",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31627,12 +31647,12 @@
                     }
                   ],
                   "id": 912,
-                  "name": "Setup picture 3",
+                  "name": "Setup picture 2",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": 22.5,
+                    "x": 7.5,
                     "y": 8.5
                   }
                 },
@@ -31666,7 +31686,7 @@
                         }
                       ],
                       "id": 918,
-                      "name": "Setup picture name 4",
+                      "name": "Setup picture name 3",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31696,7 +31716,7 @@
                         }
                       ],
                       "id": 919,
-                      "name": "Setup picture art 4",
+                      "name": "Setup picture art 3",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31729,7 +31749,7 @@
                             }
                           ],
                           "id": 921,
-                          "name": "Setup picture check 4",
+                          "name": "Setup picture check 3",
                           "transform": {
                             "rotation": 0.0,
                             "scaleX": 0.375,
@@ -31756,7 +31776,7 @@
                         }
                       ],
                       "id": 920,
-                      "name": "Setup picture tick 4",
+                      "name": "Setup picture tick 3",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31803,13 +31823,13 @@
                     }
                   ],
                   "id": 917,
-                  "name": "Setup picture 4",
+                  "name": "Setup picture 3",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": -22.5,
-                    "y": -0.125
+                    "x": 22.5,
+                    "y": 8.5
                   }
                 },
                 {
@@ -31842,7 +31862,7 @@
                         }
                       ],
                       "id": 923,
-                      "name": "Setup picture name 5",
+                      "name": "Setup picture name 4",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31872,7 +31892,7 @@
                         }
                       ],
                       "id": 924,
-                      "name": "Setup picture art 5",
+                      "name": "Setup picture art 4",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31905,7 +31925,7 @@
                             }
                           ],
                           "id": 926,
-                          "name": "Setup picture check 5",
+                          "name": "Setup picture check 4",
                           "transform": {
                             "rotation": 0.0,
                             "scaleX": 0.375,
@@ -31932,7 +31952,7 @@
                         }
                       ],
                       "id": 925,
-                      "name": "Setup picture tick 5",
+                      "name": "Setup picture tick 4",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -31979,12 +31999,12 @@
                     }
                   ],
                   "id": 922,
-                  "name": "Setup picture 5",
+                  "name": "Setup picture 4",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": -7.5,
+                    "x": -22.5,
                     "y": -0.125
                   }
                 },
@@ -32018,7 +32038,7 @@
                         }
                       ],
                       "id": 928,
-                      "name": "Setup picture name 6",
+                      "name": "Setup picture name 5",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32048,7 +32068,7 @@
                         }
                       ],
                       "id": 929,
-                      "name": "Setup picture art 6",
+                      "name": "Setup picture art 5",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32081,7 +32101,7 @@
                             }
                           ],
                           "id": 931,
-                          "name": "Setup picture check 6",
+                          "name": "Setup picture check 5",
                           "transform": {
                             "rotation": 0.0,
                             "scaleX": 0.375,
@@ -32108,7 +32128,7 @@
                         }
                       ],
                       "id": 930,
-                      "name": "Setup picture tick 6",
+                      "name": "Setup picture tick 5",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32155,12 +32175,12 @@
                     }
                   ],
                   "id": 927,
-                  "name": "Setup picture 6",
+                  "name": "Setup picture 5",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": 7.5,
+                    "x": -7.5,
                     "y": -0.125
                   }
                 },
@@ -32194,7 +32214,7 @@
                         }
                       ],
                       "id": 933,
-                      "name": "Setup picture name 7",
+                      "name": "Setup picture name 6",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32224,7 +32244,7 @@
                         }
                       ],
                       "id": 934,
-                      "name": "Setup picture art 7",
+                      "name": "Setup picture art 6",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32257,7 +32277,7 @@
                             }
                           ],
                           "id": 936,
-                          "name": "Setup picture check 7",
+                          "name": "Setup picture check 6",
                           "transform": {
                             "rotation": 0.0,
                             "scaleX": 0.375,
@@ -32284,7 +32304,7 @@
                         }
                       ],
                       "id": 935,
-                      "name": "Setup picture tick 7",
+                      "name": "Setup picture tick 6",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32331,12 +32351,12 @@
                     }
                   ],
                   "id": 932,
-                  "name": "Setup picture 7",
+                  "name": "Setup picture 6",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": 22.5,
+                    "x": 7.5,
                     "y": -0.125
                   }
                 },
@@ -32370,7 +32390,7 @@
                         }
                       ],
                       "id": 938,
-                      "name": "Setup picture name 8",
+                      "name": "Setup picture name 7",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32400,7 +32420,7 @@
                         }
                       ],
                       "id": 939,
-                      "name": "Setup picture art 8",
+                      "name": "Setup picture art 7",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32433,7 +32453,7 @@
                             }
                           ],
                           "id": 941,
-                          "name": "Setup picture check 8",
+                          "name": "Setup picture check 7",
                           "transform": {
                             "rotation": 0.0,
                             "scaleX": 0.375,
@@ -32460,7 +32480,7 @@
                         }
                       ],
                       "id": 940,
-                      "name": "Setup picture tick 8",
+                      "name": "Setup picture tick 7",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32507,13 +32527,13 @@
                     }
                   ],
                   "id": 937,
-                  "name": "Setup picture 8",
+                  "name": "Setup picture 7",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": -22.5,
-                    "y": -8.75
+                    "x": 22.5,
+                    "y": -0.125
                   }
                 },
                 {
@@ -32546,7 +32566,7 @@
                         }
                       ],
                       "id": 943,
-                      "name": "Setup picture name 9",
+                      "name": "Setup picture name 8",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32576,7 +32596,7 @@
                         }
                       ],
                       "id": 944,
-                      "name": "Setup picture art 9",
+                      "name": "Setup picture art 8",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32609,7 +32629,7 @@
                             }
                           ],
                           "id": 946,
-                          "name": "Setup picture check 9",
+                          "name": "Setup picture check 8",
                           "transform": {
                             "rotation": 0.0,
                             "scaleX": 0.375,
@@ -32636,7 +32656,7 @@
                         }
                       ],
                       "id": 945,
-                      "name": "Setup picture tick 9",
+                      "name": "Setup picture tick 8",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32683,12 +32703,12 @@
                     }
                   ],
                   "id": 942,
-                  "name": "Setup picture 9",
+                  "name": "Setup picture 8",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": -7.5,
+                    "x": -22.5,
                     "y": -8.75
                   }
                 },
@@ -32722,7 +32742,7 @@
                         }
                       ],
                       "id": 948,
-                      "name": "Setup picture name 10",
+                      "name": "Setup picture name 9",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32752,7 +32772,7 @@
                         }
                       ],
                       "id": 949,
-                      "name": "Setup picture art 10",
+                      "name": "Setup picture art 9",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32785,7 +32805,7 @@
                             }
                           ],
                           "id": 951,
-                          "name": "Setup picture check 10",
+                          "name": "Setup picture check 9",
                           "transform": {
                             "rotation": 0.0,
                             "scaleX": 0.375,
@@ -32812,7 +32832,7 @@
                         }
                       ],
                       "id": 950,
-                      "name": "Setup picture tick 10",
+                      "name": "Setup picture tick 9",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32859,12 +32879,12 @@
                     }
                   ],
                   "id": 947,
-                  "name": "Setup picture 10",
+                  "name": "Setup picture 9",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": 7.5,
+                    "x": -7.5,
                     "y": -8.75
                   }
                 },
@@ -32898,7 +32918,7 @@
                         }
                       ],
                       "id": 953,
-                      "name": "Setup picture name 11",
+                      "name": "Setup picture name 10",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32928,7 +32948,7 @@
                         }
                       ],
                       "id": 954,
-                      "name": "Setup picture art 11",
+                      "name": "Setup picture art 10",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -32961,7 +32981,7 @@
                             }
                           ],
                           "id": 956,
-                          "name": "Setup picture check 11",
+                          "name": "Setup picture check 10",
                           "transform": {
                             "rotation": 0.0,
                             "scaleX": 0.375,
@@ -32988,7 +33008,7 @@
                         }
                       ],
                       "id": 955,
-                      "name": "Setup picture tick 11",
+                      "name": "Setup picture tick 10",
                       "transform": {
                         "rotation": 0.0,
                         "scaleX": 1.0,
@@ -33035,6 +33055,182 @@
                     }
                   ],
                   "id": 952,
+                  "name": "Setup picture 10",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 7.5,
+                    "y": -8.75
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::TextComponent",
+                          "properties": {
+                            "text": "",
+                            "font": {
+                              "guid": "394c475f-bf20-d86a-6adb-ad18993675d4",
+                              "source": "31e1d123-aff2-48db-bb38-aecad841cd37"
+                            },
+                            "fontSize": 12,
+                            "width": 13.0,
+                            "height": 1.125,
+                            "color": "#8793A6FF",
+                            "align": "Center",
+                            "verticalAlign": "Middle",
+                            "pixelScale": 1,
+                            "sortingOrder": 49,
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "decorationColor": "#000000FF"
+                          }
+                        }
+                      ],
+                      "id": 958,
+                      "name": "Setup picture name 11",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "x": 0.0,
+                        "y": 0.0
+                      }
+                    },
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::SpriteComponent",
+                          "properties": {
+                            "sprite": "",
+                            "width": 14.0,
+                            "height": 7.875,
+                            "tintColor": "#FFFFFFFF",
+                            "sortingOrder": 50,
+                            "renderMode": "Normal",
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "flipHorizontal": false,
+                            "flipVertical": false
+                          }
+                        }
+                      ],
+                      "id": 959,
+                      "name": "Setup picture art 11",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "x": 0.0,
+                        "y": 0.0
+                      }
+                    },
+                    {
+                      "active": true,
+                      "children": [
+                        {
+                          "active": true,
+                          "children": [],
+                          "components": [
+                            {
+                              "type": "Deki2D::SpriteComponent",
+                              "properties": {
+                                "sprite": "1b61a8d4-2233-c0b3-39b8-249236293446",
+                                "width": 1.125,
+                                "height": 1.125,
+                                "tintColor": "#0A0E15FF",
+                                "sortingOrder": 52,
+                                "renderMode": "Normal",
+                                "alphaMode": "Blend",
+                                "ignoreClip": false,
+                                "flipHorizontal": false,
+                                "flipVertical": false
+                              }
+                            }
+                          ],
+                          "id": 961,
+                          "name": "Setup picture check 11",
+                          "transform": {
+                            "rotation": 0.0,
+                            "scaleX": 0.375,
+                            "scaleY": 0.375,
+                            "x": 0.0,
+                            "y": 0.0
+                          }
+                        }
+                      ],
+                      "components": [
+                        {
+                          "type": "Deki2D::ShapeComponent",
+                          "properties": {
+                            "kind": "Ellipse",
+                            "width": 1.75,
+                            "height": 1.75,
+                            "color": "#3BC3FFFF",
+                            "cornerRadius": 0.0,
+                            "lineWidth": 0.0,
+                            "sortingOrder": 51,
+                            "alphaMode": "Blend",
+                            "ignoreClip": false
+                          }
+                        }
+                      ],
+                      "id": 960,
+                      "name": "Setup picture tick 11",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "x": 5.75,
+                        "y": 2.6875
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Rectangle",
+                        "width": 14.0,
+                        "height": 7.875,
+                        "color": "#1C2534FF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 48,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    },
+                    {
+                      "type": "DekiInput::InputCollider",
+                      "properties": {
+                        "width": 14.75,
+                        "height": 8.375,
+                        "consumeInput": true,
+                        "paddingBottom": 0.0,
+                        "paddingLeft": 0.0,
+                        "paddingRight": 0.0,
+                        "paddingTop": 0.0
+                      }
+                    },
+                    {
+                      "type": "Deki2D::ButtonComponent",
+                      "properties": {
+                        "inputCollider": 957,
+                        "isEnabled": true,
+                        "state": "Normal"
+                      }
+                    }
+                  ],
+                  "id": 957,
                   "name": "Setup picture 11",
                   "transform": {
                     "rotation": 0.0,
@@ -33046,7 +33242,7 @@
                 }
               ],
               "components": [],
-              "id": 896,
+              "id": 901,
               "name": "Setup pictures",
               "transform": {
                 "rotation": 0.0,
@@ -33078,7 +33274,7 @@
                       }
                     }
                   ],
-                  "id": 958,
+                  "id": 963,
                   "name": "Setup pad box",
                   "transform": {
                     "rotation": 0.0,
@@ -33107,7 +33303,7 @@
                       }
                     }
                   ],
-                  "id": 959,
+                  "id": 964,
                   "name": "Setup pad dot 0",
                   "transform": {
                     "rotation": 0.0,
@@ -33136,7 +33332,7 @@
                       }
                     }
                   ],
-                  "id": 960,
+                  "id": 965,
                   "name": "Setup pad dot 1",
                   "transform": {
                     "rotation": 0.0,
@@ -33165,7 +33361,7 @@
                       }
                     }
                   ],
-                  "id": 961,
+                  "id": 966,
                   "name": "Setup pad dot 2",
                   "transform": {
                     "rotation": 0.0,
@@ -33194,7 +33390,7 @@
                       }
                     }
                   ],
-                  "id": 962,
+                  "id": 967,
                   "name": "Setup pad dot 3",
                   "transform": {
                     "rotation": 0.0,
@@ -33223,7 +33419,7 @@
                       }
                     }
                   ],
-                  "id": 963,
+                  "id": 968,
                   "name": "Setup pad dot 4",
                   "transform": {
                     "rotation": 0.0,
@@ -33252,7 +33448,7 @@
                       }
                     }
                   ],
-                  "id": 964,
+                  "id": 969,
                   "name": "Setup pad dot 5",
                   "transform": {
                     "rotation": 0.0,
@@ -33281,7 +33477,7 @@
                       }
                     }
                   ],
-                  "id": 965,
+                  "id": 970,
                   "name": "Setup pad dot 6",
                   "transform": {
                     "rotation": 0.0,
@@ -33310,7 +33506,7 @@
                       }
                     }
                   ],
-                  "id": 966,
+                  "id": 971,
                   "name": "Setup pad dot 7",
                   "transform": {
                     "rotation": 0.0,
@@ -33339,7 +33535,7 @@
                       }
                     }
                   ],
-                  "id": 967,
+                  "id": 972,
                   "name": "Setup pad dot 8",
                   "transform": {
                     "rotation": 0.0,
@@ -33368,7 +33564,7 @@
                       }
                     }
                   ],
-                  "id": 968,
+                  "id": 973,
                   "name": "Setup pad dot 9",
                   "transform": {
                     "rotation": 0.0,
@@ -33397,7 +33593,7 @@
                       }
                     }
                   ],
-                  "id": 969,
+                  "id": 974,
                   "name": "Setup pad dot 10",
                   "transform": {
                     "rotation": 0.0,
@@ -33426,7 +33622,7 @@
                       }
                     }
                   ],
-                  "id": 970,
+                  "id": 975,
                   "name": "Setup pad dot 11",
                   "transform": {
                     "rotation": 0.0,
@@ -33465,7 +33661,7 @@
                           }
                         }
                       ],
-                      "id": 972,
+                      "id": 977,
                       "name": "Setup pad text 1",
                       "transform": {
                         "rotation": 0.0,
@@ -33506,13 +33702,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 971,
+                        "inputCollider": 976,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 971,
+                  "id": 976,
                   "name": "Setup pad 1",
                   "transform": {
                     "rotation": 0.0,
@@ -33551,7 +33747,7 @@
                           }
                         }
                       ],
-                      "id": 974,
+                      "id": 979,
                       "name": "Setup pad text 2",
                       "transform": {
                         "rotation": 0.0,
@@ -33592,13 +33788,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 973,
+                        "inputCollider": 978,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 973,
+                  "id": 978,
                   "name": "Setup pad 2",
                   "transform": {
                     "rotation": 0.0,
@@ -33637,7 +33833,7 @@
                           }
                         }
                       ],
-                      "id": 976,
+                      "id": 981,
                       "name": "Setup pad text 3",
                       "transform": {
                         "rotation": 0.0,
@@ -33678,13 +33874,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 975,
+                        "inputCollider": 980,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 975,
+                  "id": 980,
                   "name": "Setup pad 3",
                   "transform": {
                     "rotation": 0.0,
@@ -33723,7 +33919,7 @@
                           }
                         }
                       ],
-                      "id": 978,
+                      "id": 983,
                       "name": "Setup pad text 4",
                       "transform": {
                         "rotation": 0.0,
@@ -33764,13 +33960,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 977,
+                        "inputCollider": 982,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 977,
+                  "id": 982,
                   "name": "Setup pad 4",
                   "transform": {
                     "rotation": 0.0,
@@ -33809,7 +34005,7 @@
                           }
                         }
                       ],
-                      "id": 980,
+                      "id": 985,
                       "name": "Setup pad text 5",
                       "transform": {
                         "rotation": 0.0,
@@ -33850,13 +34046,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 979,
+                        "inputCollider": 984,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 979,
+                  "id": 984,
                   "name": "Setup pad 5",
                   "transform": {
                     "rotation": 0.0,
@@ -33895,7 +34091,7 @@
                           }
                         }
                       ],
-                      "id": 982,
+                      "id": 987,
                       "name": "Setup pad text 6",
                       "transform": {
                         "rotation": 0.0,
@@ -33936,13 +34132,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 981,
+                        "inputCollider": 986,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 981,
+                  "id": 986,
                   "name": "Setup pad 6",
                   "transform": {
                     "rotation": 0.0,
@@ -33981,7 +34177,7 @@
                           }
                         }
                       ],
-                      "id": 984,
+                      "id": 989,
                       "name": "Setup pad text 7",
                       "transform": {
                         "rotation": 0.0,
@@ -34022,13 +34218,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 983,
+                        "inputCollider": 988,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 983,
+                  "id": 988,
                   "name": "Setup pad 7",
                   "transform": {
                     "rotation": 0.0,
@@ -34067,7 +34263,7 @@
                           }
                         }
                       ],
-                      "id": 986,
+                      "id": 991,
                       "name": "Setup pad text 8",
                       "transform": {
                         "rotation": 0.0,
@@ -34108,13 +34304,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 985,
+                        "inputCollider": 990,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 985,
+                  "id": 990,
                   "name": "Setup pad 8",
                   "transform": {
                     "rotation": 0.0,
@@ -34153,7 +34349,7 @@
                           }
                         }
                       ],
-                      "id": 988,
+                      "id": 993,
                       "name": "Setup pad text 9",
                       "transform": {
                         "rotation": 0.0,
@@ -34194,13 +34390,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 987,
+                        "inputCollider": 992,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 987,
+                  "id": 992,
                   "name": "Setup pad 9",
                   "transform": {
                     "rotation": 0.0,
@@ -34233,7 +34429,7 @@
                           }
                         }
                       ],
-                      "id": 990,
+                      "id": 995,
                       "name": "Setup pad delete",
                       "transform": {
                         "rotation": 0.0,
@@ -34274,13 +34470,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 989,
+                        "inputCollider": 994,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 989,
+                  "id": 994,
                   "name": "Setup pad 10",
                   "transform": {
                     "rotation": 0.0,
@@ -34319,7 +34515,7 @@
                           }
                         }
                       ],
-                      "id": 992,
+                      "id": 997,
                       "name": "Setup pad text 0",
                       "transform": {
                         "rotation": 0.0,
@@ -34360,13 +34556,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 991,
+                        "inputCollider": 996,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 991,
+                  "id": 996,
                   "name": "Setup pad 0",
                   "transform": {
                     "rotation": 0.0,
@@ -34405,7 +34601,7 @@
                           }
                         }
                       ],
-                      "id": 994,
+                      "id": 999,
                       "name": "Setup pad text 11",
                       "transform": {
                         "rotation": 0.0,
@@ -34446,13 +34642,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 993,
+                        "inputCollider": 998,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 993,
+                  "id": 998,
                   "name": "Setup pad 11",
                   "transform": {
                     "rotation": 0.0,
@@ -34464,7 +34660,7 @@
                 }
               ],
               "components": [],
-              "id": 957,
+              "id": 962,
               "name": "Setup pad",
               "transform": {
                 "rotation": 0.0,
@@ -34496,7 +34692,7 @@
                       }
                     }
                   ],
-                  "id": 996,
+                  "id": 1001,
                   "name": "Setup phone card",
                   "transform": {
                     "rotation": 0.0,
@@ -34526,7 +34722,7 @@
                       }
                     }
                   ],
-                  "id": 997,
+                  "id": 1002,
                   "name": "Setup phone code",
                   "transform": {
                     "rotation": 0.0,
@@ -34565,7 +34761,7 @@
                           }
                         }
                       ],
-                      "id": 999,
+                      "id": 1004,
                       "name": "Setup phone number 0",
                       "transform": {
                         "rotation": 0.0,
@@ -34592,7 +34788,7 @@
                       }
                     }
                   ],
-                  "id": 998,
+                  "id": 1003,
                   "name": "Setup phone step 0",
                   "transform": {
                     "rotation": 0.0,
@@ -34628,7 +34824,7 @@
                       }
                     }
                   ],
-                  "id": 1000,
+                  "id": 1005,
                   "name": "Setup phone line 0",
                   "transform": {
                     "rotation": 0.0,
@@ -34667,7 +34863,7 @@
                           }
                         }
                       ],
-                      "id": 1002,
+                      "id": 1007,
                       "name": "Setup phone number 1",
                       "transform": {
                         "rotation": 0.0,
@@ -34694,7 +34890,7 @@
                       }
                     }
                   ],
-                  "id": 1001,
+                  "id": 1006,
                   "name": "Setup phone step 1",
                   "transform": {
                     "rotation": 0.0,
@@ -34730,7 +34926,7 @@
                       }
                     }
                   ],
-                  "id": 1003,
+                  "id": 1008,
                   "name": "Setup phone line 1",
                   "transform": {
                     "rotation": 0.0,
@@ -34769,7 +34965,7 @@
                           }
                         }
                       ],
-                      "id": 1005,
+                      "id": 1010,
                       "name": "Setup phone number 2",
                       "transform": {
                         "rotation": 0.0,
@@ -34796,7 +34992,7 @@
                       }
                     }
                   ],
-                  "id": 1004,
+                  "id": 1009,
                   "name": "Setup phone step 2",
                   "transform": {
                     "rotation": 0.0,
@@ -34832,7 +35028,7 @@
                       }
                     }
                   ],
-                  "id": 1006,
+                  "id": 1011,
                   "name": "Setup phone line 2",
                   "transform": {
                     "rotation": 0.0,
@@ -34868,7 +35064,7 @@
                       }
                     }
                   ],
-                  "id": 1007,
+                  "id": 1012,
                   "name": "Setup phone address",
                   "transform": {
                     "rotation": 0.0,
@@ -34904,7 +35100,7 @@
                       }
                     }
                   ],
-                  "id": 1008,
+                  "id": 1013,
                   "name": "Setup phone why",
                   "transform": {
                     "rotation": 0.0,
@@ -34940,7 +35136,7 @@
                       }
                     }
                   ],
-                  "id": 1009,
+                  "id": 1014,
                   "name": "Setup phone who",
                   "transform": {
                     "rotation": 0.0,
@@ -34979,7 +35175,7 @@
                           }
                         }
                       ],
-                      "id": 1011,
+                      "id": 1016,
                       "name": "Setup phone type text",
                       "transform": {
                         "rotation": 0.0,
@@ -35020,13 +35216,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 1010,
+                        "inputCollider": 1015,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 1010,
+                  "id": 1015,
                   "name": "Setup phone type",
                   "transform": {
                     "rotation": 0.0,
@@ -35038,7 +35234,7 @@
                 }
               ],
               "components": [],
-              "id": 995,
+              "id": 1000,
               "name": "Setup phone",
               "transform": {
                 "rotation": 0.0,
@@ -35073,7 +35269,7 @@
                           }
                         }
                       ],
-                      "id": 1014,
+                      "id": 1019,
                       "name": "Box",
                       "transform": {
                         "rotation": 0.0,
@@ -35109,7 +35305,7 @@
                           }
                         }
                       ],
-                      "id": 1015,
+                      "id": 1020,
                       "name": "Text",
                       "transform": {
                         "rotation": 0.0,
@@ -35145,7 +35341,7 @@
                           }
                         }
                       ],
-                      "id": 1016,
+                      "id": 1021,
                       "name": "Placeholder",
                       "transform": {
                         "rotation": 0.0,
@@ -35174,7 +35370,7 @@
                           }
                         }
                       ],
-                      "id": 1017,
+                      "id": 1022,
                       "name": "Cursor",
                       "transform": {
                         "rotation": 0.0,
@@ -35203,7 +35399,7 @@
                           }
                         }
                       ],
-                      "id": 1018,
+                      "id": 1023,
                       "name": "Focus",
                       "transform": {
                         "rotation": 0.0,
@@ -35218,7 +35414,7 @@
                     {
                       "type": "Deki2D::TextareaComponent",
                       "properties": {
-                        "inputCollider": 1013,
+                        "inputCollider": 1018,
                         "text": "",
                         "placeholder": "Name",
                         "maxLength": 64,
@@ -35242,7 +35438,7 @@
                       }
                     }
                   ],
-                  "id": 1013,
+                  "id": 1018,
                   "name": "Setup text",
                   "transform": {
                     "rotation": 0.0,
@@ -35281,7 +35477,7 @@
                           }
                         }
                       ],
-                      "id": 1020,
+                      "id": 1025,
                       "name": "Setup show text",
                       "transform": {
                         "rotation": 0.0,
@@ -35322,13 +35518,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 1019,
+                        "inputCollider": 1024,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 1019,
+                  "id": 1024,
                   "name": "Setup show",
                   "transform": {
                     "rotation": 0.0,
@@ -35367,7 +35563,7 @@
                           }
                         }
                       ],
-                      "id": 1022,
+                      "id": 1027,
                       "name": "Setup next text",
                       "transform": {
                         "rotation": 0.0,
@@ -35408,13 +35604,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 1021,
+                        "inputCollider": 1026,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 1021,
+                  "id": 1026,
                   "name": "Setup next",
                   "transform": {
                     "rotation": 0.0,
@@ -35446,7 +35642,7 @@
                           }
                         }
                       ],
-                      "id": 1024,
+                      "id": 1029,
                       "name": "Caps",
                       "transform": {
                         "rotation": 0.0,
@@ -35475,7 +35671,7 @@
                           }
                         }
                       ],
-                      "id": 1025,
+                      "id": 1030,
                       "name": "Specials",
                       "transform": {
                         "rotation": 0.0,
@@ -35504,7 +35700,7 @@
                           }
                         }
                       ],
-                      "id": 1026,
+                      "id": 1031,
                       "name": "Press",
                       "transform": {
                         "rotation": 0.0,
@@ -35540,7 +35736,7 @@
                           }
                         }
                       ],
-                      "id": 1027,
+                      "id": 1032,
                       "name": "Key0",
                       "transform": {
                         "rotation": 0.0,
@@ -35576,7 +35772,7 @@
                           }
                         }
                       ],
-                      "id": 1028,
+                      "id": 1033,
                       "name": "Key1",
                       "transform": {
                         "rotation": 0.0,
@@ -35612,7 +35808,7 @@
                           }
                         }
                       ],
-                      "id": 1029,
+                      "id": 1034,
                       "name": "Key2",
                       "transform": {
                         "rotation": 0.0,
@@ -35648,7 +35844,7 @@
                           }
                         }
                       ],
-                      "id": 1030,
+                      "id": 1035,
                       "name": "Key3",
                       "transform": {
                         "rotation": 0.0,
@@ -35684,7 +35880,7 @@
                           }
                         }
                       ],
-                      "id": 1031,
+                      "id": 1036,
                       "name": "Key4",
                       "transform": {
                         "rotation": 0.0,
@@ -35720,7 +35916,7 @@
                           }
                         }
                       ],
-                      "id": 1032,
+                      "id": 1037,
                       "name": "Key5",
                       "transform": {
                         "rotation": 0.0,
@@ -35756,7 +35952,7 @@
                           }
                         }
                       ],
-                      "id": 1033,
+                      "id": 1038,
                       "name": "Key6",
                       "transform": {
                         "rotation": 0.0,
@@ -35792,7 +35988,7 @@
                           }
                         }
                       ],
-                      "id": 1034,
+                      "id": 1039,
                       "name": "Key7",
                       "transform": {
                         "rotation": 0.0,
@@ -35828,7 +36024,7 @@
                           }
                         }
                       ],
-                      "id": 1035,
+                      "id": 1040,
                       "name": "Key8",
                       "transform": {
                         "rotation": 0.0,
@@ -35864,7 +36060,7 @@
                           }
                         }
                       ],
-                      "id": 1036,
+                      "id": 1041,
                       "name": "Key9",
                       "transform": {
                         "rotation": 0.0,
@@ -35900,7 +36096,7 @@
                           }
                         }
                       ],
-                      "id": 1037,
+                      "id": 1042,
                       "name": "Key10",
                       "transform": {
                         "rotation": 0.0,
@@ -35936,7 +36132,7 @@
                           }
                         }
                       ],
-                      "id": 1038,
+                      "id": 1043,
                       "name": "Key11",
                       "transform": {
                         "rotation": 0.0,
@@ -35972,7 +36168,7 @@
                           }
                         }
                       ],
-                      "id": 1039,
+                      "id": 1044,
                       "name": "Key12",
                       "transform": {
                         "rotation": 0.0,
@@ -36008,7 +36204,7 @@
                           }
                         }
                       ],
-                      "id": 1040,
+                      "id": 1045,
                       "name": "Key13",
                       "transform": {
                         "rotation": 0.0,
@@ -36044,7 +36240,7 @@
                           }
                         }
                       ],
-                      "id": 1041,
+                      "id": 1046,
                       "name": "Key14",
                       "transform": {
                         "rotation": 0.0,
@@ -36080,7 +36276,7 @@
                           }
                         }
                       ],
-                      "id": 1042,
+                      "id": 1047,
                       "name": "Key15",
                       "transform": {
                         "rotation": 0.0,
@@ -36116,7 +36312,7 @@
                           }
                         }
                       ],
-                      "id": 1043,
+                      "id": 1048,
                       "name": "Key16",
                       "transform": {
                         "rotation": 0.0,
@@ -36152,7 +36348,7 @@
                           }
                         }
                       ],
-                      "id": 1044,
+                      "id": 1049,
                       "name": "Key17",
                       "transform": {
                         "rotation": 0.0,
@@ -36188,7 +36384,7 @@
                           }
                         }
                       ],
-                      "id": 1045,
+                      "id": 1050,
                       "name": "Key18",
                       "transform": {
                         "rotation": 0.0,
@@ -36224,7 +36420,7 @@
                           }
                         }
                       ],
-                      "id": 1046,
+                      "id": 1051,
                       "name": "Key19",
                       "transform": {
                         "rotation": 0.0,
@@ -36260,7 +36456,7 @@
                           }
                         }
                       ],
-                      "id": 1047,
+                      "id": 1052,
                       "name": "Key20",
                       "transform": {
                         "rotation": 0.0,
@@ -36296,7 +36492,7 @@
                           }
                         }
                       ],
-                      "id": 1048,
+                      "id": 1053,
                       "name": "Key21",
                       "transform": {
                         "rotation": 0.0,
@@ -36332,7 +36528,7 @@
                           }
                         }
                       ],
-                      "id": 1049,
+                      "id": 1054,
                       "name": "Key22",
                       "transform": {
                         "rotation": 0.0,
@@ -36368,7 +36564,7 @@
                           }
                         }
                       ],
-                      "id": 1050,
+                      "id": 1055,
                       "name": "Key23",
                       "transform": {
                         "rotation": 0.0,
@@ -36404,7 +36600,7 @@
                           }
                         }
                       ],
-                      "id": 1051,
+                      "id": 1056,
                       "name": "Key24",
                       "transform": {
                         "rotation": 0.0,
@@ -36440,7 +36636,7 @@
                           }
                         }
                       ],
-                      "id": 1052,
+                      "id": 1057,
                       "name": "Key25",
                       "transform": {
                         "rotation": 0.0,
@@ -36476,7 +36672,7 @@
                           }
                         }
                       ],
-                      "id": 1053,
+                      "id": 1058,
                       "name": "Key26",
                       "transform": {
                         "rotation": 0.0,
@@ -36512,7 +36708,7 @@
                           }
                         }
                       ],
-                      "id": 1054,
+                      "id": 1059,
                       "name": "Key27",
                       "transform": {
                         "rotation": 0.0,
@@ -36548,7 +36744,7 @@
                           }
                         }
                       ],
-                      "id": 1055,
+                      "id": 1060,
                       "name": "Key28",
                       "transform": {
                         "rotation": 0.0,
@@ -36584,7 +36780,7 @@
                           }
                         }
                       ],
-                      "id": 1056,
+                      "id": 1061,
                       "name": "Key29",
                       "transform": {
                         "rotation": 0.0,
@@ -36620,7 +36816,7 @@
                           }
                         }
                       ],
-                      "id": 1057,
+                      "id": 1062,
                       "name": "Key30",
                       "transform": {
                         "rotation": 0.0,
@@ -36635,8 +36831,8 @@
                     {
                       "type": "Deki2D::KeyboardComponent",
                       "properties": {
-                        "inputCollider": 1023,
-                        "target": 1013,
+                        "inputCollider": 1028,
+                        "target": 1018,
                         "mode": "Lower",
                         "isEnabled": true,
                         "width": 59.0,
@@ -36656,7 +36852,7 @@
                       }
                     }
                   ],
-                  "id": 1023,
+                  "id": 1028,
                   "name": "Setup keys",
                   "transform": {
                     "rotation": 0.0,
@@ -36668,7 +36864,7 @@
                 }
               ],
               "components": [],
-              "id": 1012,
+              "id": 1017,
               "name": "Setup typing",
               "transform": {
                 "rotation": 0.0,
@@ -36709,7 +36905,7 @@
               }
             }
           ],
-          "id": 1058,
+          "id": 1063,
           "name": "Ripple 0",
           "transform": {
             "rotation": 0.0,
@@ -36738,7 +36934,7 @@
               }
             }
           ],
-          "id": 1059,
+          "id": 1064,
           "name": "Ripple 1",
           "transform": {
             "rotation": 0.0,
@@ -36767,7 +36963,7 @@
               }
             }
           ],
-          "id": 1060,
+          "id": 1065,
           "name": "Ripple 2",
           "transform": {
             "rotation": 0.0,
@@ -36796,7 +36992,7 @@
               }
             }
           ],
-          "id": 1061,
+          "id": 1066,
           "name": "Ripple 3",
           "transform": {
             "rotation": 0.0,
@@ -36825,7 +37021,7 @@
               }
             }
           ],
-          "id": 1062,
+          "id": 1067,
           "name": "Ripple 4",
           "transform": {
             "rotation": 0.0,
@@ -36871,13 +37067,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 1064,
+                    "inputCollider": 1069,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 1064,
+              "id": 1069,
               "name": "Wall back",
               "transform": {
                 "rotation": 0.0,
@@ -36906,7 +37102,7 @@
                   }
                 }
               ],
-              "id": 1065,
+              "id": 1070,
               "name": "Wall edge",
               "transform": {
                 "rotation": 0.0,
@@ -36936,7 +37132,7 @@
                   }
                 }
               ],
-              "id": 1066,
+              "id": 1071,
               "name": "Wall picture",
               "transform": {
                 "rotation": 0.0,
@@ -36966,7 +37162,7 @@
                   }
                 }
               ],
-              "id": 1067,
+              "id": 1072,
               "name": "Wall time haze",
               "transform": {
                 "rotation": 0.0,
@@ -37002,7 +37198,7 @@
                   }
                 }
               ],
-              "id": 1068,
+              "id": 1073,
               "name": "Wall time",
               "transform": {
                 "rotation": 0.0,
@@ -37032,7 +37228,7 @@
                   }
                 }
               ],
-              "id": 1069,
+              "id": 1074,
               "name": "Wall credit haze",
               "transform": {
                 "rotation": 0.0,
@@ -37068,7 +37264,7 @@
                   }
                 }
               ],
-              "id": 1070,
+              "id": 1075,
               "name": "Wall credit",
               "transform": {
                 "rotation": 0.0,
@@ -37097,7 +37293,7 @@
                   }
                 }
               ],
-              "id": 1071,
+              "id": 1076,
               "name": "Wall veil",
               "transform": {
                 "rotation": 0.0,
@@ -37109,7 +37305,7 @@
             }
           ],
           "components": [],
-          "id": 1063,
+          "id": 1068,
           "name": "Page art",
           "transform": {
             "rotation": 0.0,
@@ -37130,7 +37326,7 @@
               }
             }
           ],
-          "id": 1072,
+          "id": 1077,
           "name": "App",
           "transform": {
             "rotation": 0.0,

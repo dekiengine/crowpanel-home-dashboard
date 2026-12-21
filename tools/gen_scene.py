@@ -495,6 +495,17 @@ def setup_page():
     text('Setup note', 96, 620, 150, '', 'regular', 14, DIM, order=o, h=38, valign='Top')
     chip('Setup action 0', 824, 100, 984, 144, 'Done', ACCENT, DARK_TEXT, order=o, size=15, kind='semibold')
     chip('Setup action 1', 652, 100, 812, 144, 'Cancel', order=o, size=15)
+    # Left of "Done" over a list of devices: a field to search it, and a
+    # cross that clears what was searched for (SetupSearch)
+    bar = rect('Setup search', 440, 100, 764, 144, CHIP, radius=18, order=o)
+    button(bar, 324, 44)
+    bar.active = False
+    sprite('Setup search icon', 466, 122, 'icon_search', 22, 22, tint=DIM, order=o + 1, parent=bar)
+    text('Setup search text', 488, 752, 122, 'Search devices', 'regular', 15, DIM, order=o + 2, parent=bar)
+    clear = rect('Setup search clear', 770, 100, 814, 144, CHIP, radius=18, order=o)
+    button(clear, 44, 44)
+    clear.active = False
+    sprite('Setup search clear icon', 792, 122, 'icon_close', 22, 22, tint=DIM, order=o + 1, parent=clear)
 
     # A list of rows, each a setup-row.scene (SetupList)
     part = obj('Setup list', 512, 368, page)

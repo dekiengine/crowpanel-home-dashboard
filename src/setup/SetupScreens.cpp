@@ -57,6 +57,23 @@ void SetupScreens::Wire(const Parts& parts, const IconArt& art, TouchFeedback& t
                      });
         m_ActionTexts[a] = parts.Get<Deki2D::TextComponent>(name + " text");
     }
+    m_Search = ObjectOf(parts.Button("Setup search",
+                                     [this]
+                                     {
+                                         if (const auto open = m_View.search ? m_View.search->open : nullptr)
+                                         {
+                                             open();
+                                         }
+                                     }));
+    m_SearchClear = ObjectOf(parts.Button("Setup search clear",
+                                          [this]
+                                          {
+                                              if (const auto clear = m_View.search ? m_View.search->clear : nullptr)
+                                              {
+                                                  clear();
+                                              }
+                                          }));
+    m_SearchText = parts.Get<Deki2D::TextComponent>("Setup search text");
     m_ListPart = parts.Find("Setup list");
     m_MessagePart = parts.Find("Setup message");
     m_IconPart = parts.Find("Setup icons");
@@ -240,6 +257,14 @@ void SetupScreens::Render()
         Deki::Object* label = ObjectOf(m_ActionTexts[a]);
         SetShown(label ? label->GetParent() : nullptr, static_cast<bool>(m_View.actions[a].run));
         SetTextFit(m_ActionTexts[a], Drawable(m_View.actions[a].text));
+    }
+    SetShown(m_Search, m_View.search.has_value());
+    SetShown(m_SearchClear, m_View.search && !m_View.search->text.empty());
+    if (m_View.search && m_SearchText)
+    {
+        const bool empty = m_View.search->text.empty();
+        SetTextFit(m_SearchText, Drawable(empty ? m_View.search->hint : m_View.search->text));
+        m_SearchText->SetColor(empty ? kDim : kText);
     }
     SetShown(m_ListPart, m_View.kind == Kind::List);
     SetShown(m_MessagePart, m_View.kind == Kind::Message);

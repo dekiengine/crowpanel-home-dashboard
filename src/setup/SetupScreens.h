@@ -13,6 +13,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -53,6 +54,17 @@ struct SetupTyping
     std::function<std::string(const std::string&)> says{};
 };
 
+// A field over a list to search it: a tap opens the keyboard.
+struct SetupSearch
+{
+    // What is searched for now; empty for all
+    std::string text{};
+    // Shown while it is empty
+    std::string hint{};
+    std::function<void()> open{};
+    std::function<void()> clear{};
+};
+
 // What a screen shows. Only one of the list, the message, the icons and the
 // keyboard is there.
 struct SetupView
@@ -82,6 +94,8 @@ struct SetupView
     std::array<SetupAction, 2> actions{};
     // "Done" is among them
     bool closes = false;
+    // In place of the actions
+    std::optional<SetupSearch> search{};
     int count = 0;
     SetupList::ReadRow row{};
     SetupList::Tapped tap{};
@@ -213,6 +227,9 @@ private:
     Deki2D::TextComponent* m_Note = nullptr;
     std::array<Deki2D::TextComponent*, 2> m_ActionTexts{};
     Deki::Object* m_Back = nullptr;
+    Deki::Object* m_Search = nullptr;
+    Deki::Object* m_SearchClear = nullptr;
+    Deki2D::TextComponent* m_SearchText = nullptr;
     Deki::Object* m_ListPart = nullptr;
     Deki::Object* m_MessagePart = nullptr;
     Deki::Object* m_IconPart = nullptr;
