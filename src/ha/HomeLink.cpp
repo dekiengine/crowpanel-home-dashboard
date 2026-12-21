@@ -1,5 +1,7 @@
 #include "ha/HomeLink.h"
 
+#include "ha/HomeRename.h"
+
 #include "ha/HomeList.h"
 
 #include <algorithm>
@@ -88,6 +90,7 @@ void HomeLink::Change(const HomeSetup& setup)
     }
     const std::lock_guard lock(m_Mutex);
     m_Next = setup;
+    m_TellAll = true;
     // Nothing of what was asked or told for the setup before
     m_News = {};
     m_HasNews = false;
@@ -100,61 +103,87 @@ void HomeLink::Change(const HomeSetup& setup)
     m_State.compare_exchange_strong(online, LinkState::Connecting);
 }
 
+void HomeLink::Refresh(const HomeSetup& setup)
+{
+    const std::lock_guard lock(m_Mutex);
+    m_Next = setup;
+}
+
 void HomeLink::TakeNext()
 {
+    std::vector<std::string> before;
+    bool tellAll = false;
     {
         const std::lock_guard lock(m_Mutex);
         if (!m_Next)
         {
             return;
         }
+        before = m_Setup.Entities();
         m_Setup = std::move(*m_Next);
         m_Next.reset();
+        tellAll = std::exchange(m_TellAll, false);
     }
     // Not yet let in: it asks once it is
     if (!m_SignedIn || !m_Socket.IsOpen())
     {
         return;
     }
-    if (m_EntitiesId != 0)
+    if (tellAll)
     {
-        Say(UnsubscribeMessage(m_NextId++, m_EntitiesId));
+        if (m_TimeId != 0)
+        {
+            Say(UnsubscribeMessage(m_NextId++, m_TimeId));
+        }
+        if (m_LookId != 0 && m_Looking && Subscribes(m_Looking->kind))
+        {
+            Say(UnsubscribeMessage(m_NextId++, m_LookId));
+        }
+        m_LookId = 0;
+        m_Looking.reset();
+        m_DayId = m_HoursId = m_StepsId = 0;
+        m_EnergyAt = {};
+        m_Tags.clear();
+        AskTime();
     }
-    if (m_TimeId != 0)
+    // The same devices still say what changes; a new screen knows none yet
+    if (tellAll || before != m_Setup.Entities())
     {
-        Say(UnsubscribeMessage(m_NextId++, m_TimeId));
+        if (m_EntitiesId != 0)
+        {
+            Say(UnsubscribeMessage(m_NextId++, m_EntitiesId));
+        }
+        m_Entities.clear();
+        AskEntities();
     }
-    if (m_LookId != 0 && m_Looking && Subscribes(m_Looking->kind))
-    {
-        Say(UnsubscribeMessage(m_NextId++, m_LookId));
-    }
-    m_LookId = 0;
-    m_Looking.reset();
-    m_DayId = m_HoursId = m_StepsId = 0;
-    m_EnergyAt = {};
-    m_Entities.clear();
-    m_Tags.clear();
-    Subscribe();
 }
 
 void HomeLink::Subscribe()
 {
+    AskEntities();
+    AskTime();
+}
+
+void HomeLink::AskEntities()
+{
     const std::vector<std::string> wanted = m_Setup.Entities();
-    // An empty list would ask for every entity in the house
     m_EntitiesId = 0;
-    if (!wanted.empty())
-    {
-        m_EntitiesId = m_NextId++;
-        Say(SubscribeMessage(m_EntitiesId, wanted));
-    }
-    m_TimeId = m_NextId++;
-    Say(TemplateMessage(m_TimeId, kTimeTemplate));
-    // Else once the devices are here: let in, but with a network too weak
-    // for what they all say, it would show a home that does not answer
+    // An empty list would ask for every entity in the house
     if (wanted.empty())
     {
         SetOnline();
+        return;
     }
+    // Online once the devices are here: let in, but with a network too weak
+    // for what they all say, it would show a home that does not answer
+    m_EntitiesId = m_NextId++;
+    Say(SubscribeMessage(m_EntitiesId, wanted));
+}
+
+void HomeLink::AskTime()
+{
+    m_TimeId = m_NextId++;
+    Say(TemplateMessage(m_TimeId, kTimeTemplate));
 }
 
 bool HomeLink::Call(ServiceCall call)
@@ -195,6 +224,9 @@ SetupAnswer HomeLink::Do(const SetupJob& job)
     case SetupJob::Kind::SignIn: out.signIn = m_SignIn.Start(job.server, job.name, job.secret, m_Stop); break;
     case SetupJob::Kind::Code: out.signIn = m_SignIn.Code(job.secret, m_Stop); break;
     case SetupJob::Kind::List: key = job.secret; break;
+    case SetupJob::Kind::Rename:
+        out.error = RenameInHome(job.server, job.secret, job.entity, job.name, m_Stop);
+        return out;
     // Not done in one go: BeginPhone
     case SetupJob::Kind::Phone:
     case SetupJob::Kind::EndPhone: return out;

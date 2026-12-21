@@ -23,6 +23,7 @@ void TileTools::Wire(const Parts& parts, Events events)
     parts.Button("Tile on", [this] { m_Events.move(1); });
     parts.Button("Tile off", [this] { m_Events.remove(); });
     parts.Button("Tile swap", [this] { m_Events.replace(); });
+    parts.Button("Tile name", [this] { m_Events.rename(); });
 }
 
 void TileTools::Show(bool shown, std::optional<TileSize> size)

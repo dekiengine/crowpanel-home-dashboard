@@ -93,6 +93,22 @@ void LiveHome::Start(const Parts& parts, const Panel& panel, HomeLink& link, con
     ShowRooms();
 }
 
+void LiveHome::Change(const HomeSetup& setup)
+{
+    const bool scenes = setup.scenes != m_Setup.scenes;
+    m_Setup = setup;
+    m_Setup.token.clear();
+    m_Panel->house.Load(setup.rooms);
+    if (scenes)
+    {
+        m_Panel->scenes.Load(NamesOf(setup.scenes));
+    }
+    for (size_t i = 0; i < m_Setup.rooms.size(); ++i)
+    {
+        m_Panel->house.SetState(static_cast<int>(i), StateOf(m_Setup.rooms[i], m_Things.All()));
+    }
+}
+
 // ---------------------------------------------------------------------------
 // From the panel to Home Assistant
 

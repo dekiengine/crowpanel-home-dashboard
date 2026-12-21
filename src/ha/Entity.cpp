@@ -1,5 +1,7 @@
 #include "ha/Entity.h"
 
+#include "ha/HomeRename.h"
+
 #include "ha/Places.h"
 
 #include <algorithm>
@@ -306,6 +308,8 @@ std::vector<std::string> ApplyEvent(const JsonView& event, Entities& entities)
         {
             Entity e;
             TakeParts(e, parts);
+            // The kind is not part of a name: the icon says it
+            e.name = std::string(WithoutKind(e.name, id));
             entities[id] = std::move(e);
             touched.push_back(id);
         });
@@ -319,6 +323,7 @@ std::vector<std::string> ApplyEvent(const JsonView& event, Entities& entities)
             }
             change["-"]["a"].ForEachItem([&it](const JsonView& key) { TakeAttribute(it->second, key.Text(), {}); });
             TakeParts(it->second, change["+"]);
+            it->second.name = std::string(WithoutKind(it->second.name, id));
             touched.push_back(id);
         });
     event["r"].ForEachItem(

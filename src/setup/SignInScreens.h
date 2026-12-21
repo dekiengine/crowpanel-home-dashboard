@@ -42,6 +42,10 @@ public:
     void SignInTo(const std::string& server);
     // An answer to what it asked of the link.
     void Take(SetupAnswer answer);
+    // Names a device in Home Assistant, and reads the home anew
+    // `done`: with why not, or nothing when it is named; whether the page
+    // is still there
+    void Rename(std::string entity, std::string name, std::function<bool(const std::string&)> done);
 
     // A screen of this kind shows now.
     void Shows(SetupView::Kind kind);
@@ -74,6 +78,7 @@ private:
 
     // What it waits for from the link; 0 for nothing
     int m_Job = 0;
+    std::function<bool(const std::string&)> m_Renamed;
     int m_LastJob = 0;
     SetupJob::Kind m_JobKind = SetupJob::Kind::Find;
     std::vector<FoundHome> m_Homes;

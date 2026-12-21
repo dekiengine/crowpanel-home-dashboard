@@ -300,7 +300,11 @@ void Inspector::ShowHead()
         }
     }
     SetTextFit(m_Name, m_Thing.name);
-    SetTextFit(m_Info, m_Thing.says);
+    // What it is goes here, not into its name
+    const std::string kind(m_Details.kind);
+    SetTextFit(m_Info, kind.empty() || kind == m_Thing.says ? m_Thing.says
+                       : m_Thing.says.empty()               ? kind
+                                                            : kind + " · " + m_Thing.says);
 }
 
 bool Inspector::OnlySwitches() const

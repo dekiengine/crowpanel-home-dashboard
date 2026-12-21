@@ -137,6 +137,8 @@ struct Details
         bool operator==(const Choice&) const = default;
     };
 
+    // "Light", "Blind": what it is, beside how it is (KindWord)
+    std::string_view kind{};
     bool known = false;
     bool on = false;
     // It has a switch for on and off

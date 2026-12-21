@@ -51,7 +51,7 @@ Deki::Color SwatchColour(int swatch)
 
 TileLook LookOfNew(bool room)
 {
-    return { .name = room ? "Add a room" : "Add a device", .says = {}, .corner = {}, .icon = "plus" };
+    return { .name = room ? "Add something" : "Add a device", .says = {}, .corner = {}, .icon = "plus" };
 }
 
 TileLook LookOf(const House::Room& r)

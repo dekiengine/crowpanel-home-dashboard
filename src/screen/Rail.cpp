@@ -56,6 +56,29 @@ void Rail::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, co
     m_Scroll->SetItemCount(Count());
 }
 
+void Rail::SetMenu(const std::vector<MenuPage>& menu, int page)
+{
+    std::vector<MenuPage> next(menu.begin(),
+                               menu.begin() + static_cast<std::ptrdiff_t>(std::min(menu.size(), kMaxPages)));
+    if (next == m_Menu && page == m_Page)
+    {
+        return;
+    }
+    m_Menu = std::move(next);
+    m_Page = page;
+    if (m_Scroll)
+    {
+        m_Scroll->SetItemCount(Count());
+    }
+    for (Slot& slot : m_Slots)
+    {
+        if (slot.item >= 0 && slot.item < Count())
+        {
+            Fill(slot);
+        }
+    }
+}
+
 int Rail::Count() const
 {
     return static_cast<int>(m_Menu.size()) + (CanAdd() ? 1 : 0);

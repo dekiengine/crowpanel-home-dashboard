@@ -18,6 +18,7 @@
 #include "ha/HomeSetup.h"
 #include "ha/Kept.h"
 #include "ha/Messages.h"
+#include "ha/HomeRename.h"
 #include "ha/HomeSync.h"
 #include "ha/NewDevices.h"
 #include "ha/PanelMenu.h"
@@ -1287,11 +1288,13 @@ void TestLink()
         // The same home set up another way: the link stays up, and tells anew
         // what the devices say and the time
         HomeSetup other = Sample();
-        other.loose = { "light.b" };
+        other.loose = { "light.other" };
         light.clear();
         time.reset();
+        HomeSetup same = Sample();
+        same.hidden = { "light.gone" };
         const int asks = home.asks;
-        link.Change(other);
+        link.Change(same);
         CHECK(Wait(light_is("off")) && link.State() == LinkState::Online);
         CHECK(Wait(
             [&]
@@ -1300,6 +1303,18 @@ void TestLink()
                 return time.has_value();
             }));
         CHECK(home.signIns == 1 && home.asks == asks + 1);
+        // Under a screen that stays, the same devices are not asked for again
+        link.Refresh(Sample());
+        link.Call(LightsOn({ "light.a" }, 50, {}));
+        CHECK(Wait(light_is("on")) && link.State() == LinkState::Online);
+        CHECK(home.signIns == 1 && home.asks == asks + 1);
+        home.flip = true;
+        CHECK(Wait(light_is("off")));
+        // Others are, on the same link, which stays online
+        light.clear();
+        link.Refresh(other);
+        CHECK(Wait(light_is("off")) && link.State() == LinkState::Online);
+        CHECK(home.signIns == 1 && home.asks == asks + 2);
         // It still does what it is asked
         link.Call(LightsOn({ "light.a" }, 50, {}));
         CHECK(Wait(light_is("on")));
@@ -2427,6 +2442,33 @@ void TestFollow()
     CHECK(Home::OfKind(none, Home::MenuPage::Kind::Plugs, {}).size() == 1);
 }
 
+void TestNames()
+{
+    CHECK(Home::DetailsOf({ .ids = { "light.a" } }, {}).kind == "Light");
+    // A room or a page changes under the screen as it is; a card does not
+    Home::HomeSetup other;
+    other.server = "http://home";
+    other.media = "media_player.a";
+    Home::HomeSetup rooms = other;
+    rooms.rooms = { { .name = "Attic", .floor = {}, .lights = {}, .climate = {}, .temperature = {}, .humidity = {} } };
+    rooms.menu = { { .kind = Home::MenuPage::Kind::Home } };
+    CHECK(Home::SameCards(other, rooms));
+    rooms.lock = "lock.front";
+    CHECK(!Home::SameCards(other, rooms));
+    using Home::WithoutKind;
+    // Home Assistant adds the kind where a device has nothing else to say
+    CHECK(WithoutKind("L\xC3\xA1mpara de cabecera  Light", "light.lamp") == "L\xC3\xA1mpara de cabecera");
+    CHECK(WithoutKind("Bedside lamp Light", "light.lamp") == "Bedside lamp");
+    CHECK(WithoutKind("Blinds Curtain", "cover.blinds") == "Blinds Curtain");
+    CHECK(WithoutKind("Left blinds curtain", "cover.blinds") == "Left blinds");
+    // Not what is a name of its own, nor another kind's word
+    CHECK(WithoutKind("Night Light", "light.night") == "Night Light");
+    CHECK(WithoutKind("Hall light switch", "light.hall") == "Hall light switch");
+    CHECK(WithoutKind("Light", "light.a") == "Light" && WithoutKind("", "light.a").empty());
+    CHECK(Home::NameDeviceMessage(2, "abc", "Bed \"lamp\"") ==
+          "{\"id\":2,\"type\":\"config/device_registry/update\",\"device_id\":\"abc\",\"name_by_user\":\"Bed \\\"lamp\\\"\"}");
+}
+
 int main()
 {
     TestJson();
@@ -2470,6 +2512,7 @@ int main()
     TestLink();
     TestGlides();
     TestNewDevices();
+    TestNames();
     TestFollow();
     std::printf("%d checks, %d failed\n", s_Checked, s_Failed);
     return s_Failed == 0 ? 0 : 1;

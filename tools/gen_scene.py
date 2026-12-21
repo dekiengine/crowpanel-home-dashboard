@@ -996,7 +996,7 @@ def build():
         sprite('Edit guide icon %d' % i, 282, y, 'icon_' + icon, 22, 22, tint=DARK_TEXT, order=43, parent=dot)
         text('Edit guide head %d' % i, 322, 770, y - 11, head, 'semibold', 17, order=42, parent=card)
         text('Edit guide line %d' % i, 322, 770, y + 12, line, 'regular', 14, '#AEB9CBFF', order=42, parent=card)
-    text('Edit guide foot', 254, 600, 512, 'Tap Done when it looks right. Nothing changes in Home Assistant.',
+    text('Edit guide foot', 254, 600, 512, 'Tap Done when it looks right. Only Rename changes Home Assistant.',
          'regular', 14, DIM, order=42, parent=card, h=44)
     chip('Edit guide ok', 616, 490, 770, 536, 'Got it', ACCENT, DARK_TEXT, order=42, size=16, kind='semibold',
          parent=card)
@@ -1151,13 +1151,15 @@ def build():
     row.active = False
     for k, label in enumerate(('Small', 'Wide', 'Big')):
         chip('Tile size %d' % k, LEFT + 116 * k, 524, LEFT + 116 * k + 106, 576, label, order=1, size=16, parent=row)
-    for name, art, cx in (('Tile back', 'icon_back', 520), ('Tile on', 'icon_forward', 600)):
+    for name, art, cx in (('Tile back', 'icon_back', 476), ('Tile on', 'icon_forward', 550)):
         b = rect(name, cx - 35, 524, cx + 35, 576, CHIP, radius=18, order=1, parent=row)
-        button(b, 76, 60)
+        button(b, 72, 60)
         sprite(name + ' icon', cx, 550, art, 27, 27, order=2, parent=b)
-    chip('Tile swap', 660, 524, 812, 576, 'Replace', order=1, size=16, parent=row)
+    # In Home Assistant, where its name is from
+    chip('Tile name', 594, 524, 710, 576, 'Rename', order=1, size=16, parent=row)
+    chip('Tile swap', 718, 524, 838, 576, 'Replace', order=1, size=16, parent=row)
     # Red: it cannot be taken back (kRed in Style.h)
-    chip('Tile off', 824, 524, RIGHT, 576, 'Remove', color='#FF5C5CFF', text_color=DARK_TEXT, order=1, size=16,
+    chip('Tile off', 846, 524, RIGHT, 576, 'Remove', color='#FF5C5CFF', text_color=DARK_TEXT, order=1, size=16,
          parent=row)
 
     # ---- Scenes: the buttons under the rooms

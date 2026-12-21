@@ -21,6 +21,9 @@ struct SetupState
     HomeList home{};
     // What was added last, to say so
     std::string added{};
+    // Gives a device another name in Home Assistant: its entity, and the name
+    // it has now (SetupPage)
+    std::function<void(std::string, std::string)> rename{};
 
     bool Changed() const { return !(draft == kept); }
     // Nothing of it: the setup is closed. A large home's list is half a

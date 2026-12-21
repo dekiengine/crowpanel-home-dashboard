@@ -22,9 +22,6 @@ constexpr const char* kWaitingFile = "new-devices";
 // After Home Assistant said so: a new device comes as several entities, one
 // after the other
 constexpr float kLookSeconds = 1.5f;
-// A trial: it says in the log what following the home would change on this
-// panel, and keeps nothing. Never the server or the key.
-constexpr bool kOnlyTells = true;
 constexpr float kAgainSeconds = 5.0f;
 constexpr size_t kMostWaiting = 20;
 // The list as it last was, also across the panel starting anew: the same
@@ -60,7 +57,7 @@ std::string Joined(const std::vector<std::string>& lines)
 
 void HomeWatch::Start(HomeLink& link, const HomeSetup& setup, Events events, bool follows)
 {
-    m_Follows = follows && !kOnlyTells;
+    m_Follows = follows;
     m_Link = &link;
     m_Setup = &setup;
     m_Events = std::move(events);
@@ -85,7 +82,15 @@ void HomeWatch::Update(float seconds, const HomeLink::News* news, bool busy)
     if (m_Next)
     {
         const HomeSetup next = *std::exchange(m_Next, std::nullopt);
-        m_Events.save(next);
+        if (*m_Setup == m_From)
+        {
+            m_Events.save(next);
+        }
+        else
+        {
+            // Somebody changed the panel since: worked out anew
+            LookAgain();
+        }
         return;
     }
     if (m_LookIn == 0.0f)
@@ -165,6 +170,7 @@ void HomeWatch::Take(SetupAnswer answer)
     if (next != *m_Setup)
     {
         m_Next = next;
+        m_From = *m_Setup;
     }
 }
 
@@ -172,6 +178,7 @@ void HomeWatch::LookAgain()
 {
     m_Next.reset();
     s_Seen = 0;
+    m_LookIn = kLookSeconds;
 }
 
 void HomeWatch::Forget()

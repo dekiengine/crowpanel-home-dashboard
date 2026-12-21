@@ -47,6 +47,15 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
     view.note = [name] { return name; };
 
     std::vector<SetupLine> lines;
+    if (m_State.rename)
+    {
+        lines.push_back({ .row = { .icon = "pencil",
+                                   .name = "Name",
+                                   .note = "Changes its name in Home Assistant",
+                                   .value = name,
+                                   .end = SetupRow::End::Open },
+                          .tap = [this, id, name](RowTap) { m_State.rename(id, name); } });
+    }
     // `add` puts it there; without one there is a reason in `value`
     const auto place = [&](std::string icon, std::string where, std::string value, std::function<void()> add)
     {

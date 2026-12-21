@@ -101,9 +101,18 @@ void CardScreens::ShowBlind(SetupView& view, size_t at)
     view.title = m_State.draft.blinds[at].name;
     std::vector<SetupLine> lines;
     // Its name is Home Assistant's
-    lines.push_back({ .row = { .icon = "blinds",
-                               .name = m_State.draft.blinds[at].name,
-                               .note = "Named in Home Assistant: change it there" } });
+    lines.push_back({ .row = { .icon = "pencil",
+                               .name = "Name",
+                               .note = "Changes its name in Home Assistant",
+                               .value = m_State.draft.blinds[at].name,
+                               .end = SetupRow::End::Open },
+                      .tap = [this, at](RowTap)
+                      {
+                          if (m_State.rename)
+                          {
+                              m_State.rename(m_State.draft.blinds[at].entity, m_State.draft.blinds[at].name);
+                          }
+                      } });
     lines.push_back({ .row = { .icon = "close", .name = "Take it off the panel" },
                       .tap =
                           [this, at](RowTap)

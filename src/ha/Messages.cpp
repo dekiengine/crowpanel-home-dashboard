@@ -180,6 +180,23 @@ std::string EnergyChoiceMessage(int id)
     return Start(id, "energy/get_prefs") + "}";
 }
 
+std::string WhichDeviceMessage(int id, std::string_view entity)
+{
+    return Start(id, "config/entity_registry/get") + ",\"entity_id\":" + JsonQuote(entity) + "}";
+}
+
+std::string NameDeviceMessage(int id, std::string_view device, std::string_view name)
+{
+    return Start(id, "config/device_registry/update") + ",\"device_id\":" + JsonQuote(device) +
+           ",\"name_by_user\":" + JsonQuote(name) + "}";
+}
+
+std::string NameEntityMessage(int id, std::string_view entity, std::string_view name)
+{
+    return Start(id, "config/entity_registry/update") + ",\"entity_id\":" + JsonQuote(entity) +
+           ",\"name\":" + JsonQuote(name) + "}";
+}
+
 std::string HelpersMessage(int id)
 {
     return Start(id, "config/entity_registry/list_for_display") + "}";

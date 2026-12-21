@@ -127,6 +127,9 @@ public:
     void Update(float seconds, float fadeSpeed);
 
     void Show(const Page& page);
+    // The house has other rooms or devices: the next Show, of the same page,
+    // stays at its floor, where it was scrolled to and with the tile picked.
+    void Reload();
     // The tiles shown next settle into place (Settle.h): from below with 1,
     // from above with -1.
     void SettleIn(int from) { m_Settle.Start(from); }
@@ -268,6 +271,9 @@ private:
     std::array<Button, kButtons> m_Buttons{};
 
     std::vector<Floor> m_Floors;
+    // Reload: the next Show has other devices; the one picked before
+    bool m_Reloaded = false;
+    std::string m_WasPicked;
     int m_Floor = 0;
     // The floor the first button shows: there can be more than buttons
     int m_FirstButton = 0;

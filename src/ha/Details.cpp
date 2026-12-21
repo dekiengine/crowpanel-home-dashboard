@@ -400,6 +400,8 @@ Details DetailsOf(const Spot& spot, const Entities& entities)
     const std::string_view domain = DomainOf(id);
     const ThingState thing = ThingOf(spot, entities, std::nullopt);
     out.known = thing.known;
+    const auto found = entities.find(id);
+    out.kind = KindWord(id, found != entities.end() ? std::string_view(found->second.cls) : std::string_view());
     if (domain == "camera")
     {
         out.camera = true;

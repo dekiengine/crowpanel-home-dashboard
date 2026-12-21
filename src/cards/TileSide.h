@@ -40,6 +40,8 @@ public:
         std::function<void()> changed;
         // Another device is to be picked for that place on the page
         std::function<void(int place)> replace;
+        // Its entity, and the name it has
+        std::function<void(std::string device, std::string name)> rename;
     };
 
     explicit TileSide(Needs needs)

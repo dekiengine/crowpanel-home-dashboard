@@ -86,6 +86,11 @@ extern const std::string_view kDayTemplate;
 std::string EnergyChoiceMessage(int id);
 // Asks which entities are a device's settings or readings of itself
 std::string HelpersMessage(int id);
+// Renaming in Home Assistant (HomeRename.h): which device an entity is of,
+// and the new name for that device or for the entity alone
+std::string WhichDeviceMessage(int id, std::string_view entity);
+std::string NameDeviceMessage(int id, std::string_view device, std::string_view name);
+std::string NameEntityMessage(int id, std::string_view entity, std::string_view name);
 std::string EnergyChoice(const JsonView& prefs);
 
 // The time where the home is. Home Assistant says it again every minute.

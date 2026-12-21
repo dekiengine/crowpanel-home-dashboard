@@ -1,6 +1,7 @@
 #include "ha/Cards.h"
 
 #include <algorithm>
+#include <tuple>
 
 namespace Home
 {
@@ -35,6 +36,16 @@ bool HasCard(const HomeSetup& setup, Card card)
         case Card::Power: return !setup.power.empty();
     }
     return false;
+}
+
+bool SameCards(const HomeSetup& a, const HomeSetup& b)
+{
+    const auto of = [](const HomeSetup& s)
+    {
+        return std::tie(s.server, s.token, s.media, s.weather, s.vacuum, s.lock, s.doorbell, s.camera, s.power, s.grid,
+                        s.solar, s.returned);
+    };
+    return of(a) == of(b);
 }
 
 CardBox DrawnAt(const HomeSetup& setup, Card card)

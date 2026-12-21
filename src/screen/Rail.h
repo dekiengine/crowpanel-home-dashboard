@@ -39,6 +39,8 @@ public:
 
     void Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, const std::vector<MenuPage>& menu,
               Events events);
+    // Another menu, at the page shown
+    void SetMenu(const std::vector<MenuPage>& menu, int page);
     void Show(int page);
     void ShowEdit(bool edit);
     void Update(float seconds);

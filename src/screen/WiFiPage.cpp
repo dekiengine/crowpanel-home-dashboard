@@ -127,7 +127,10 @@ void WiFiPage::Start()
     // first scan does, while the app starts: bringing it up takes a few
     // seconds of talking to the WiFi chip, which on the page would freeze it,
     // and the list is there when the page opens.
-    if (!DekiWifi::SavedNetwork::Connect())
+    // The screen can start anew while it is joined: joining again would drop
+    // every connection for seconds.
+    const WiFiStatus now = m_WiFi->GetStatus();
+    if (now != WiFiStatus::Connected && now != WiFiStatus::Connecting && !DekiWifi::SavedNetwork::Connect())
     {
         m_Scanning = m_WiFi->BeginScan();
     }

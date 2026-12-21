@@ -113,6 +113,17 @@ void TileSide::WireTools(const Parts& parts)
                                           m_Needs.replace(at);
                                       }
                                   });
+                          },
+                          .rename =
+                              [this]
+                          {
+                              Picked(
+                                  [&](int tile)
+                                  {
+                                      const size_t at = static_cast<size_t>(tile);
+                                      m_Needs.rename(m_Needs.live.Spots()[at].ids.front(),
+                                                     m_Needs.live.Tiles()[at].name);
+                                  });
                           } });
 }
 

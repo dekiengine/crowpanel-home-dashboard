@@ -25,6 +25,8 @@ public:
         std::function<void()> remove;
         // Another device in its place
         std::function<void()> replace;
+        // Another name, in Home Assistant
+        std::function<void()> rename;
     };
 
     void Wire(const Parts& parts, Events events);

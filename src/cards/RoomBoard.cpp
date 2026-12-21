@@ -180,8 +180,35 @@ std::vector<Spot> RoomBoard::SpotsNow() const
     }
 }
 
+void RoomBoard::Reload()
+{
+    const std::string floor = m_Floors[m_Floor].name;
+    m_Floors.clear();
+    FindFloors();
+    const auto same = std::ranges::find(m_Floors, floor, &Floor::name);
+    m_Floor = same != m_Floors.end() ? static_cast<int>(same - m_Floors.begin()) : 0;
+    m_WasPicked =
+        m_Picked >= 0 && m_Picked < static_cast<int>(m_Spots.size()) ? m_Spots[m_Picked].ids.front() : std::string();
+    m_Reloaded = true;
+}
+
 void RoomBoard::Show(const Page& page)
 {
+    if (std::exchange(m_Reloaded, false) && page.view == m_Page.view && page.room == m_Page.room &&
+        page.own.name == m_Page.own.name && page.editing == m_Page.editing && page.narrow == m_Page.narrow)
+    {
+        m_Page = page;
+        m_Spots = SpotsNow();
+        m_Picked = -1;
+        m_Events.shows(m_Spots);
+        Fill(false);
+        ShowTop();
+        const auto was = std::ranges::find_if(m_Spots, [this](const Spot& s) { return s.ids.front() == m_WasPicked; });
+        Pick(was != m_Spots.end()                                   ? static_cast<int>(was - m_Spots.begin())
+             : m_Page.narrow && !m_Page.editing && !m_Spots.empty() ? 0
+                                                                    : -1);
+        return;
+    }
     // The same page, with its tiles moved or made larger, stays where it is
     Page moved = page;
     moved.own = m_Page.own;

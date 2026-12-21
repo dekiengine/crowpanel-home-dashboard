@@ -45,9 +45,10 @@ Delete it there and the panel is locked out.
 
 ## Change it
 
-**Edit** changes how the panel shows your home, never the home itself: what
-there is, its names and its rooms are Home Assistant's (see
+**Edit** changes how the panel shows your home. What there is, its names and
+its rooms are Home Assistant's (see
 [Home Assistant decides what there is](#home-assistant-decides-what-there-is)).
+One thing you can change there from here: the name of a device.
 
 Tap **Edit** at the top. Everything you can change gets a pencil:
 
@@ -60,6 +61,9 @@ Tap **Edit** at the top. Everything you can change gets a pencil:
 - The **button in the menu** with the pencil is the page you are on. Tap it to
   rename it, give it another icon or hide it.
 - The tile with a **+** puts a device on that page.
+- Tap a **device** for its size and place, and **Rename** to give it another
+  name. The new name is Home Assistant's own, so it is the same everywhere. The
+  user the panel signed in with has to be an administrator for that.
 
 You can go from page to page meanwhile. Nothing is switched by accident: while
 the pencils show, a tap only opens settings. **Done** at the top ends it.
@@ -75,10 +79,10 @@ Two more buttons are at the top then:
 A long list of devices has **Search devices** at the top. Type part of a name
 or of a room: the line under the box says at every letter how many fit, and
 which. Capitals and accents do not matter, so "lampara" finds "Lámpara".
-**Show** gives the list of those, and **Clear** all of them again.
+**Show** gives the list of those, and the cross all of them again.
 
-On every list **Done** keeps what you changed. Nothing you change here changes
-Home Assistant. Something new at home has to be in Home Assistant first, and
+On every list **Done** keeps what you changed. Only a new name for a
+device changes Home Assistant. Something new at home has to be in Home Assistant first, and
 then it is on the panel by itself.
 
 The gear has the rest: the pictures it shows while nobody uses it, and Wi-Fi.

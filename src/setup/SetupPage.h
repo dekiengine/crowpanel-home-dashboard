@@ -93,6 +93,8 @@ public:
         // The devices on a page of somebody's own, and another for one of them
         PageDevices,
         ReplaceDevice,
+        // Another name for a device, in Home Assistant; nothing else
+        Rename,
         // The cards
         Door,
         Media,
@@ -108,6 +110,9 @@ public:
         MenuPage page{};
         // For a new room
         std::string floor{};
+        // For another name: the entity, and the name it has
+        std::string device{};
+        std::string name{};
     };
     void Open(Where where);
     void Open(At at) { Open(Where{ .at = at }); }

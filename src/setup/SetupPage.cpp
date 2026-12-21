@@ -48,6 +48,37 @@ void SetupPage::Begin()
     m_State.kept = *m_Setup;
     m_State.draft = m_State.kept;
     m_State.added.clear();
+    m_State.rename = [this](std::string entity, std::string now)
+    {
+        m_Screens.Trouble().clear();
+        m_Screens.Type("Name", "Changes its name in Home Assistant",
+                       { .text = std::move(now),
+                         .capital = true,
+                         .next = "Rename",
+                         .done = [this, entity](const std::string& typed)
+                         {
+                             m_Screens.Wait("Renaming", "Asking Home Assistant");
+                             m_SignIn.Rename(entity, typed,
+                                             [this](const std::string& why) -> bool
+                                             {
+                                                 // Back to the name, which says why not
+                                                 m_Screens.Pop();
+                                                 if (!why.empty())
+                                                 {
+                                                     m_Screens.Trouble() = why;
+                                                     m_Screens.Redraw();
+                                                     return true;
+                                                 }
+                                                 if (m_Screens.AtFirst())
+                                                 {
+                                                     Close();
+                                                     return false;
+                                                 }
+                                                 m_Screens.Pop();
+                                                 return true;
+                                             });
+                         } });
+    };
     m_Screens.Trouble().clear();
     m_SignIn.Stop();
     m_Events.show(true);
@@ -112,6 +143,7 @@ void SetupPage::GoTo(const Where& where)
                            { m_Menu.ShowPageDevices(view, page); });
             break;
         case At::ReplaceDevice: m_Menu.ReplaceDevice(m_State.PlaceInMenu(where.page), index); break;
+        case At::Rename: m_State.rename(where.device, where.name); break;
         case At::Door: m_Screens.Push([this](SetupView& view) { m_Cards.ShowDoor(view); }); break;
         case At::Media: m_Cards.PickSingle("Music player", Use::Media, &HomeSetup::media); break;
         case At::Vacuum: m_Cards.PickSingle("Vacuum", Use::Vacuum, &HomeSetup::vacuum); break;
@@ -208,7 +240,7 @@ void SetupPage::ShowMain(SetupView& view)
         return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
                : isNew           ? std::string("Tap Done to see it. Later, Edit at the top changes anything you see.")
                : m_SignIn.Busy() ? std::string("Getting your devices...")
-                                 : std::string("What the panel shows. Nothing changes in Home Assistant.");
+                                 : std::string("What the panel shows. Only a new name changes Home Assistant.");
     };
     CloseButtons(view);
     using End = SetupRow::End;

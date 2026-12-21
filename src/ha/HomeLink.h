@@ -63,6 +63,8 @@ struct SetupJob
         Phone,
         // Nothing but that
         EndPhone,
+        // Name `entity` `name` in Home Assistant, with the key in `secret`
+        Rename,
     };
     Kind kind = Kind::Find;
     // Comes back with the answer, which may be one nobody waits for any more
@@ -70,6 +72,7 @@ struct SetupJob
     std::string server{};
     std::string name{};
     std::string secret{};
+    std::string entity{};
 };
 
 struct SetupAnswer
@@ -125,6 +128,8 @@ public:
     // devices say is asked for anew, so nothing of the old setup is told.
     // Another home, or no link yet, and it starts as with Start.
     void Change(const HomeSetup& setup);
+    // The same, under a screen that stays: only what is new is told.
+    void Refresh(const HomeSetup& setup);
 
     // Whether the device is in a network. Nothing is tried until it is.
     void SetNetwork(bool up) { m_Network = up; }
@@ -167,6 +172,8 @@ private:
     // Asks for what the setup's devices say, and the time: on a new link, and
     // when the setup changed
     void Subscribe();
+    void AskEntities();
+    void AskTime();
     void TakeNext();
     SetupAnswer Do(const SetupJob& job);
     // Takes in the home that `key` opens
@@ -221,6 +228,8 @@ private:
     bool m_LookChanged = false;
     // The setup to go on with (Change)
     std::optional<HomeSetup> m_Next;
+    // For a screen that knows nothing yet
+    bool m_TellAll = false;
     News m_News;
     bool m_HasNews = false;
 

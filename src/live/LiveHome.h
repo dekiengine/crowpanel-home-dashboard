@@ -52,6 +52,8 @@ public:
     // `pad`: for the locks that want a code. `changed`: a room is not as it was.
     void Start(const Parts& parts, const Panel& panel, HomeLink& link, const HomeSetup& setup, LiveLocks::Pad pad,
                std::function<void(int room)> changed);
+    // Other rooms and devices, with the same cards (SameCards).
+    void Change(const HomeSetup& setup);
     // `news`: from the link, when there is some.
     void Update(float seconds, const HomeLink::News* news, const HomeClock::Time& now);
     // How many new devices wait for a place: the header says so

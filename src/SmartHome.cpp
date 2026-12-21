@@ -4,6 +4,7 @@
 #include "DekiInput.h"
 #include "common/Parts.h"
 #include "common/Store.h"
+#include "ha/Cards.h"
 #include "ha/HomeStore.h"
 #include "ha/HomeSync.h"
 #include "ha/Words.h"
@@ -323,11 +324,47 @@ bool SmartHome::ChangeSetup(const HomeSetup& setup)
     const bool kept = setup.Configured() ? HomeStore::Save(setup) : HomeStore::Forget();
     if (kept)
     {
-        // Once the page is away
-        m_RestartIn = 0.4f;
-        s_Return = Return{ .editing = m_Edit.On(), .isNew = !m_HasHome, .page = m_Page, .room = m_Room };
+        m_Refresh = m_HasHome && SameCards(m_Setup, setup);
+        if (!m_Refresh)
+        {
+            // Once the page is away
+            m_RestartIn = 0.4f;
+            s_Return = Return{ .editing = m_Edit.On(), .isNew = !m_HasHome, .page = m_Page, .room = m_Room };
+        }
     }
     return kept;
+}
+
+// The rooms, the menu and the devices as they are kept now, under the screen
+// as it is: at the same page, in the same room.
+void SmartHome::Refresh()
+{
+    const MenuPage page = m_Menu[m_Page];
+    const RoomPlan room = m_Room >= 0 ? m_Setup.rooms[static_cast<size_t>(m_Room)] : RoomPlan{};
+    m_Setup = HomeStore::Load();
+    m_Live.Change(m_Setup);
+    m_Menu.Build();
+    const std::vector<MenuPage>& pages = m_Menu.Pages();
+    auto at =
+        std::ranges::find_if(pages, [&](const MenuPage& p) { return p.kind == page.kind && p.name == page.name; });
+    // One of a kind that somebody just made their own, or gave a name
+    m_Page = at != pages.end() ? static_cast<int>(at - pages.begin())
+                               : std::clamp(m_Page, 0, static_cast<int>(pages.size()) - 1);
+    if (m_Room >= 0)
+    {
+        const auto same =
+            std::ranges::find_if(m_Setup.rooms, [&](const RoomPlan& r)
+                                 { return room.area.empty() ? r.name == room.name : r.area == room.area; });
+        m_Room = same != m_Setup.rooms.end() ? static_cast<int>(same - m_Setup.rooms.begin()) : -1;
+    }
+    m_Rail.SetMenu(pages, m_Page);
+    m_Board.Reload();
+    m_Link.Refresh(m_Setup);
+    m_Watch.SetFollows(HomeStore::Follows());
+    if (m_Menu[m_Page].kind != MenuPage::Kind::More)
+    {
+        ShowBoard();
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -513,6 +550,10 @@ void SmartHome::Update()
     }
     m_SetupPage.Update(seconds, m_WifiPage.IsOnline());
     m_Edit.Update(seconds, m_HasHome && !m_Pages.SetupWanted() && !m_Pages.WifiWanted());
+    if (std::exchange(m_Refresh, false) && m_RestartIn <= 0.0f)
+    {
+        Refresh();
+    }
     if (m_RestartIn > 0.0f)
     {
         m_RestartIn -= seconds;
@@ -541,7 +582,7 @@ void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
 {
     m_Side.Ask();
     // Not while somebody is at it: three seconds after the last touch
-    m_Watch.Update(seconds, news, m_SetupPage.IsOpen() || m_Idle < 3.0f);
+    m_Watch.Update(seconds, news, m_SetupPage.IsOpen() || m_SceneKeeper.IsOpen() || m_Idle < 3.0f);
     m_Live.Update(seconds, news, m_Clock.Now());
     m_SceneKeeper.Update(seconds);
     m_Rail.Update(seconds);

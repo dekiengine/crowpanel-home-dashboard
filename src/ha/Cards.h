@@ -39,5 +39,8 @@ bool HasCard(const HomeSetup& setup, Card card);
 CardBox DrawnAt(const HomeSetup& setup, Card card);
 // Those there are, each in its place.
 std::vector<CardBox> CardsOf(const HomeSetup& setup);
+// Whether the cards, and the home, are the same in both: then the rooms, the
+// menu and the devices can change under the screen as it is.
+bool SameCards(const HomeSetup& a, const HomeSetup& b);
 
 }

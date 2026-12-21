@@ -64,6 +64,17 @@ void SignInScreens::Ask(SetupJob job)
     m_Link->Ask(std::move(job));
 }
 
+void SignInScreens::Rename(std::string entity, std::string name, std::function<bool(const std::string&)> done)
+{
+    m_Renamed = std::move(done);
+    m_Screens.Trouble().clear();
+    Ask({ .kind = SetupJob::Kind::Rename,
+          .server = m_State.draft.server,
+          .name = std::move(name),
+          .secret = m_State.draft.token,
+          .entity = std::move(entity) });
+}
+
 void SignInScreens::ReadHome()
 {
     Ask({ .kind = SetupJob::Kind::List, .server = m_State.draft.server, .secret = m_State.draft.token });
@@ -215,6 +226,13 @@ void SignInScreens::Take(SetupAnswer answer)
             break;
         case SetupJob::Kind::SignIn:
         case SetupJob::Kind::Code: TakeSignIn(answer); break;
+        case SetupJob::Kind::Rename:
+            if (const auto done = std::exchange(m_Renamed, nullptr); done && done(answer.error) && answer.error.empty())
+            {
+                // With its new name
+                ReadHome();
+            }
+            break;
         case SetupJob::Kind::List:
             m_Screens.Trouble() = answer.error;
             if (!answer.list.empty())

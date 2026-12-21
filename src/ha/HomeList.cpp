@@ -1,5 +1,7 @@
 #include "ha/HomeList.h"
 
+#include "ha/HomeRename.h"
+
 #include "ha/HomeSync.h"
 
 #include "ha/Messages.h"
@@ -122,7 +124,7 @@ HomeList::HomeList(std::string text)
         {
             const std::string_view cls = Cut(line, '\t');
             m_Devices.push_back({ .id = id,
-                                  .name = name.empty() ? id : name,
+                                  .name = name.empty() ? id : WithoutKind(name, id),
                                   .room = third,
                                   .cls = cls,
                                   .pauses = Cut(line, '\t') == "pauses" });

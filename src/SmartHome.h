@@ -91,9 +91,11 @@ private:
     void WireWelcome(const Home::Parts& parts);
     void UpdateHome(float seconds, const Home::HomeLink::News* news);
     void UpdateWelcome(float seconds);
-    // Keeps what was set up, or forgets it; then the panel starts anew. False
-    // when it could not be kept.
+    // Keeps what was set up, or forgets it, and shows it: the screen starts
+    // anew only for another home or other cards. False when it could not be
+    // kept.
     bool ChangeSetup(const Home::HomeSetup& setup);
+    void Refresh();
     void ReadArt();
     void KeepArt();
 
@@ -124,6 +126,8 @@ private:
     static Home::HomeLink& Link();
     Home::HomeLink& m_Link = Link();
     Home::HomeWatch m_Watch;
+    // What was kept is to be shown, with the next frame
+    bool m_Refresh = false;
     // Seconds until the panel starts anew, 0 for not
     float m_RestartIn = 0.0f;
 
@@ -158,7 +162,14 @@ private:
                              .editing = [this] { return m_Edit.On(); },
                              .sceneEditing = [this] { return m_SceneKeeper.IsOpen(); },
                              .changed = [this] { ShowBoard(); },
-                             .replace = [this](int place) { ReplaceTile(place); } } };
+                             .replace = [this](int place) { ReplaceTile(place); },
+                             .rename =
+                                 [this](std::string device, std::string name)
+                             {
+                                 m_SetupPage.Open({ .at = Home::SetupPage::At::Rename,
+                                                    .device = std::move(device),
+                                                    .name = std::move(name) });
+                             } } };
     Home::WiFiPage m_WifiPage;
     Home::Welcome m_Welcome;
     // Seconds the Wi-Fi page still says it went well, on the way to the next step
