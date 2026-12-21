@@ -12,6 +12,7 @@
 #include "ha/Details.h"
 #include "ha/Entity.h"
 #include "ha/FindHome.h"
+#include "ha/Glides.h"
 #include "ha/HomeLink.h"
 #include "ha/HomeList.h"
 #include "ha/HomeSetup.h"
@@ -2014,6 +2015,117 @@ void TestMjpeg()
     CHECK(MjpegReader("image/jpeg").Broken() && MjpegReader("multipart/mixed").Broken());
 }
 
+void TestGlides()
+{
+    // A blind that Home Assistant reports every second, ten percent at a time:
+    // the panel counts every percent, and is there when the next report comes
+    Home::Glides glides;
+    Home::Entities shown;
+    Home::Entity blind;
+    blind.state = "open";
+    blind.position = 70.0f;
+    shown["cover.a"] = blind;
+    Home::Entity real = blind;
+    real.state = "closing";
+    real.position = 60.0f;
+    shown["cover.a"] = glides.Take("cover.a", shown["cover.a"], real);
+    CHECK(shown["cover.a"].state == "closing");
+    CHECK(Near(shown["cover.a"].position, 70.0f));
+    std::vector<int> seen;
+    const auto run = [&](int frames)
+    {
+        for (int i = 0; i < frames; ++i)
+        {
+            if (glides.Update(0.02f, shown))
+            {
+                seen.push_back(static_cast<int>(std::lround(*shown["cover.a"].position)));
+            }
+        }
+    };
+    run(50);
+    CHECK(seen.size() == 10);
+    CHECK(!seen.empty() && seen.front() == 69 && seen.back() == 60);
+    run(2);
+    CHECK(Near(shown["cover.a"].position, 60.0f));
+    // The next one, about a second later: as fast again
+    real.position = 50.0f;
+    shown["cover.a"] = glides.Take("cover.a", shown["cover.a"], real);
+    seen.clear();
+    run(26);
+    CHECK(seen.size() == 5);
+    CHECK(*shown["cover.a"].position < 56.0f && *shown["cover.a"].position > 54.0f);
+    // Stopped halfway, at what Home Assistant says and nothing else
+    real.state = "open";
+    real.position = 53.0f;
+    shown["cover.a"] = glides.Take("cover.a", shown["cover.a"], real);
+    run(100);
+    CHECK(shown["cover.a"] == real);
+    CHECK(!glides.Moving());
+    // And back the other way
+    real.state = "opening";
+    real.position = 63.0f;
+    shown["cover.a"] = glides.Take("cover.a", shown["cover.a"], real);
+    seen.clear();
+    run(150);
+    CHECK(seen.size() == 10);
+    CHECK(!seen.empty() && seen.front() == 54 && seen.back() == 63);
+
+    // One that only says where it is once it is there: the whole way in a second
+    Home::Glides late;
+    Home::Entities blinds;
+    Home::Entity closed;
+    closed.state = "closed";
+    closed.position = 0.0f;
+    blinds["cover.b"] = closed;
+    Home::Entity open;
+    open.state = "open";
+    open.position = 100.0f;
+    blinds["cover.b"] = late.Take("cover.b", blinds["cover.b"], open);
+    CHECK(Near(blinds["cover.b"].position, 0.0f));
+    int steps = 0;
+    for (int i = 0; i < 40; ++i)
+    {
+        steps += late.Update(0.02f, blinds) ? 1 : 0;
+    }
+    CHECK(steps >= 30);
+    CHECK(*blinds["cover.b"].position > 50.0f && *blinds["cover.b"].position < 100.0f);
+    for (int i = 0; i < 20; ++i)
+    {
+        late.Update(0.02f, blinds);
+    }
+    CHECK(blinds["cover.b"] == open);
+
+    // A lamp: its brightness glides while it is on, turning it on is at once,
+    // and its colour never waits
+    Home::Glides lamps;
+    Home::Entity off;
+    off.state = "off";
+    Home::Entity on;
+    on.state = "on";
+    on.brightness = 51.0f;
+    CHECK(lamps.Take("light.a", off, on) == on);
+    Home::Entity brighter = on;
+    brighter.brightness = 204.0f;
+    brighter.hue = 30.0f;
+    const Home::Entity first = lamps.Take("light.a", on, brighter);
+    CHECK(Near(first.brightness, 51.0f));
+    CHECK(Near(first.hue, 30.0f));
+    CHECK(lamps.Real("light.a") && *lamps.Real("light.a") == brighter);
+    // Less than a percent is not a way
+    Home::Entity same = on;
+    same.brightness = 52.0f;
+    Home::Glides still;
+    CHECK(still.Take("light.b", on, same) == same);
+    CHECK(!still.Moving());
+    // A finger on it: the glide is over
+    lamps.Drop("light.a");
+    CHECK(!lamps.Moving() && !lamps.Real("light.a"));
+    // One that stopped answering is shown as it is
+    Home::Entity gone;
+    gone.state = "unavailable";
+    CHECK(lamps.Take("light.a", on, gone) == gone);
+}
+
 int main()
 {
     TestJson();
@@ -2055,6 +2167,7 @@ int main()
     TestClock();
     TestAsked();
     TestLink();
+    TestGlides();
     std::printf("%d checks, %d failed\n", s_Checked, s_Failed);
     return s_Failed == 0 ? 0 : 1;
 }

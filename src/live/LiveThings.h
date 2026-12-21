@@ -3,9 +3,11 @@
 // The home's devices as the panel shows them, and what is asked of them. What
 // somebody sets shows at once, and for a moment whatever Home Assistant says,
 // which can still be from before. A finger on a bar changes it every frame;
-// Home Assistant gets it a few times a second, and the last always.
+// Home Assistant gets it a few times a second, and the last always. What
+// Home Assistant says of a level is gone to percent by percent (Glides).
 
 #include "ha/Details.h"
+#include "ha/Glides.h"
 #include "ha/HomeLink.h"
 
 #include <functional>
@@ -66,6 +68,7 @@ private:
     HomeLink* m_Link = nullptr;
     Entities m_Shown;
     std::map<std::string, Held, std::less<>> m_Held;
+    Glides m_Glides;
     std::map<std::string, Due, std::less<>> m_Dues;
     // What each thermostat was set to before it was turned off
     std::map<std::string, std::string, std::less<>> m_Modes;

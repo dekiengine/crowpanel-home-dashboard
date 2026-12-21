@@ -35,13 +35,26 @@ bool LiveThings::Take(const HomeLink::News& news)
         if (held != m_Held.end() && !(held->second.quick && m_Shown[id].state == entity.state) && entity.Available())
         {
             held->second.real = entity;
+            // A blind on its way to where it was set: that takes its time
+            if (entity.state == "opening" || entity.state == "closing")
+            {
+                held->second.left = kHoldSeconds;
+            }
             continue;
         }
         if (held != m_Held.end())
         {
             m_Held.erase(held);
         }
-        m_Shown.insert_or_assign(id, entity);
+        const auto shown = m_Shown.find(id);
+        if (shown == m_Shown.end())
+        {
+            m_Shown.emplace(id, entity);
+        }
+        else
+        {
+            shown->second = m_Glides.Take(id, shown->second, entity);
+        }
         changed = true;
     }
     if (news.refused)
@@ -69,7 +82,7 @@ bool LiveThings::Update(float seconds)
             due.left = kSendSeconds;
         }
     }
-    bool changed = false;
+    bool changed = m_Glides.Update(seconds, m_Shown);
     for (auto it = m_Held.begin(); it != m_Held.end();)
     {
         it->second.left -= seconds;
@@ -80,7 +93,7 @@ bool LiveThings::Update(float seconds)
         }
         Entity& shown = m_Shown[it->first];
         changed |= shown != it->second.real;
-        shown = std::move(it->second.real);
+        shown = m_Glides.Take(it->first, shown, it->second.real);
         it = m_Held.erase(it);
     }
     return changed;
@@ -93,9 +106,12 @@ void LiveThings::Hold(const std::string& id, bool quick, const std::function<voi
     {
         return;
     }
-    Held& held = m_Held.try_emplace(id, Held{ .real = shown->second }).first->second;
+    // Of one on its way, where Home Assistant has it
+    const Entity* real = m_Glides.Real(id);
+    Held& held = m_Held.try_emplace(id, Held{ .real = real ? *real : shown->second }).first->second;
     held.left = kHoldSeconds;
     held.quick = quick;
+    m_Glides.Drop(id);
     change(shown->second);
 }
 
