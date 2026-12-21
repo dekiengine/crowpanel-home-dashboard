@@ -59,6 +59,8 @@ std::string NewKeyMessage(int id, const std::string& name);
 std::string CallMessage(int id, const ServiceCall& call);
 std::string SubscribeMessage(int id, const std::vector<std::string>& entities);
 std::string UnsubscribeMessage(int id, int subscription);
+// Each event of one kind, such as "entity_registry_updated"
+std::string EventsMessage(int id, std::string_view kind);
 std::string TemplateMessage(int id, std::string_view text);
 // The change of each meter in kWh, each "hour" or "5minute" from `start`
 // (ISO 8601).
@@ -82,6 +84,8 @@ extern const std::string_view kDayTemplate;
 // come lines for the end of the list:
 //   M <grid, solar, returned or power> <meter>
 std::string EnergyChoiceMessage(int id);
+// Asks which entities are a device's settings or readings of itself
+std::string HelpersMessage(int id);
 std::string EnergyChoice(const JsonView& prefs);
 
 // The time where the home is. Home Assistant says it again every minute.

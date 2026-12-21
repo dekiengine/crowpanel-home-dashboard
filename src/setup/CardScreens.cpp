@@ -100,46 +100,10 @@ void CardScreens::ShowBlind(SetupView& view, size_t at)
     }
     view.title = m_State.draft.blinds[at].name;
     std::vector<SetupLine> lines;
-    lines.push_back({ .row = { .icon = "pencil",
-                               .name = "Name",
-                               .value = m_State.draft.blinds[at].name,
-                               .end = SetupRow::End::Open },
-                      .tap = [this, at](RowTap)
-                      {
-                          m_Screens.Type("Name of the blind", "",
-                                         { .placeholder = "Window",
-                                           .text = m_State.draft.blinds[at].name,
-                                           .capital = true,
-                                           .next = "OK",
-                                           .done = [this, at](const std::string& typed)
-                                           {
-                                               m_State.draft.blinds[at].name = typed;
-                                               m_Screens.Pop();
-                                           } });
-                      } });
-    lines.push_back({ .row = { .icon = "blinds", .name = "Replace it with another blind", .end = SetupRow::End::Open },
-                      .tap = [this, at](RowTap)
-                      {
-                          m_Picker.PickOne("Replace " + m_State.draft.blinds[at].name, Use::Blind,
-                                           m_State.draft.blinds[at].entity, "No change",
-                                           [this, at](std::string id, std::string name)
-                                           {
-                                               std::vector<NamedEntity>& blinds = m_State.draft.blinds;
-                                               if (id.empty() || at >= blinds.size() || id == blinds[at].entity)
-                                               {
-                                                   return;
-                                               }
-                                               blinds[at] = { .name = std::move(name), .entity = std::move(id) };
-                                               // Once on the panel: where it was is free again
-                                               for (size_t b = blinds.size(); b-- > 0;)
-                                               {
-                                                   if (b != at && blinds[b].entity == blinds[at].entity)
-                                                   {
-                                                       blinds.erase(blinds.begin() + static_cast<std::ptrdiff_t>(b));
-                                                   }
-                                               }
-                                           });
-                      } });
+    // Its name is Home Assistant's
+    lines.push_back({ .row = { .icon = "blinds",
+                               .name = m_State.draft.blinds[at].name,
+                               .note = "Named in Home Assistant: change it there" } });
     lines.push_back({ .row = { .icon = "close", .name = "Take it off the panel" },
                       .tap =
                           [this, at](RowTap)

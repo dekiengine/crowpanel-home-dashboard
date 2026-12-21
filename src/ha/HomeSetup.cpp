@@ -342,6 +342,7 @@ std::vector<std::string> HomeSetup::Entities() const
     {
         add(blind.entity);
     }
+    std::ranges::for_each(loose, add);
     for (const MenuPage& page : menu)
     {
         std::ranges::for_each(page.devices, add);
@@ -365,7 +366,8 @@ std::string ToJson(const HomeSetup& setup)
     for (size_t i = 0; i < setup.rooms.size(); ++i)
     {
         const RoomPlan& room = setup.rooms[i];
-        out += (i > 0 ? ",{" : "{") + Field("name", room.name) + "," + Field("floor", room.floor) +
+        out += (i > 0 ? ",{" : "{") + Field("area", room.area) + "," + Field("name", room.name) + "," +
+               Field("floor", room.floor) +
                ",\"lights\":" + IdList(room.lights) + ",\"devices\":" + IdList(room.devices) + "," +
                Field("climate", room.climate) + "," + Field("temperature", room.temperature) + "," +
                Field("humidity", room.humidity) + "," + Field("picture", room.picture) + "}";
@@ -373,6 +375,8 @@ std::string ToJson(const HomeSetup& setup)
     out += "],\"blinds\":" + NamedList(setup.blinds) + ",\"scenes\":" + SceneList(setup.scenes) +
            ",\"menu\":" + MenuList(setup.menu);
     EachSingle(setup, [&out](std::string_view name, const std::string& id) { out += "," + Field(name, id); });
+    out += std::string(",\"follows\":") + (setup.follows ? "true" : "false") + ",\"hidden\":" + IdList(setup.hidden) +
+           ",\"loose\":" + IdList(setup.loose);
     return out + "}";
 }
 
@@ -385,6 +389,7 @@ HomeSetup FromJson(const JsonView& json)
         [&setup](const JsonView& item)
         {
             RoomPlan room;
+            room.area = Cut(item["area"].Text(), kMaxName);
             room.name = Cut(item["name"].Text(), kMaxName);
             room.floor = Cut(item["floor"].Text(), kMaxName);
             ReadIds(item["lights"], kMaxRoomLights, room.lights);
@@ -409,6 +414,9 @@ HomeSetup FromJson(const JsonView& json)
                         : MetersOf(json[name].Text()).empty() ? std::string()
                                                               : json[name].Text();
                });
+    setup.follows = json["follows"].Bool();
+    ReadIds(json["hidden"], kMaxHidden, setup.hidden);
+    ReadIds(json["loose"], kMaxLoose, setup.loose);
     return setup;
 }
 

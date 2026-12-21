@@ -54,6 +54,8 @@ public:
                std::function<void(int room)> changed);
     // `news`: from the link, when there is some.
     void Update(float seconds, const HomeLink::News* news, const HomeClock::Time& now);
+    // How many new devices wait for a place: the header says so
+    void SetWaiting(size_t count) { m_Waiting = count; }
 
     // The page shown has these.
     void ShowTiles(std::vector<Spot> spots) { m_Tiles.Show(std::move(spots), Clock()); }
@@ -118,6 +120,8 @@ private:
     Entity m_Player;
     // Home Assistant did not do something: seconds it is still said
     float m_Refused = 0.0f;
+    // New devices that wait for a place (HomeWatch)
+    size_t m_Waiting = 0;
     float m_SceneLit = 0.0f;
 };
 

@@ -42,6 +42,11 @@ void DevicePicker::PickMany(Many many)
             {
                 state->sorted = true;
                 state->order = m_State.home.Pick(state->many.use, state->search);
+                if (state->many.area)
+                {
+                    std::erase_if(state->order,
+                                  [&](uint16_t i) { return m_State.home.Devices()[i].room != *state->many.area; });
+                }
                 // What somebody can use comes before what only tells something
                 std::ranges::stable_partition(state->order,
                                               [&](uint16_t i) { return !OnlyTells(m_State.home.Devices()[i]); });
@@ -121,7 +126,8 @@ void DevicePicker::PickMany(Many many)
         });
 }
 
-void DevicePicker::PickIds(std::string title, Use use, size_t most, std::function<std::vector<std::string>&()> ids)
+void DevicePicker::PickIds(std::string title, Use use, size_t most, std::function<std::vector<std::string>&()> ids,
+                           std::optional<std::string> area)
 {
     PickMany({ .title = std::move(title),
                .use = use,
@@ -136,11 +142,15 @@ void DevicePicker::PickIds(std::string title, Use use, size_t most, std::functio
                    {
                        list.emplace_back(device.id);
                    }
-               } });
+               },
+               .one = false,
+               .note = {},
+               .area = std::move(area) });
 }
 
 void DevicePicker::PickOne(std::string title, Use use, std::string now, std::string none,
-                           std::function<void(std::string id, std::string name)> picked)
+                           std::function<void(std::string id, std::string name)> picked,
+                           std::optional<std::string> area)
 {
     m_Screens.Push(
         [=, this](SetupView& view)
@@ -157,6 +167,10 @@ void DevicePicker::PickOne(std::string title, Use use, std::string now, std::str
                 return;
             }
             const auto order = std::make_shared<std::vector<uint16_t>>(m_State.home.Pick(use, {}));
+            if (area)
+            {
+                std::erase_if(*order, [&](uint16_t i) { return m_State.home.Devices()[i].room != *area; });
+            }
             // The one picked now first
             std::ranges::stable_partition(*order, [&](uint16_t i) { return m_State.home.Devices()[i].id == now; });
             if (order->empty())

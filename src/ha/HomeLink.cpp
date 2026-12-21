@@ -448,6 +448,17 @@ void HomeLink::ReadMessage(const JsonView& message)
         }
         m_TimeId = m_NextId++;
         Say(TemplateMessage(m_TimeId, kTimeTemplate));
+        // Three ids in a row: a device, what it is part of, or an area changed
+        m_RegistryId = m_NextId;
+        m_NextId += 3;
+        Say(EventsMessage(m_RegistryId, "entity_registry_updated"));
+        Say(EventsMessage(m_RegistryId + 1, "device_registry_updated"));
+        Say(EventsMessage(m_RegistryId + 2, "area_registry_updated"));
+        {
+            const std::lock_guard lock(m_Mutex);
+            m_News.devices = true;
+            m_HasNews = true;
+        }
         // Else once the devices are here: let in, but with a network too weak
         // for what they all say, it would show a home that does not answer
         if (wanted.empty())
@@ -458,6 +469,13 @@ void HomeLink::ReadMessage(const JsonView& message)
     }
 
     const int id = static_cast<int>(message["id"].Number().value_or(0.0));
+    if (type == "event" && m_RegistryId != 0 && id >= m_RegistryId && id < m_RegistryId + 3)
+    {
+        const std::lock_guard lock(m_Mutex);
+        m_News.devices = true;
+        m_HasNews = true;
+        return;
+    }
     if (type == "event" && id == m_EntitiesId)
     {
         const std::vector<std::string> touched = ApplyEvent(message["event"], m_Entities);
@@ -529,6 +547,11 @@ void HomeLink::ReadMessage(const JsonView& message)
             { .tag = tag->second, .done = done, .why = message["error"]["translation_key"].Text() });
         m_HasNews = true;
         m_Tags.erase(tag);
+    }
+    else if (!done && m_RegistryId != 0 && id >= m_RegistryId && id < m_RegistryId + 3)
+    {
+        // It will not say when the home changes: the panel still looks each
+        // time the link is new. Nobody asked for this, so nobody is told
     }
     else if (!done)
     {

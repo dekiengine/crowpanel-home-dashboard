@@ -19,6 +19,9 @@ namespace Home
 
 struct RoomPlan
 {
+    // Home Assistant's area it is: its id there. Empty until the panel first
+    // followed the home (HomeSync.h)
+    std::string area{};
     std::string name;
     // The level it is on, such as "Upstairs"; empty in a home with one
     std::string floor;
@@ -143,6 +146,13 @@ struct HomeSetup
     std::string grid;
     std::string solar;
     std::string returned;
+    // Whether the rooms and what is in them are Home Assistant's own
+    // (HomeSync.h), not what somebody picked on the panel
+    bool follows = false;
+    // What somebody took off the panel: not shown, though the home has it
+    std::vector<std::string> hidden{};
+    // What Home Assistant has in no area: on the page of its kind only
+    std::vector<std::string> loose{};
 
     bool Configured() const { return !server.empty() && !token.empty(); }
     // Every entity named, each once.
@@ -157,6 +167,8 @@ inline constexpr size_t kMaxScenes = 4;
 inline constexpr size_t kMaxRoomLights = 12;
 inline constexpr size_t kMaxRoomDevices = 24;
 inline constexpr size_t kMaxKept = 400;
+inline constexpr size_t kMaxHidden = 400;
+inline constexpr size_t kMaxLoose = 96;
 // The menu scrolls: as many as anybody is likely to want
 inline constexpr size_t kMaxPages = 12;
 inline constexpr size_t kMaxPageDevices = 48;

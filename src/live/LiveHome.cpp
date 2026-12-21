@@ -1,6 +1,7 @@
 #include "live/LiveHome.h"
 
 #include "ha/Can.h"
+#include "ha/NewDevices.h"
 #include "ha/Words.h"
 
 #include <algorithm>
@@ -359,7 +360,11 @@ void LiveHome::ShowNotice()
         case LinkState::Unreachable: m_Panel->header.SetNotice("Home Assistant offline · retrying"); break;
         case LinkState::BadToken: m_Panel->header.SetNotice("Home Assistant: sign in again"); break;
         case LinkState::Connecting: m_Panel->header.SetNotice("Connecting to Home Assistant..."); break;
-        default: m_Panel->header.SetNotice(m_Refused > 0.0f ? "Home Assistant could not do that" : ""); break;
+        default:
+            m_Panel->header.SetNotice(m_Refused > 0.0f ? "Home Assistant could not do that"
+                                      : m_Waiting > 0  ? NewDevicesText(m_Waiting) + " · tap Edit, then Add"
+                                                       : std::string());
+            break;
     }
 }
 

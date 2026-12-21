@@ -1,7 +1,8 @@
 #pragma once
 
-// The rooms of the setup: their order, and in one its name, picture, lights,
-// other devices, thermostat, sensors and level.
+// The rooms of the setup: their order, and in one its picture, which of its
+// lights and devices show, and the thermostat and sensors of its tile. What
+// rooms there are, their names and what is in them are Home Assistant's.
 
 #include "setup/DevicePicker.h"
 #include "setup/SetupScreens.h"
@@ -24,12 +25,8 @@ public:
 
     void ShowRooms(SetupView& view);
     void ShowRoom(SetupView& view, size_t room);
-    // A new one, named first
-    void AddRoom(const std::string& floor = {});
 
 private:
-    void ShowLevels(SetupView& view, size_t room);
-
     SetupScreens& m_Screens;
     SetupState& m_State;
     DevicePicker& m_Picker;

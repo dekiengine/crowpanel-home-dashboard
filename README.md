@@ -11,9 +11,11 @@ Made with [Deki Engine](https://dekiengine.com).
 
 - **Your rooms, by floor.** Lights, heating and cooling, blinds, locks, sensors
   and more, read from Home Assistant. Nothing to write by hand.
+- **Always your home as it is.** Rooms are Home Assistant's areas. Add, rename
+  or move a device there and the panel follows by itself.
 - **Pages of their own:** lights, climate, blinds, and pages you make yourself.
-- **Edit on the panel.** Add, move, replace and remove tiles, rooms, pages and
-  scenes with a finger.
+- **Edit on the panel.** Arrange how it shows: move, resize, hide and show
+  tiles, make pages and scene buttons, with a finger.
 - **Cameras** as moving video on a tile.
 - **Art on the wall.** While nobody uses it, the panel shows a photo. The first
   touch brings it back.
@@ -34,7 +36,7 @@ way.
 
 ## Use it
 
-- [Set up the panel](docs/HOME_ASSISTANT.md): connect it, choose rooms, edit pages.
+- [Set up the panel](docs/HOME_ASSISTANT.md): connect it, arrange rooms, edit pages.
 - [Art on the wall](docs/ART.md): the photos, and how to add your own.
 
 ## What is where

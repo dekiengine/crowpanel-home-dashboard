@@ -5,6 +5,7 @@
 #include "ha/Places.h"
 #include "ha/Words.h"
 
+#include <algorithm>
 #include <format>
 #include <utility>
 
@@ -43,6 +44,7 @@ void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
 void SetupPage::Begin()
 {
     m_Open = true;
+    m_NewSeen = false;
     m_State.kept = *m_Setup;
     m_State.draft = m_State.kept;
     m_State.added.clear();
@@ -99,7 +101,6 @@ void SetupPage::GoTo(const Where& where)
         case At::NewPage: m_Screens.Push([this](SetupView& view) { m_Menu.ShowNewPage(view); }); break;
         case At::Rooms: m_Screens.Push([this](SetupView& view) { m_Rooms.ShowRooms(view); }); break;
         case At::Add: m_Screens.Push([this](SetupView& view) { ShowAdd(view); }); break;
-        case At::AddRoom: m_Rooms.AddRoom(where.floor); break;
         case At::AddLight: m_Places.PickToAdd(0, Use::Light); break;
         case At::AddHeating: m_Places.PickToAdd(0, Use::Climate); break;
         case At::AddPlug: m_Places.PickToAdd(0, Use::Other); break;
@@ -133,6 +134,11 @@ void SetupPage::Close()
 
 void SetupPage::Save()
 {
+    // The new devices were there to be placed: they are not asked about again
+    if (std::exchange(m_NewSeen, false) && m_Events.seen)
+    {
+        m_Events.seen();
+    }
     if (m_State.Changed() && !m_Events.save(m_State.draft))
     {
         m_Screens.Trouble() = "That could not be kept on the panel. Try again.";
@@ -279,9 +285,9 @@ void SetupPage::ShowAdd(SetupView& view)
     view.note = [this]
     {
         return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
-               : !m_State.added.empty()
-                   ? m_State.added + " Add more, or tap Done."
-                   : std::string("Something new at home? Add it to Home Assistant first, then here.");
+               : !m_State.added.empty() ? m_State.added + " Add more, or tap Done."
+               : m_NewShown             ? std::string("New at home, in no area: tap one for a page, or to hide it.")
+                                        : std::string("Something new at home? Add it to Home Assistant first, then here.");
     };
     CloseButtons(view);
     const size_t screens = m_Screens.Depth();
@@ -298,12 +304,26 @@ void SetupPage::ShowAdd(SetupView& view)
                               run();
                           } });
     };
+    // What came to the home and is in no area there, first
+    m_NewShown = false;
+    if (m_Events.waiting)
+    {
+        const std::vector<std::string> has = m_State.draft.Entities();
+        for (const std::string& id : m_Events.waiting())
+        {
+            const ListedDevice* device = m_State.home.Find(id);
+            if (!device || std::ranges::contains(has, id))
+            {
+                continue;
+            }
+            m_NewShown = true;
+            m_NewSeen = true;
+            open("plus", m_State.NameOf(*device), "New · " + m_State.NoteOf(*device),
+                 [this, screens, device = *device] { m_Places.Place(device, screens); });
+        }
+    }
     open("plug", "A device", "A light, plug, heater, blind, sensor, lock...",
          [this, screens] { m_Places.PickToAdd(screens); });
-    if (m_State.draft.rooms.size() < kMaxRooms)
-    {
-        open("house", "A room", "With the devices you pick for it", [this] { m_Rooms.AddRoom(); });
-    }
     if (m_State.MenuNow().size() < kMaxPages)
     {
         open("star", "A page on the menu", "Your own, or one ready made, such as all the lights",

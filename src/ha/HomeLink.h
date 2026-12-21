@@ -112,6 +112,9 @@ public:
         std::optional<ListAnswer> list{};
         // Home Assistant would not do something asked of it, that had no tag
         bool refused = false;
+        // The home may have other devices than before: the link is new, or
+        // Home Assistant said that one came or changed
+        bool devices = false;
     };
 
     ~HomeLink();
@@ -175,6 +178,7 @@ private:
     int m_NextId = 1;
     int m_EntitiesId = 0;
     int m_TimeId = 0;
+    int m_RegistryId = 0;
     int m_DayId = 0;
     int m_HoursId = 0;
     int m_StepsId = 0;

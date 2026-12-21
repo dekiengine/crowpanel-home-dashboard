@@ -1,5 +1,7 @@
 #include "ha/HomeList.h"
 
+#include "ha/HomeSync.h"
+
 #include "ha/Messages.h"
 #include "net/WebSocket.h"
 
@@ -79,6 +81,10 @@ HomeList::HomeList(std::string text)
         {
             m_Meters.emplace_back(id, name);
         }
+        else if (kind == "S")
+        {
+            m_Whole = false;
+        }
         // Places in the list are 16 bits wide
         else if (kind == "E" && IsEntityId(id) && m_Devices.size() < 0xFFFF)
         {
@@ -93,8 +99,10 @@ HomeList::HomeList(std::string text)
     std::ranges::sort(m_Devices,
                       [](const ListedDevice& a, const ListedDevice& b)
                       {
-                          return std::ranges::lexicographical_compare(a.name, b.name,
-                                                                      [](char x, char y) { return Low(x) < Low(y); });
+                          // Two of one name: always in the same order
+                          const auto less = [](char x, char y) { return Low(x) < Low(y); };
+                          return std::ranges::lexicographical_compare(a.name, b.name, less) ||
+                                 (!std::ranges::lexicographical_compare(b.name, a.name, less) && a.id < b.id);
                       });
 }
 
@@ -314,8 +322,43 @@ HomeSetup SuggestDevices(const HomeList& list)
 
 HomeSetup Suggest(const HomeList& list)
 {
-    // The menu stays the panel's own: the rooms, and the pages people add
-    return SuggestDevices(list);
+    // The menu stays the panel's own: the rooms, and the pages people add.
+    // The rooms and what is in them are Home Assistant's from the start
+    return Follow(SuggestDevices(list), list);
+}
+
+std::string WithoutHelpers(std::string_view text, const JsonView& display)
+{
+    std::vector<std::string> helpers;
+    display["entities"].ForEachItem(
+        [&helpers](const JsonView& item)
+        {
+            if (item["ec"].Valid() && !item["ec"].IsNull())
+            {
+                helpers.push_back(item["ei"].Text());
+            }
+        });
+    if (helpers.empty())
+    {
+        return std::string(text);
+    }
+    std::ranges::sort(helpers);
+    std::string out;
+    out.reserve(text.size());
+    while (!text.empty())
+    {
+        const size_t end = text.find('\n');
+        const std::string_view line = text.substr(0, end);
+        text.remove_prefix(end == std::string_view::npos ? text.size() : end + 1);
+        std::string_view left = line;
+        const bool device = Cut(left, '\t') == "E";
+        if (!device || !std::ranges::binary_search(helpers, Cut(left, '\t')))
+        {
+            out += out.empty() ? "" : "\n";
+            out += line;
+        }
+    }
+    return out;
 }
 
 FetchedList FetchHome(const std::string& server, const std::string& token, const std::atomic<bool>& stop)
@@ -335,6 +378,7 @@ FetchedList FetchHome(const std::string& server, const std::string& token, const
     auto until = Clock::now() + 15s;
     bool isShort = false;
     constexpr int kEnergyId = 3;
+    constexpr int kHelpersId = 4;
     // Whether the shorter list is still to be tried; asks for it
     const auto again = [&]
     {
@@ -374,6 +418,10 @@ FetchedList FetchHome(const std::string& server, const std::string& token, const
             if (event["result"].IsString())
             {
                 out.text = event["result"].Text();
+                if (isShort)
+                {
+                    out.text += "\nS\tshort";
+                }
                 // Nice to have: not waited for long
                 until = Clock::now() + 3s;
                 socket.Send(EnergyChoiceMessage(kEnergyId));
@@ -388,6 +436,16 @@ FetchedList FetchHome(const std::string& server, const std::string& token, const
         {
             // Without an energy page it has none to say
             out.text += EnergyChoice(message["result"]);
+            // Nice to have as well
+            until = Clock::now() + 3s;
+            socket.Send(HelpersMessage(kHelpersId));
+        }
+        else if (type == "result" && message["id"].Number() == kHelpersId)
+        {
+            if (message["success"].Bool())
+            {
+                out.text = WithoutHelpers(out.text, message["result"]);
+            }
             return out;
         }
         else if (type == "result" && !message["success"].Bool() && !again())

@@ -29,6 +29,7 @@
 #include <functional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace Home
 {
@@ -47,6 +48,10 @@ public:
         std::function<void(bool)> show;
         // The same for the Wi-Fi page
         std::function<void()> wifi;
+        // New devices the panel has no room for (HomeWatch): their ids
+        std::function<const std::vector<std::string>&()> waiting;
+        // Somebody saw those, and placed the ones they wanted
+        std::function<void()> seen;
         // The picture, at once
         std::function<void()> art;
     };
@@ -71,7 +76,6 @@ public:
         Rooms,
         // Adding something
         Add,
-        AddRoom,
         AddLight,
         AddHeating,
         AddPlug,
@@ -133,6 +137,10 @@ private:
     const HomeSetup* m_Setup = nullptr;
     HomeLink* m_Link = nullptr;
     bool m_Open = false;
+    // The Add screen lists new devices that wait for a place, and somebody
+    // saw them since the page opened
+    bool m_NewShown = false;
+    bool m_NewSeen = false;
 
     SetupScreens m_Screens;
     SetupState m_State;

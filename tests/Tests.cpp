@@ -18,6 +18,8 @@
 #include "ha/HomeSetup.h"
 #include "ha/Kept.h"
 #include "ha/Messages.h"
+#include "ha/HomeSync.h"
+#include "ha/NewDevices.h"
 #include "ha/PanelMenu.h"
 #include "ha/RoomPicture.h"
 #include "ha/Thing.h"
@@ -1895,7 +1897,8 @@ void TestCodes()
     HomeSetup setup = Suggest(list);
     CHECK(setup.camera == "camera.d" && FromJson(JsonView::Parse(ToJson(setup))).camera == "camera.d");
     // It is in its room, and can be on a page
-    CHECK(setup.Entities() == std::vector<std::string>{ "camera.d" });
+    // The one in no area is on the page of its kind
+    CHECK((setup.Entities() == std::vector<std::string>{ "camera.d", "camera.garden" }));
     CHECK(list.Pick(Use::Tile, {}).size() == 2 && setup.rooms.size() == 1);
 }
 
@@ -2126,6 +2129,242 @@ void TestGlides()
     CHECK(lamps.Take("light.a", on, gone) == gone);
 }
 
+void TestNewDevices()
+{
+    // Every device the panel saw, four bytes each
+    Home::KnownDevices known;
+    const std::vector<std::string> home{ "light.hall", "cover.loose" };
+    // The first look: all of it is what the home had, nothing is new
+    CHECK(Home::TakeNew(home, known, true).empty());
+    CHECK(known.Count() == 2 && known.Has("light.hall") && !known.Has("light.new"));
+    // As it is kept, and read again
+    Home::KnownDevices again(known.Text());
+    CHECK(known.Text().size() == 16 && again.Count() == 2 && again.Has("cover.loose"));
+    // One more: new once
+    const std::vector<std::string> more{ "light.hall", "cover.loose", "light.new" };
+    CHECK(Home::TakeNew(more, again, false) == std::vector<std::string>{ "light.new" });
+    CHECK(Home::TakeNew(more, again, false).empty());
+
+    // Lights and what a room works; not what only tells or sets a device up
+    const Home::HomeList list("deki\n"
+                              "E\tlight.a\tA\t\t\t\n"
+                              "E\tswitch.a\tA\t\t\t\n"
+                              "E\tcover.a\tA\t\t\t\n"
+                              "E\tsensor.a\tA\t\tpower\t\n"
+                              "E\tnumber.a\tA\t\t\t\n"
+                              "E\tbutton.a\tA\t\t\t\n"
+                              "E\tselect.a\tA\t\t\t\n");
+    CHECK(std::ranges::count_if(list.Devices(), Home::CanArrive) == 3);
+
+    CHECK(Home::NewDevicesText(0).empty());
+    CHECK(Home::NewDevicesText(1) == "1 new device");
+    CHECK(Home::NewDevicesText(12) == "12 new devices");
+}
+
+void TestFollow()
+{
+    using Ids = std::vector<std::string>;
+    // The panel as somebody set it up by hand, before it followed the home
+    Home::HomeSetup setup;
+    setup.server = "http://ha";
+    setup.token = "t";
+    Home::RoomPlan living;
+    living.name = "living room";
+    living.lights = { "light.sofa", "light.desk" };
+    living.picture = "sofa";
+    Home::RoomPlan attic;
+    attic.name = "Attic";
+    attic.lights = { "light.old" };
+    Home::RoomPlan bed;
+    bed.name = "Bedroom";
+    bed.lights = { "light.bed" };
+    bed.climate = "climate.bed2";
+    setup.rooms = { attic, bed, living };
+    setup.blinds = { { .name = "My blind", .entity = "cover.bed" }, { .name = "Gone", .entity = "cover.gone" } };
+    setup.scenes = { { .name = "Night", .entity = "scene.night" }, { .name = "Old", .entity = "scene.old" },
+                     { .name = "Mine", .entity = {}, .kept = { { .entity = "light.sofa", .on = true } } } };
+    Home::MenuPage page;
+    page.name = "Favourites";
+    page.devices = { "light.sofa", "light.old", "camera.door" };
+    page.sizes = { { "light.old", Home::TileSize::Big }, { "light.sofa", Home::TileSize::Wide } };
+    setup.menu = { Home::MenuPage{ .kind = Home::MenuPage::Kind::Home }, page };
+    setup.media = "media_player.old";
+    setup.camera = "camera.door";
+
+    const Home::HomeList list("deki\n"
+                              "A\tliving\tLiving Room\n"
+                              "A\tbed\tBedroom\n"
+                              "A\tjai\tJai Room\n"
+                              "A\tempty\tEmpty\n"
+                              "E\tlight.sofa\tSofa lamp\tliving\t\t\n"
+                              "E\tlight.corner\tCorner lamp\tliving\t\t\n"
+                              "E\tswitch.plug\tPlug\tliving\t\t\n"
+                              "E\tnumber.plug_delay\tPlug delay\tliving\t\t\n"
+                              "E\tlight.desk\tDesk lamp\tjai\t\t\n"
+                              "E\tlight.bed\tBed lamp\tbed\t\t\n"
+                              "E\tclimate.bed\tBed heat\tbed\t\t\n"
+                              "E\tclimate.bed2\tBed heat two\tbed\t\t\n"
+                              "E\tsensor.bed_t\tBed temperature\tbed\ttemperature\t\n"
+                              "E\tcover.bed\tBed blind\tbed\tblind\t\n"
+                              "E\tcover.garage\tGarage\t\tgarage\t\n"
+                              "E\tcover.one\tBlinds Curtain\t\tcurtain\t\n"
+                              "E\tcover.two\tBlinds Curtain\t\tcurtain\t\n"
+                              "E\tclimate.heater\tHeater\t\t\t\n"
+                              "E\tlight.loose\tLoose lamp\t\t\t\n"
+                              "E\tcamera.door\tDoor\t\t\t\n"
+                              "E\tscene.night\tGood night\t\t\t\n");
+    CHECK(list.IsWhole());
+    const Home::HomeSetup next = Home::Follow(setup, list);
+    CHECK(next.follows && next.server == "http://ha" && next.token == "t");
+    // The rooms are the areas that have something: in somebody's order, a new
+    // one last. The one the home has not is gone, an empty area is no room
+    CHECK(next.rooms.size() == 3);
+    CHECK(next.rooms[0].name == "Bedroom" && next.rooms[0].area == "bed");
+    CHECK(next.rooms[1].name == "Living Room" && next.rooms[1].area == "living" && next.rooms[1].picture == "sofa");
+    CHECK(next.rooms[2].name == "Jai Room" && next.rooms[2].picture.empty());
+    // What is in each is what the area has: theirs first, as they had them
+    CHECK(next.rooms[1].lights == Ids{ "light.sofa", "light.corner" });
+    CHECK(next.rooms[1].devices == Ids{ "switch.plug" });
+    CHECK(next.rooms[2].lights == Ids{ "light.desk" });
+    // The thermostat somebody chose for the tile stays; the other is a device
+    CHECK(next.rooms[0].climate == "climate.bed2" && next.rooms[0].temperature == "sensor.bed_t");
+    CHECK(next.rooms[0].devices == Ids{ "cover.bed", "climate.bed" });
+    // Blinds: named as the home names them, those it has; no garage door
+    CHECK(next.blinds.size() == 3 && next.blinds[0].name == "Bed blind" && next.blinds[0].entity == "cover.bed");
+    CHECK(next.blinds[1].entity == "cover.one" && next.blinds[2].entity == "cover.two");
+    // In no area: on the page of their kind
+    CHECK(next.loose.size() == 4 && std::ranges::contains(next.loose, "light.loose") &&
+          std::ranges::contains(next.loose, "climate.heater") && std::ranges::contains(next.loose, "camera.door") &&
+          std::ranges::contains(next.loose, "cover.garage"));
+    CHECK(std::ranges::contains(next.Entities(), "light.loose"));
+    const std::vector<Home::Spot> lights = Home::OfKind(next, Home::MenuPage::Kind::Lights, std::array{ 0, 1, 2 });
+    CHECK(lights.size() == 5 && lights.back().ids == Ids{ "light.loose" } && lights.back().roomAt == -1);
+    const std::vector<Home::Spot> heat = Home::OfKind(next, Home::MenuPage::Kind::Heating, std::array{ 0, 1, 2 });
+    CHECK(heat.size() == 3 && heat.back().ids == Ids{ "climate.heater" });
+    // What the home has no more leaves the pages, buttons and cards; the
+    // rest of what somebody arranged stays
+    CHECK(next.menu.size() == 2 && next.menu[1].name == "Favourites");
+    CHECK(next.menu[1].devices == Ids{ "light.sofa", "camera.door" } && next.menu[1].sizes.size() == 1);
+    CHECK(next.scenes.size() == 2 && next.scenes[0].name == "Good night" && next.scenes[1].name == "Mine");
+    CHECK(next.media.empty() && next.camera == "camera.door");
+    // Said again, nothing changes; written and read, it is the same
+    CHECK(Home::Follow(next, list) == next);
+    CHECK(Home::FromJson(Home::JsonView::Parse(Home::ToJson(next))) == next);
+
+    // What somebody will see change
+    const std::vector<std::string> lines = Home::Differences(setup, next, list);
+    const auto says = [&lines](std::string_view line) { return std::ranges::contains(lines, line); };
+    CHECK(says("Room gone: Attic") && says("New room: Jai Room") && says("Gone: light.old"));
+    CHECK(says("Now in Jai Room: Desk lamp (was in living room)") && says("New in Living Room: Corner lamp"));
+    CHECK(says("New: Loose lamp") && says("Blind named anew: My blind is Bed blind") && says("Gone: cover.gone"));
+    CHECK(!says("Room gone: living room") && !says("New room: Living Room"));
+    CHECK(Home::Differences(next, next, list).empty());
+
+    // The home changes: an area named anew, a lamp moved, one given an area,
+    // one taken away, a room emptied
+    const Home::HomeList later("deki\n"
+                               "A\tliving\tLounge\n"
+                               "A\tbed\tBedroom\n"
+                               "A\tjai\tJai Room\n"
+                               "E\tlight.sofa\tSofa lamp\tbed\t\t\n"
+                               "E\tlight.corner\tCorner lamp\tliving\t\t\n"
+                               "E\tlight.bed\tBed lamp\tbed\t\t\n"
+                               "E\tclimate.bed\tBed heat\tbed\t\t\n"
+                               "E\tcover.bed\tBed blind\tbed\tblind\t\n"
+                               "E\tlight.loose\tLoose lamp\tliving\t\t\n"
+                               "E\tcamera.door\tDoor\t\t\t\n");
+    const Home::HomeSetup moved = Home::Follow(next, later);
+    CHECK(moved.rooms.size() == 2 && moved.rooms[1].name == "Lounge" && moved.rooms[1].picture == "sofa");
+    CHECK(moved.rooms[1].lights == Ids{ "light.corner", "light.loose" });
+    CHECK(moved.rooms[0].lights == Ids{ "light.bed", "light.sofa" } && moved.rooms[0].climate == "climate.bed");
+    CHECK(moved.loose == Ids{ "camera.door" } && moved.blinds.size() == 1);
+    CHECK(moved.menu[1].devices == Ids{ "light.sofa", "camera.door" });
+
+    // Somebody takes the corner lamp and a blind off in Edit: they stay off,
+    // also when the home is read again
+    Home::HomeSetup edited = next;
+    std::erase(edited.rooms[1].lights, "light.corner");
+    edited.blinds.erase(edited.blinds.begin() + 1);
+    Home::KeepHidden(next, edited);
+    CHECK(edited.hidden == Ids{ "light.corner", "cover.one" } || edited.hidden == Ids{ "cover.one", "light.corner" });
+    const Home::HomeSetup without = Home::Follow(edited, list);
+    CHECK(without.rooms[1].lights == Ids{ "light.sofa" } && without.blinds.size() == 2);
+    CHECK(without == edited);
+    // Put back, it is hidden no more
+    Home::HomeSetup back = without;
+    back.rooms[1].lights.push_back("light.corner");
+    Home::KeepHidden(without, back);
+    CHECK(back.hidden == Ids{ "cover.one" });
+    CHECK(Home::Follow(back, list).rooms[1].lights == Ids{ "light.sofa", "light.corner" });
+    // Taken out of the home, it is forgotten: new if it ever comes again
+    CHECK(Home::Follow(edited, later).hidden == Ids{ "light.corner" });
+
+    // One device, shown or hidden from where somebody looks at it
+    Home::HomeSetup one = next;
+    CHECK(Home::Shows(one, "light.sofa") && Home::Shows(one, "cover.bed") && !Home::Shows(one, "light.nowhere"));
+    Home::HideDevice(one, "light.sofa");
+    Home::HideDevice(one, "cover.bed");
+    Home::HideDevice(one, "light.loose");
+    Home::HideDevice(one, "sensor.bed_t");
+    CHECK(!Home::Shows(one, "light.sofa") && !Home::Shows(one, "cover.bed") && !Home::Shows(one, "light.loose"));
+    CHECK(one.hidden.size() == 4 && one.rooms[0].temperature.empty() && one.menu[1].devices.front() == "light.sofa");
+    CHECK(Home::Follow(one, list) == one);
+    Home::ShowDevice(one, list, "light.sofa");
+    Home::ShowDevice(one, list, "cover.bed");
+    Home::ShowDevice(one, list, "light.loose");
+    Home::ShowDevice(one, list, "sensor.bed_t");
+    CHECK(one.hidden.empty() && one.rooms[1].lights == Ids{ "light.corner", "light.sofa" });
+    CHECK(one.rooms[0].devices == Ids{ "climate.bed", "cover.bed" } && one.blinds.back().entity == "cover.bed");
+    CHECK(one.loose.back() == "light.loose" && one.rooms[0].temperature == "sensor.bed_t");
+    CHECK(Home::Follow(one, list) == one);
+    // A room whose every device was hidden is no room; one shown again makes it one
+    Home::HomeSetup bare = next;
+    Home::HideDevice(bare, "light.desk");
+    bare = Home::Follow(bare, list);
+    CHECK(bare.rooms.size() == 2);
+    Home::ShowDevice(bare, list, "light.desk");
+    CHECK(bare.rooms.size() == 3 && bare.rooms[2].name == "Jai Room" && bare.rooms[2].lights == Ids{ "light.desk" });
+    CHECK(Home::Follow(bare, list) == bare);
+    // "None" for a room's sensor hides it, and the next one is not taken instead
+    Home::HomeSetup noSensor = next;
+    noSensor.rooms[0].temperature.clear();
+    Home::KeepHidden(next, noSensor);
+    CHECK(noSensor.hidden == Ids{ "sensor.bed_t" } && Home::Follow(noSensor, list).rooms[0].temperature.empty());
+    // A heater's child lock is a setting of it, not a device of the home
+    const std::string with = "deki\nA\ta\tA\nE\tswitch.heater_child_lock\tChild lock\t\t\t\nE\tclimate.heater\tHeater\t\t\t\n"
+                             "E\tsensor.heater_battery\tBattery\t\tbattery\t%\nE\tswitch.plug\tPlug\ta\t\t\nM\tgrid\tsensor.x";
+    const std::string display = R"({"entity_categories":{"0":"config","1":"diagnostic"},"entities":[
+        {"ei":"switch.heater_child_lock","ec":0},{"ei":"climate.heater","pl":"tuya"},
+        {"ei":"sensor.heater_battery","ec":1},{"ei":"switch.plug","ai":"a"}]})";
+    const std::string plain = Home::WithoutHelpers(with, Home::JsonView::Parse(display));
+    CHECK(plain == "deki\nA\ta\tA\nE\tclimate.heater\tHeater\t\t\t\nE\tswitch.plug\tPlug\ta\t\t\nM\tgrid\tsensor.x");
+    CHECK(Home::WithoutHelpers(with, Home::JsonView::Parse("{}")) == with);
+
+    // What a first setup suggests follows the home from the start
+    const Home::HomeSetup suggested = Home::Suggest(list);
+    CHECK(suggested.follows && suggested.rooms.size() == 3 && suggested.rooms[0].area == "living");
+    CHECK(Home::Follow(suggested, list) == suggested);
+
+    // The shorter list has not all there is: nothing leaves for not being in it
+    const Home::HomeList part("deki\n"
+                              "A\tliving\tLiving Room\n"
+                              "E\tlight.sofa\tSofa lamp\tliving\t\t\n"
+                              "S\tshort");
+    CHECK(!part.IsWhole());
+    const Home::HomeSetup less = Home::Follow(next, part);
+    CHECK(less.menu[1].devices == Ids{ "light.sofa", "camera.door" } && less.camera == "camera.door");
+    CHECK(less.scenes.size() == 2);
+
+    // A home where nothing has an area has no rooms: all is on its kind's page
+    const Home::HomeList flat("deki\n"
+                              "E\tlight.a\tA\t\t\t\n"
+                              "E\tswitch.b\tB\t\t\t\n");
+    const Home::HomeSetup none = Home::Follow(Home::HomeSetup{}, flat);
+    CHECK(none.rooms.size() == 1 && none.rooms[0].name == "Home" && none.rooms[0].lights == Ids{ "light.a" });
+    CHECK(none.loose == Ids{ "switch.b" } && Home::Follow(none, flat) == none);
+    CHECK(Home::OfKind(none, Home::MenuPage::Kind::Plugs, {}).size() == 1);
+}
+
 int main()
 {
     TestJson();
@@ -2168,6 +2407,8 @@ int main()
     TestAsked();
     TestLink();
     TestGlides();
+    TestNewDevices();
+    TestFollow();
     std::printf("%d checks, %d failed\n", s_Checked, s_Failed);
     return s_Failed == 0 ? 0 : 1;
 }

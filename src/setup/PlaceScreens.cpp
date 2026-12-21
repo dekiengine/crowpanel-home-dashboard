@@ -2,6 +2,8 @@
 
 #include "common/Style.h"
 #include "ha/Cards.h"
+#include "ha/HomeSync.h"
+#include "ha/NewDevices.h"
 #include "ha/Places.h"
 #include "ha/Words.h"
 
@@ -28,6 +30,12 @@ void PlaceScreens::PickToAdd(size_t screens, Use use)
                         },
                         .one = true,
                         .note = "What the panel does not show yet comes first" });
+}
+
+void PlaceScreens::Place(const ListedDevice& device, size_t screens)
+{
+    const auto picked = std::make_shared<const ListedDevice>(device);
+    m_Screens.Push([this, picked, screens](SetupView& v) { ShowPlaces(v, *picked, screens); });
 }
 
 void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_t screens)
@@ -80,59 +88,41 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
             there ? std::function<void()>() : [into, id] { into() = id; });
     };
 
-    // The rooms; the one Home Assistant has it in first
-    std::vector<size_t> rooms(m_State.draft.rooms.size());
-    for (size_t i = 0; i < rooms.size(); ++i)
+    // Its room is its area in Home Assistant: here it only shows, or not
+    const bool arrives = CanArrive(device) || Fits(device, Use::Temperature) || Fits(device, Use::Humidity);
+    if (arrives)
     {
-        rooms[i] = i;
-    }
-    const std::string_view own = m_State.home.RoomOf(device);
-    std::ranges::stable_partition(rooms, [&](size_t i) { return !own.empty() && m_State.draft.rooms[i].name == own; });
-    for (const size_t at : rooms)
-    {
-        RoomPlan& room = m_State.draft.rooms[at];
-        if (Fits(device, Use::Light))
+        const std::string_view own = m_State.home.RoomOf(device);
+        const std::string where = own.empty() ? std::string("no room") : std::string(own);
+        if (Shows(m_State.draft, id))
         {
-            among("bulb", room.name, room.lights, kMaxRoomLights,
-                  [this, at]() -> std::vector<std::string>& { return m_State.draft.rooms[at].lights; });
+            lines.push_back(
+                { .row = { .icon = "house",
+                           .name = "In " + where,
+                           .note = own.empty() ? "It has no area in Home Assistant: it is on the page of its kind"
+                                               : "Its area in Home Assistant: move it there" } });
+            lines.push_back({ .row = { .icon = "close", .name = "Hide it" },
+                              .tap =
+                                  [this, name, id, screens](RowTap)
+                              {
+                                  HideDevice(m_State.draft, id);
+                                  m_State.added = std::format("{} is hidden.", name);
+                                  m_Screens.LeaveTo(screens);
+                              },
+                              .sure = "Tap again to hide it" });
         }
-        else if (Fits(device, Use::Climate) && (room.climate.empty() || room.climate == id))
+        else
         {
-            only("flame", room.name, room.climate,
-                 [this, at]() -> std::string& { return m_State.draft.rooms[at].climate; });
-        }
-        else if (Fits(device, Use::Temperature))
-        {
-            only("thermo", room.name, room.temperature,
-                 [this, at]() -> std::string& { return m_State.draft.rooms[at].temperature; });
-        }
-        else if (Fits(device, Use::Humidity))
-        {
-            only("drop", room.name, room.humidity,
-                 [this, at]() -> std::string& { return m_State.draft.rooms[at].humidity; });
-        }
-        else if (!Fits(device, Use::Scene) && !Fits(device, Use::Weather))
-        {
-            among("house", room.name, room.devices, kMaxRoomDevices,
-                  [this, at]() -> std::vector<std::string>& { return m_State.draft.rooms[at].devices; });
-        }
-    }
-
-    // What the home has one place for
-    if (Fits(device, Use::Blind))
-    {
-        const bool there = std::ranges::contains(m_State.draft.blinds, id, &NamedEntity::entity);
-        const bool full = m_State.draft.blinds.size() >= kMaxBlinds;
-        place(
-            "blinds", "Blinds",
-            there  ? "Already there"
-            : full ? "Full"
-                   : "",
-            there || full ? std::function<void()>() : [this, name, id]
-                { m_State.draft.blinds.push_back({ .name = name, .entity = id }); });
-        if (device.cls == "garage" || device.cls == "gate" || device.cls == "door")
-        {
-            lines.back().row.note = "Careful: \"Open all\" opens it too";
+            lines.push_back({ .row = { .icon = "house",
+                                       .name = "Show it in " + where,
+                                       .note = own.empty() ? "On the page of its kind" : "Its area in Home Assistant",
+                                       .end = SetupRow::End::Open },
+                              .tap = [this, name, id, where, screens](RowTap)
+                              {
+                                  ShowDevice(m_State.draft, m_State.home, id);
+                                  m_State.added = std::format("{} shows in {}.", name, where);
+                                  m_Screens.LeaveTo(screens);
+                              } });
         }
     }
     if (Fits(device, Use::Scene))

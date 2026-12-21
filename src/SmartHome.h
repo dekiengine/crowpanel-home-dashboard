@@ -29,6 +29,7 @@
 #include "common/HomeClock.h"
 #include "ha/PanelMenu.h"
 #include "home/House.h"
+#include "live/HomeWatch.h"
 #include "live/LiveHome.h"
 #include "screen/EditMode.h"
 #include "screen/Header.h"
@@ -119,6 +120,7 @@ private:
     Home::HomeSetup m_Setup;
     Home::LiveHome m_Live;
     Home::HomeLink m_Link;
+    Home::HomeWatch m_Watch;
     // Seconds until the panel starts anew, 0 for not
     float m_RestartIn = 0.0f;
 

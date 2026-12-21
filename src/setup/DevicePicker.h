@@ -9,6 +9,7 @@
 #include "setup/SetupState.h"
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -37,13 +38,16 @@ public:
         bool one = false;
         // Over the list, then
         std::string note{};
+        // Only those Home Assistant has in this area: its id
+        std::optional<std::string> area{};
     };
     void PickMany(Many many);
     // Those in `ids`, ticked, at most `most`
-    void PickIds(std::string title, Use use, size_t most, std::function<std::vector<std::string>&()> ids);
+    void PickIds(std::string title, Use use, size_t most, std::function<std::vector<std::string>&()> ids,
+                 std::optional<std::string> area = {});
     // One, or `none`
     void PickOne(std::string title, Use use, std::string now, std::string none,
-                 std::function<void(std::string id, std::string name)> picked);
+                 std::function<void(std::string id, std::string name)> picked, std::optional<std::string> area = {});
 
 private:
     SetupScreens& m_Screens;

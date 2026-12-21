@@ -45,30 +45,36 @@ Delete it there and the panel is locked out.
 
 ## Change it
 
+**Edit** changes how the panel shows your home, never the home itself: what
+there is, its names and its rooms are Home Assistant's (see
+[Home Assistant decides what there is](#home-assistant-decides-what-there-is)).
+
 Tap **Edit** at the top. Everything you can change gets a pencil:
 
-- Tap a **room** to rename it, pick its lights, thermostat, sensors and other
-  devices, or take it out.
+- Tap a **room** for its picture, which of its lights and devices show, and the
+  thermostat and sensors on its tile. Its name, and what is in it, you change
+  in Home Assistant.
 - Tap a **card**, such as the music or the front door, to pick which of your
   devices it shows.
 - Tap a **button at the bottom** to change what it does.
 - The **button in the menu** with the pencil is the page you are on. Tap it to
   rename it, give it another icon or hide it.
-- The tile with a **+** adds a room, a light or a device right there.
+- The tile with a **+** puts a device on that page.
 
 You can go from page to page meanwhile. Nothing is switched by accident: while
 the pencils show, a tap only opens settings. **Done** at the top ends it.
 
 Two more buttons are at the top then:
 
-- **Add** puts something new on the panel: a device, a room, a page on the menu
-  or a scene button. Devices the panel does not show yet come first.
+- **Add** puts something on the panel: a device you had hidden, a page on the
+  menu or a scene button. A tap on a device says which room it is in, and
+  shows or hides it. Devices the panel does not show yet come first.
 - **Everything** is the list of all there is, also the weather and the order of
   your rooms.
 
 On every list **Done** keeps what you changed. Nothing you change here changes
 Home Assistant. Something new at home has to be in Home Assistant first, and
-then it is in the lists here by itself.
+then it is on the panel by itself.
 
 The gear has the rest: the pictures it shows while nobody uses it, and Wi-Fi.
 
@@ -90,11 +96,38 @@ The gear has the rest: the pictures it shows while nobody uses it, and Wi-Fi.
 - More than fits? Slide the tiles up and down.
 - More than one level? Their names above the rooms change between them.
 
+### Home Assistant decides what there is
+
+The panel keeps no list of its own that could say something else. What your
+home has, what each thing is called and which room it is in are Home
+Assistant's, always:
+
+- The rooms are Home Assistant's **areas**, by their names there. An area with
+  nothing to switch or read in it is no room.
+- A device is in the room of its area. Move it to another area, rename it, or
+  rename the area, and the panel follows in a moment, without anybody opening
+  **Edit**. It starts anew for that moment.
+- A lamp, plug, blind or other device you add shows by itself: in its room, and
+  on **Lights** or the other page of its kind. One you delete is gone from the
+  panel too.
+- A device with no area is in no room. It is on the page of its kind, and the
+  line under the greeting says **1 new device** until somebody looked at it in
+  **Edit**, **Add**.
+- Only what you switch or work counts as a device: the sensors, buttons and
+  settings one brings along do not.
+
+What is yours on the panel is how it shows all that: the order of the rooms and
+their pictures, the pages and what is on them, the size of a tile, the buttons
+at the bottom, the cards. What you take off in **Edit** stays off, also when
+the home changes.
+
+While a blind moves, or a lamp is dimmed from somewhere else, the bars and
+numbers count every percent on the way instead of jumping.
+
 ### The menu on the left
 
 **Lights**, **Climate**, **Blinds**, **Security**, **Media** and **Switches**
-each show all there is of one kind, from every room and keep up with your home:
-a new lamp added in Home Assistant shows on **Lights** by itself. **Security**
+each show all there is of one kind, from every room. **Security**
 has the locks, alarm, sirens, cameras and doorbell, and **Media** what plays
 music or films. **More** has a card each for the front door, the music, the
 vacuum, the energy of today and the power you use now.

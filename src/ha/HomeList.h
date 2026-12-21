@@ -72,6 +72,10 @@ public:
 
     bool Empty() const { return !m_Text; }
     const std::vector<ListedRoom>& Rooms() const { return m_Rooms; }
+    // Whether it has all the panel asks for: Home Assistant can be too slow
+    // for that, and then gives the shorter list, where what is missing may
+    // well be in the home
+    bool IsWhole() const { return m_Whole; }
     // By name
     const std::vector<ListedDevice>& Devices() const { return m_Devices; }
 
@@ -92,6 +96,7 @@ private:
     std::vector<ListedDevice> m_Devices;
     // What each is for, and its id
     std::vector<std::pair<std::string_view, std::string_view>> m_Meters;
+    bool m_Whole = true;
 };
 
 // It tells something, such as a temperature, and there is nothing to set on it.
@@ -111,6 +116,11 @@ struct FetchedList
     // Why there is none, in words for the screen
     std::string error{};
 };
+// `text` (kListTemplate) without what Home Assistant has as a device's own
+// setting or reading of itself, such as a heater's child lock: `display` is
+// its answer to HelpersMessage, where those have a kind ("ec").
+std::string WithoutHelpers(std::string_view text, const JsonView& display);
+
 FetchedList FetchHome(const std::string& server, const std::string& token, const std::atomic<bool>& stop);
 
 }

@@ -73,6 +73,14 @@ std::vector<Spot> OfHome(const HomeSetup& setup, MenuPage::Kind kind)
             }
         }
     }
+    // Those Home Assistant has in no area
+    for (const std::string& id : setup.loose)
+    {
+        if (fits(id))
+        {
+            add(id, nullptr, -1);
+        }
+    }
     // The cards' own are of their kind already: a doorbell can be a sensor
     const std::vector<const std::string*> cards =
         safe ? std::vector{ &setup.lock, &setup.camera, &setup.doorbell } : std::vector{ &setup.media };
@@ -136,6 +144,14 @@ std::vector<Spot> OfKind(const HomeSetup& setup, MenuPage::Kind kind, std::span<
         {
             out.push_back({ .ids = { blind.entity }, .name = blind.name });
         }
+        // A garage door or gate that is in no room
+        for (const std::string& id : setup.loose)
+        {
+            if (DomainOf(id) == "cover")
+            {
+                out.push_back({ .ids = { id } });
+            }
+        }
         return out;
     }
     for (const int room : rooms)
@@ -158,6 +174,16 @@ std::vector<Spot> OfKind(const HomeSetup& setup, MenuPage::Kind kind, std::span<
             {
                 add(id);
             }
+        }
+    }
+    // Those Home Assistant has in no area: they say no room
+    for (const std::string& id : setup.loose)
+    {
+        const std::string_view domain = DomainOf(id);
+        if ((kind == Kind::Lights && domain == "light") || (kind == Kind::Heating && Heats(domain)) ||
+            (kind == Kind::Plugs && Switches(domain) && domain != "light"))
+        {
+            out.push_back({ .ids = { id } });
         }
     }
     return out;

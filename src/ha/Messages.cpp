@@ -165,6 +165,11 @@ std::string UnsubscribeMessage(int id, int subscription)
     return Start(id, "unsubscribe_events") + std::format(",\"subscription\":{}}}", subscription);
 }
 
+std::string EventsMessage(int id, std::string_view kind)
+{
+    return Start(id, "subscribe_events") + ",\"event_type\":" + JsonQuote(kind) + "}";
+}
+
 std::string TemplateMessage(int id, std::string_view text)
 {
     return Start(id, "render_template") + ",\"report_errors\":true,\"template\":" + JsonQuote(text) + "}";
@@ -173,6 +178,11 @@ std::string TemplateMessage(int id, std::string_view text)
 std::string EnergyChoiceMessage(int id)
 {
     return Start(id, "energy/get_prefs") + "}";
+}
+
+std::string HelpersMessage(int id)
+{
+    return Start(id, "config/entity_registry/list_for_display") + "}";
 }
 
 std::string EnergyChoice(const JsonView& prefs)

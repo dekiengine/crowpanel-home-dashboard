@@ -5,6 +5,7 @@
 #include "common/Parts.h"
 #include "common/Store.h"
 #include "ha/HomeStore.h"
+#include "ha/HomeSync.h"
 #include "ha/Words.h"
 
 #include <deki/Scene.h>
@@ -79,6 +80,8 @@ void SmartHome::Start()
     if (m_HasHome)
     {
         m_Link.Start(m_Setup);
+        m_Watch.Start(m_Link, m_Setup, { .save = [this](const HomeSetup& setup) { return ChangeSetup(setup); } });
+        m_Live.SetWaiting(m_Watch.Waiting().size());
         const Return back = std::exchange(s_Return, std::nullopt).value_or(Return{});
         ShowPage(std::clamp(back.page, 0, static_cast<int>(m_Menu.Size()) - 1));
         if (back.room >= 0 && back.room < m_House.Count())
@@ -116,7 +119,18 @@ void SmartHome::Wire()
     m_Camera = parts.Get<DekiRendering::CameraComponent>("Camera");
     m_ArtScreen.Wire(parts, m_Gallery);
     m_SetupPage.Wire(parts, m_Art, m_Touch, m_Link, m_Setup, m_Gallery, m_ArtSettings,
-                     { .save = [this](const HomeSetup& setup) { return ChangeSetup(setup); },
+                     { .save =
+                           [this](const HomeSetup& setup)
+                       {
+                           // What somebody took off in Edit stays off
+                           HomeSetup next = setup;
+                           if (m_Setup.follows && next.server == m_Setup.server)
+                           {
+                               KeepHidden(m_Setup, next);
+                           }
+                           m_Watch.LookAgain();
+                           return ChangeSetup(next);
+                       },
                        .show =
                            [this](bool show)
                        {
@@ -124,6 +138,13 @@ void SmartHome::Wire()
                            KeepArt();
                        },
                        .wifi = [this] { m_Pages.ShowWifi(true); },
+                       .waiting = [this]() -> const std::vector<std::string>& { return m_Watch.Waiting(); },
+                       .seen =
+                           [this]
+                       {
+                           m_Watch.Forget();
+                           m_Live.SetWaiting(0);
+                       },
                        .art = [this] { m_ArtScreen.ShowNow(); } });
     m_HasHome ? WireHome(parts) : WireWelcome(parts);
 }
@@ -387,7 +408,8 @@ void SmartHome::EditTile(const RoomBoard::Edited& edited)
         m_SetupPage.Open({ .at = At::PageDevices, .page = m_Menu[m_Page] });
         return;
     }
-    m_SetupPage.Open({ .at = At::AddRoom, .floor = edited.floor });
+    // A room is an area of Home Assistant: what the panel can add is here
+    m_SetupPage.Open(At::Add);
 }
 
 void SmartHome::ReplaceTile(int place)
@@ -431,7 +453,15 @@ void SmartHome::Update()
                        time + (time.empty() || outside.empty() ? "" : "  ·  ") + outside);
     m_Link.SetNetwork(m_WifiPage.IsOnline());
     std::optional<HomeLink::News> news = m_Link.TakeNews();
-    if (news && news->setup)
+    if (news && news->setup && news->setup->id == HomeWatch::kJob)
+    {
+        if (m_HasHome)
+        {
+            m_Watch.Take(*std::move(news->setup));
+            m_Live.SetWaiting(m_Watch.Waiting().size());
+        }
+    }
+    else if (news && news->setup)
     {
         m_SetupPage.Take(*std::move(news->setup));
     }
@@ -468,6 +498,7 @@ void SmartHome::Update()
 void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
 {
     m_Side.Ask();
+    m_Watch.Update(seconds, news, m_SetupPage.IsOpen());
     m_Live.Update(seconds, news, m_Clock.Now());
     m_SceneKeeper.Update(seconds);
     m_Rail.Update(seconds);

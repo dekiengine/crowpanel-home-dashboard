@@ -24,6 +24,8 @@ public:
 
     // Back to so many screens after it; 0 for away
     void PickToAdd(size_t screens, Use use = Use::Any);
+    // Where does this one go? Then back to the screen `screens` deep.
+    void Place(const ListedDevice& device, size_t screens);
 
 private:
     void ShowPlaces(SetupView& view, const ListedDevice& device, size_t screens);
