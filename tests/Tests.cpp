@@ -13,6 +13,7 @@
 #include "ha/Entity.h"
 #include "ha/FindHome.h"
 #include "ha/Glides.h"
+#include "ha/Travels.h"
 #include "ha/HomeLink.h"
 #include "ha/HomeList.h"
 #include "ha/HomeSetup.h"
@@ -28,6 +29,7 @@
 #include "net/Http.h"
 #include "net/Json.h"
 #include "net/WebSocket.h"
+#include "live/LiveThings.h"
 
 #include <algorithm>
 #include <chrono>
@@ -2184,6 +2186,164 @@ void TestGlides()
     CHECK(lamps.Take("light.a", on, gone) == gone);
 }
 
+void TestTravels()
+{
+    // A blind that says where it is only once it stops: the panel goes there
+    // with it, and the end is not shown before Home Assistant said so
+    const std::string id = "cover.a";
+    Home::Travels travels;
+    Home::Entities shown;
+    Home::Entity open;
+    open.state = "open";
+    open.position = 100.0f;
+    shown[id] = open;
+    const auto run = [&](Home::Travels& with, float seconds)
+    {
+        int steps = 0;
+        for (int i = 0; i < static_cast<int>(std::lround(seconds * 50.0f)); ++i)
+        {
+            steps += with.Update(0.02f, shown) ? 1 : 0;
+        }
+        return steps;
+    };
+    travels.Load("cover.a 0 100\nbroken\ncover.live tells\ncover.b 99999 x\n");
+    travels.Start(id, shown[id], open, 0.0f);
+    CHECK(shown[id].state == "closing");
+    CHECK(run(travels, 5.0f) == 50);
+    CHECK(*shown[id].position > 49.0f && *shown[id].position < 51.0f);
+    // Home Assistant repeats where it was: that changes nothing
+    CHECK(travels.Take(id, open));
+    run(travels, 7.0f);
+    CHECK(Near(shown[id].position, 1.0f));
+    CHECK(travels.Late().empty());
+    // There, after 12 seconds instead of 10: that is learned
+    Home::Entity closed;
+    closed.state = "closed";
+    closed.position = 0.0f;
+    CHECK(!travels.Take(id, closed));
+    CHECK(!travels.Real(id));
+    const std::optional<std::string> learned = travels.Learned();
+    CHECK(learned && learned->contains("cover.a 0 120\n") && learned->contains("cover.live tells\n"));
+    CHECK(learned && !learned->contains("cover.b") && !learned->contains("broken"));
+    CHECK(!travels.Learned());
+
+    // Stopped halfway: it waits there, and nothing is learned from it
+    shown[id] = closed;
+    travels.Start(id, shown[id], closed, 100.0f);
+    run(travels, 6.0f);
+    travels.Stop(id, shown[id]);
+    CHECK(shown[id].state == "open");
+    CHECK(run(travels, 1.0f) == 0);
+    Home::Entity half = open;
+    half.position = 47.0f;
+    CHECK(!travels.Take(id, half));
+    CHECK(!travels.Learned());
+
+    // It never came: back to what Home Assistant has
+    shown[id] = closed;
+    travels.Start(id, shown[id], closed, 100.0f);
+    run(travels, 40.0f);
+    const auto late = travels.Late();
+    CHECK(late.size() == 1 && late.front().second == closed);
+    CHECK(travels.Late().empty());
+    // Not done at all
+    travels.Start(id, shown[id], closed, 0.0f);
+    CHECK(travels.Refused().size() == 1 && !travels.Real(id));
+
+    // One that tells where it is on its way is not reckoned the next time
+    Home::Travels other;
+    shown[id] = closed;
+    other.Start(id, shown[id], closed, 100.0f);
+    Home::Entity going = open;
+    going.state = "opening";
+    going.position = 10.0f;
+    CHECK(!other.Take(id, going));
+    CHECK(other.Learned() == "cover.a tells\n");
+    shown[id] = closed;
+    other.Start(id, shown[id], closed, 100.0f);
+    CHECK(!other.Real(id) && shown[id].state == "closed");
+    // Slower up than down: each way has its own time, and one that was only
+    // seen going down goes up as fast at first
+    Home::Travels two;
+    two.Load("cover.a 0 80\n");
+    shown[id] = closed;
+    two.Start(id, shown[id], closed, 100.0f);
+    run(two, 4.0f);
+    CHECK(*shown[id].position > 49.0f && *shown[id].position < 51.0f);
+    run(two, 12.0f);
+    CHECK(!two.Take(id, open));
+    CHECK(two.Learned() == "cover.a 160 80\n");
+    shown[id] = open;
+    two.Start(id, shown[id], open, 0.0f);
+    run(two, 4.0f);
+    CHECK(*shown[id].position > 49.0f && *shown[id].position < 51.0f);
+    run(two, 4.1f);
+    CHECK(!two.Take(id, closed));
+    CHECK(!two.Learned());
+    // One that never says where it is is not reckoned, nor one that is there
+    Home::Entity simple;
+    simple.state = "open";
+    shown["cover.c"] = simple;
+    other.Start("cover.c", shown["cover.c"], simple, 0.0f);
+    CHECK(!other.Real("cover.c"));
+    other.Start("cover.d", open, open, 100.0f);
+    CHECK(!other.Real("cover.d") && open.state == "open");
+}
+
+void TestBlindsByHand()
+{
+    // The same through the devices of the panel: buttons and a finger
+    const std::string id = "cover.a";
+    HomeLink link;
+    Home::LiveThings things;
+    things.Start(link);
+    HomeLink::News news;
+    Home::Entity open;
+    open.state = "open";
+    open.position = 100.0f;
+    open.features = 15.0f;
+    news.entities[id] = open;
+    things.Take(news);
+    const auto run = [&](float seconds)
+    {
+        for (int i = 0; i < static_cast<int>(std::lround(seconds * 50.0f)); ++i)
+        {
+            things.Update(0.02f);
+        }
+    };
+    things.Do(id, Home::Act::Close);
+    run(6.5f);
+    CHECK(things.Find(id)->state == "closing");
+    CHECK(*things.Find(id)->position > 48.0f && *things.Find(id)->position < 52.0f);
+    things.Do(id, Home::Act::Stop);
+    news.entities[id].position = 44.0f;
+    things.Take(news);
+    run(3.0f);
+    CHECK(*things.Find(id) == news.entities[id]);
+
+    // The bar stays where the finger put it until the blind is there
+    things.SetLevel({ id }, Home::Level::Open, 80.0f);
+    run(5.0f);
+    CHECK(Near(things.Find(id)->position, 80.0f));
+    things.Take(news);
+    CHECK(Near(things.Find(id)->position, 80.0f));
+    news.entities[id].position = 79.0f;
+    things.Take(news);
+    run(1.0f);
+    CHECK(Near(things.Find(id)->position, 79.0f));
+    // One that never goes there: back again
+    things.SetLevel({ id }, Home::Level::Open, 20.0f);
+    run(30.0f);
+    CHECK(Near(things.Find(id)->position, 79.0f));
+    // Refused while on its way
+    things.Do(id, Home::Act::Close);
+    run(2.0f);
+    HomeLink::News no;
+    no.refused = true;
+    things.Take(no);
+    CHECK(*things.Find(id) == news.entities[id]);
+}
+
 void TestNewDevices()
 {
     // Every device the panel saw, four bytes each
@@ -2543,6 +2703,8 @@ int main()
     TestAsked();
     TestLink();
     TestGlides();
+    TestTravels();
+    TestBlindsByHand();
     TestNewDevices();
     TestNames();
     TestFollow();

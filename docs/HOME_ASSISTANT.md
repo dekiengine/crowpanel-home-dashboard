@@ -132,7 +132,10 @@ at the bottom, the cards. What you take off in **Edit** stays off, also when
 the home changes.
 
 While a blind moves, or a lamp is dimmed from somewhere else, the bars and
-numbers count every percent on the way instead of jumping.
+numbers count every percent on the way instead of jumping. Some blinds only tell
+Home Assistant where they are once they stop. When you open or close one of
+those on the panel, the panel shows about where it is, from how long it took
+before, and puts it right as soon as Home Assistant knows.
 
 ### The menu on the left
 

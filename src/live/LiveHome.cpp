@@ -1,5 +1,6 @@
 #include "live/LiveHome.h"
 
+#include "common/Store.h"
 #include "ha/Can.h"
 #include "ha/NewDevices.h"
 #include "ha/Words.h"
@@ -16,6 +17,8 @@ namespace
 // A scene of Home Assistant's is run, not on: its button is lit this long
 constexpr float kSceneSeconds = 1.5f;
 constexpr float kRefusedSeconds = 5.0f;
+// How long each blind takes
+constexpr std::string_view kBlindsFile = "blinds.txt";
 // The cover of what is playing, as the card has room for it
 constexpr int kCover = 112;
 constexpr float kCoverRound = 12.0f;
@@ -88,6 +91,7 @@ void LiveHome::Start(const Parts& parts, const Panel& panel, HomeLink& link, con
     m_Camera.Wire(parts, setup, panel.more, m_Pictures);
     m_Vacuum.Wire(parts, setup, link);
     m_Things.Start(link);
+    m_Things.LoadBlinds(Store::Read(kBlindsFile));
     m_Tiles.Start(link, m_Locks, m_Things);
     m_Stills.Start(m_Pictures, setup.server, setup.token);
     ShowRooms();
@@ -184,6 +188,7 @@ void LiveHome::Do(int tile, Act act)
         return;
     }
     m_Things.Do(Spots()[static_cast<size_t>(tile)].ids.front(), act);
+    Changed();
 }
 
 void LiveHome::SwitchLights(int room, bool on)
@@ -239,6 +244,10 @@ void LiveHome::Update(float seconds, const HomeLink::News* news, const HomeClock
     if (news)
     {
         Take(*news);
+    }
+    if (const std::optional<std::string> learned = m_Things.LearnedBlinds())
+    {
+        Store::Write(kBlindsFile, *learned);
     }
 
     if (m_SceneLit > 0.0f)

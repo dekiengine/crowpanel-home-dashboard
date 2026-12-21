@@ -4,14 +4,19 @@
 // somebody sets shows at once, and for a moment whatever Home Assistant says,
 // which can still be from before. A finger on a bar changes it every frame;
 // Home Assistant gets it a few times a second, and the last always. What
-// Home Assistant says of a level is gone to percent by percent (Glides).
+// Home Assistant says of a level is gone to percent by percent (Glides), and a
+// blind that says nothing on its way is reckoned (Travels).
 
+#include "ha/Can.h"
 #include "ha/Details.h"
 #include "ha/Glides.h"
 #include "ha/HomeLink.h"
+#include "ha/Travels.h"
 
+#include <cmath>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,6 +48,12 @@ public:
     void SetMode(const std::string& id, const std::string& mode);
     // All but a lock's, which can want a code (LiveLocks).
     void Do(const std::string& id, Act act);
+    // `call` is one of MoveCover's
+    void MoveBlind(const std::string& id, Move move, ServiceCall call);
+
+    // How long each blind takes, as Travels keeps it
+    void LoadBlinds(std::string_view text) { m_Travels.Load(text); }
+    std::optional<std::string> LearnedBlinds() { return m_Travels.Learned(); }
 
 private:
     struct Held
@@ -52,6 +63,12 @@ private:
         float left = 0.0f;
         // A switch: let go as soon as Home Assistant has the same state
         bool quick = false;
+        // A blind: where it was, and how much longer it can take to be there
+        std::optional<float> from{};
+        float waits = 0.0f;
+
+        // It still has to say that it moved
+        bool Waits() const { return waits > 0.0f && from && real.position && std::fabs(*real.position - *from) < 1.0f; }
     };
     struct Due
     {
@@ -62,6 +79,8 @@ private:
 
     // `change` is what it will be.
     void Hold(const std::string& id, bool quick, const std::function<void(Entity&)>& change);
+    // What Home Assistant has, of one that is shown otherwise
+    const Entity& RealOf(const std::string& id, const Entity& shown) const;
     // Only the last of those with the same key, a few times a second.
     void Send(const std::string& key, ServiceCall call);
 
@@ -69,6 +88,7 @@ private:
     Entities m_Shown;
     std::map<std::string, Held, std::less<>> m_Held;
     Glides m_Glides;
+    Travels m_Travels;
     std::map<std::string, Due, std::less<>> m_Dues;
     // What each thermostat was set to before it was turned off
     std::map<std::string, std::string, std::less<>> m_Modes;

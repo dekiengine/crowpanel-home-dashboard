@@ -40,11 +40,18 @@ bool LiveThings::Take(const HomeLink::News& news)
             {
                 held->second.left = kHoldSeconds;
             }
-            continue;
+            if (held->second.left > 0.0f || held->second.Waits())
+            {
+                continue;
+            }
         }
         if (held != m_Held.end())
         {
             m_Held.erase(held);
+        }
+        if (m_Travels.Take(id, entity))
+        {
+            continue;
         }
         const auto shown = m_Shown.find(id);
         if (shown == m_Shown.end())
@@ -66,6 +73,11 @@ bool LiveThings::Take(const HomeLink::News& news)
         }
         changed |= !m_Held.empty();
         m_Held.clear();
+        for (auto& [id, real] : m_Travels.Refused())
+        {
+            m_Shown.insert_or_assign(id, std::move(real));
+            changed = true;
+        }
     }
     return changed;
 }
@@ -83,10 +95,18 @@ bool LiveThings::Update(float seconds)
         }
     }
     bool changed = m_Glides.Update(seconds, m_Shown);
+    changed |= m_Travels.Update(seconds, m_Shown);
+    for (const auto& [id, real] : m_Travels.Late())
+    {
+        Entity& shown = m_Shown[id];
+        shown = m_Glides.Take(id, shown, real);
+        changed = true;
+    }
     for (auto it = m_Held.begin(); it != m_Held.end();)
     {
         it->second.left -= seconds;
-        if (it->second.left > 0.0f)
+        it->second.waits -= seconds;
+        if (it->second.left > 0.0f || it->second.Waits())
         {
             ++it;
             continue;
@@ -99,6 +119,21 @@ bool LiveThings::Update(float seconds)
     return changed;
 }
 
+const Entity& LiveThings::RealOf(const std::string& id, const Entity& shown) const
+{
+    if (const auto held = m_Held.find(id); held != m_Held.end())
+    {
+        return held->second.real;
+    }
+    if (const Entity* real = m_Travels.Real(id))
+    {
+        return *real;
+    }
+    // Of one on its way, where Home Assistant has it
+    const Entity* real = m_Glides.Real(id);
+    return real ? *real : shown;
+}
+
 void LiveThings::Hold(const std::string& id, bool quick, const std::function<void(Entity&)>& change)
 {
     const auto shown = m_Shown.find(id);
@@ -106,12 +141,11 @@ void LiveThings::Hold(const std::string& id, bool quick, const std::function<voi
     {
         return;
     }
-    // Of one on its way, where Home Assistant has it
-    const Entity* real = m_Glides.Real(id);
-    Held& held = m_Held.try_emplace(id, Held{ .real = real ? *real : shown->second }).first->second;
+    Held& held = m_Held.try_emplace(id, Held{ .real = RealOf(id, shown->second) }).first->second;
     held.left = kHoldSeconds;
     held.quick = quick;
     m_Glides.Drop(id);
+    m_Travels.Drop(id);
     change(shown->second);
 }
 
@@ -215,6 +249,12 @@ void LiveThings::SetLevel(const std::vector<std::string>& ids, Level level, floa
                 }
             }
             Hold(id, false, [whole](Entity& e) { e.position = static_cast<float>(whole); });
+            if (const auto held = m_Held.find(id); held != m_Held.end() && held->second.real.position)
+            {
+                Held& blind = held->second;
+                blind.from = blind.from.value_or(*blind.real.position);
+                blind.waits = m_Travels.Patience(id, *blind.from, static_cast<float>(whole));
+            }
             break;
         case Level::Tilt:
             Send(id + " tilt", SetTilt(id, whole));
@@ -341,6 +381,29 @@ void LiveThings::SetMode(const std::string& id, const std::string& mode)
          });
 }
 
+void LiveThings::MoveBlind(const std::string& id, Move move, ServiceCall call)
+{
+    // Its slats are another way than its position
+    const bool slats = call.service.contains("tilt");
+    // What was still to be sent is from before
+    m_Dues.erase(id);
+    m_Link->Call(std::move(call));
+    const auto shown = m_Shown.find(id);
+    if (slats || shown == m_Shown.end())
+    {
+        return;
+    }
+    if (move == Move::Stop)
+    {
+        m_Travels.Stop(id, shown->second);
+        return;
+    }
+    const Entity real = RealOf(id, shown->second);
+    m_Held.erase(id);
+    m_Glides.Drop(id);
+    m_Travels.Start(id, shown->second, real, move == Move::Open ? 100.0f : 0.0f);
+}
+
 void LiveThings::Do(const std::string& id, Act act)
 {
     const Entity* e = Find(id);
@@ -355,12 +418,13 @@ void LiveThings::Do(const std::string& id, Act act)
         {
             m_Link->Call(Plain(id, act == Act::Open ? "open_valve" : "close_valve"));
         }
-        else if (std::optional<ServiceCall> call = MoveCover(id, *e,
-                                                             act == Act::Open   ? Move::Open
-                                                             : act == Act::Stop ? Move::Stop
-                                                                                : Move::Close))
+        else
         {
-            m_Link->Call(*std::move(call));
+            const Move move = act == Act::Open ? Move::Open : act == Act::Stop ? Move::Stop : Move::Close;
+            if (std::optional<ServiceCall> call = MoveCover(id, *e, move))
+            {
+                MoveBlind(id, move, *std::move(call));
+            }
         }
         return;
     }

@@ -99,6 +99,12 @@ void LiveTiles::Tap(int tile)
         {
             m_Locks->Work(id, *m_Home->Find(id), call->service);
         }
+        else if (domain == "cover")
+        {
+            const bool closes = call->service.starts_with("close") || call->data.ends_with(":0");
+            const Move move = call->service.starts_with("stop") ? Move::Stop : closes ? Move::Close : Move::Open;
+            m_Home->MoveBlind(id, move, std::move(*call));
+        }
         else
         {
             m_Link->Call(std::move(*call));
