@@ -43,6 +43,8 @@ public:
     {
         std::function<void(bool on)> turn;
         std::function<void(Level level, float percent)> level;
+        // The finger let go of a bar
+        std::function<void()> settle;
         std::function<void(int tone)> tone;
         // One of kSwatches
         std::function<void(int swatch)> swatch;
@@ -91,6 +93,8 @@ private:
         Deki2D::ShapeComponent* knob = nullptr;
         Deki2D::ShapeComponent* dot = nullptr;
         Deki2D::ShapeComponent* end = nullptr;
+        // Where it goes, while it is on its way
+        Deki::Object* mark = nullptr;
         Deki2D::TextComponent* label = nullptr;
         Deki2D::TextComponent* value = nullptr;
     };

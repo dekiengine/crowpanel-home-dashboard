@@ -109,6 +109,8 @@ struct Details
         // The lowest it goes to
         float least = 0.0f;
         std::string says{};
+        // A blind on its way: where it goes
+        std::optional<float> goal{};
 
         bool operator==(const Bar&) const = default;
     };

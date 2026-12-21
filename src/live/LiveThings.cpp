@@ -40,10 +40,7 @@ bool LiveThings::Take(const HomeLink::News& news)
             {
                 held->second.left = kHoldSeconds;
             }
-            if (held->second.left > 0.0f || held->second.Waits())
-            {
-                continue;
-            }
+            continue;
         }
         if (held != m_Held.end())
         {
@@ -105,10 +102,18 @@ bool LiveThings::Update(float seconds)
     for (auto it = m_Held.begin(); it != m_Held.end();)
     {
         it->second.left -= seconds;
-        it->second.waits -= seconds;
-        if (it->second.left > 0.0f || it->second.Waits())
+        if (it->second.left > 0.0f)
         {
             ++it;
+            continue;
+        }
+        if (it->second.was)
+        {
+            // Nobody said that the finger let go
+            const std::string id = it->first;
+            ++it;
+            Settle(id);
+            changed = true;
             continue;
         }
         Entity& shown = m_Shown[it->first];
@@ -241,19 +246,13 @@ void LiveThings::SetLevel(const std::vector<std::string>& ids, Level level, floa
                  });
             break;
         case Level::Open:
-            if (const Entity* cover = Find(id))
+            if (const Entity* cover = Find(id); cover && cover->Available() && cover->position)
             {
-                if (std::optional<ServiceCall> call = SetCover(id, *cover, whole))
-                {
-                    Send(id, *std::move(call));
-                }
-            }
-            Hold(id, false, [whole](Entity& e) { e.position = static_cast<float>(whole); });
-            if (const auto held = m_Held.find(id); held != m_Held.end() && held->second.real.position)
-            {
-                Held& blind = held->second;
-                blind.from = blind.from.value_or(*blind.real.position);
-                blind.waits = m_Travels.Patience(id, *blind.from, static_cast<float>(whole));
+                const auto held = m_Held.find(id);
+                const std::optional<float> was =
+                    held != m_Held.end() && held->second.was ? held->second.was : cover->position;
+                Hold(id, false, [whole](Entity& e) { e.position = static_cast<float>(whole); });
+                m_Held[id].was = was;
             }
             break;
         case Level::Tilt:
@@ -383,25 +382,49 @@ void LiveThings::SetMode(const std::string& id, const std::string& mode)
 
 void LiveThings::MoveBlind(const std::string& id, Move move, ServiceCall call)
 {
-    // Its slats are another way than its position
-    const bool slats = call.service.contains("tilt");
-    // What was still to be sent is from before
-    m_Dues.erase(id);
-    m_Link->Call(std::move(call));
     const auto shown = m_Shown.find(id);
-    if (slats || shown == m_Shown.end())
+    // Its slats are another way than its position
+    if (move != Move::Stop && shown != m_Shown.end() && !call.service.contains("tilt"))
     {
+        Go(id, move == Move::Open ? 100.0f : 0.0f, std::move(call));
         return;
     }
-    if (move == Move::Stop)
+    m_Link->Call(std::move(call));
+    if (move == Move::Stop && shown != m_Shown.end())
     {
         m_Travels.Stop(id, shown->second);
+    }
+}
+
+void LiveThings::Go(const std::string& id, float to, ServiceCall call)
+{
+    m_Dues.erase(id);
+    m_Link->Call(std::move(call));
+    Entity& shown = m_Shown[id];
+    const Entity real = RealOf(id, shown);
+    if (const auto held = m_Held.find(id); held != m_Held.end())
+    {
+        // It is not where the finger is: it goes from where it was
+        shown.position = held->second.was ? held->second.was : shown.position;
+        m_Held.erase(held);
+    }
+    m_Glides.Drop(id);
+    m_Travels.Start(id, shown, real, to);
+}
+
+void LiveThings::Settle(const std::string& id)
+{
+    const auto held = m_Held.find(id);
+    if (held == m_Held.end() || !held->second.was)
+    {
         return;
     }
-    const Entity real = RealOf(id, shown->second);
-    m_Held.erase(id);
-    m_Glides.Drop(id);
-    m_Travels.Start(id, shown->second, real, move == Move::Open ? 100.0f : 0.0f);
+    const Entity& shown = m_Shown[id];
+    const float to = shown.position.value_or(*held->second.was);
+    if (std::optional<ServiceCall> call = SetCover(id, shown, static_cast<int>(std::lround(to))))
+    {
+        Go(id, to, *std::move(call));
+    }
 }
 
 void LiveThings::Do(const std::string& id, Act act)

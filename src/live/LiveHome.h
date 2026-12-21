@@ -66,10 +66,12 @@ public:
     void TapTile(int tile);
     const std::vector<Spot>& Spots() const { return m_Tiles.Spots(); }
     const std::vector<ThingState>& Tiles() const { return m_Tiles.Things(); }
-    Details DetailsFor(int tile) const { return DetailsOf(Spots()[static_cast<size_t>(tile)], m_Things.All()); }
+    Details DetailsFor(int tile) const;
     // What the inspector sets on one
     void SwitchTile(int tile, bool on);
     void SetLevel(int tile, Level level, float percent);
+    // The finger let go of the bar
+    void Settle(int tile);
     void SetTone(int tile, int tone);
     void SetSwatch(int tile, int swatch);
     void SetTarget(int tile, float degrees);

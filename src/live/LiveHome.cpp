@@ -135,6 +135,24 @@ void LiveHome::SwitchTile(int tile, bool on)
     Changed();
 }
 
+Details LiveHome::DetailsFor(int tile) const
+{
+    const Spot& spot = Spots()[static_cast<size_t>(tile)];
+    Details details = DetailsOf(spot, m_Things.All());
+    const auto open = std::ranges::find(details.bars, Level::Open, &Details::Bar::level);
+    if (open != details.bars.end())
+    {
+        open->goal = m_Things.Goal(spot.ids.front());
+    }
+    return details;
+}
+
+void LiveHome::Settle(int tile)
+{
+    m_Things.Settle(Spots()[static_cast<size_t>(tile)].ids.front());
+    Changed();
+}
+
 void LiveHome::SetLevel(int tile, Level level, float percent)
 {
     m_Things.SetLevel(Spots()[static_cast<size_t>(tile)].ids, level, percent);

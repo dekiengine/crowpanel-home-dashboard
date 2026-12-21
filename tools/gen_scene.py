@@ -755,9 +755,11 @@ def inspector(panel):
         collider(sl, x1 - x0, 56)
         shape(obj('Track', cx, by, sl), wide, 36, GROOVE, order=o + 1)
         shape(obj('Fill', cx, by, sl), wide, 36, ACCENT, order=o + 2)
+        # Where a blind goes, while it is on its way: the knob passes over it
+        shape(obj('Insp bar mark %d' % i, cx, by, sl), 5, 22, WHITE, radius=2.5, order=o + 3)
         knob = obj('Knob', cx, by, sl)
-        shape(knob, 36, 36, ACCENT, kind='Ellipse', order=o + 3)
-        shape(obj('Insp bar dot %d' % i, cx, by, knob), 26, 26, WHITE, kind='Ellipse', order=o + 4)
+        shape(knob, 36, 36, ACCENT, kind='Ellipse', order=o + 4)
+        shape(obj('Insp bar dot %d' % i, cx, by, knob), 26, 26, WHITE, kind='Ellipse', order=o + 5)
 
     part = obj('Insp tones', cx, 500)
     rect('Insp tones back', x0, 474, x1, 526, CHIP, radius=18, order=o, parent=part)

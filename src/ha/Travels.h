@@ -1,6 +1,6 @@
 #pragma once
 
-// Blinds on their way after a button was pressed. Many tell Home Assistant
+// Blinds on their way to where the panel sent them. Many tell Home Assistant
 // where they are only once they stop, so the panel reckons where one is from
 // how long it took the times before. What Home Assistant says always wins: the
 // end is only shown once it said so, and a blind that tells where it is on its
@@ -23,6 +23,8 @@ public:
     // One was asked to go to `to` percent. `real` is what Home Assistant said
     // last. Nothing happens to one that does not say where it is.
     void Start(const std::string& id, Entity& shown, const Entity& real, float to);
+    // Where one on its way was sent
+    std::optional<float> Goal(std::string_view id) const;
     // It was asked to stop: it waits there for what Home Assistant says
     void Stop(std::string_view id, Entity& shown);
     // Somebody sets it by hand
@@ -39,8 +41,6 @@ public:
     std::vector<std::pair<std::string, Entity>> Refused();
 
     const Entity* Real(std::string_view id) const;
-    // How long to wait for a blind that goes this many percent
-    float Patience(std::string_view id, float from, float to) const;
 
     // The seconds each needs for the whole way, a line each, to be kept
     void Load(std::string_view text);
@@ -57,6 +57,8 @@ private:
         float seconds = 0.0f;
         float since = 0.0f;
         bool stopped = false;
+        // Home Assistant says where it is on this way: nothing is reckoned
+        bool told = false;
     };
 
     // Seconds for the whole way: a motor can be slower up than down
@@ -68,6 +70,7 @@ private:
         bool tells = false;
     };
 
+    static bool IsLate(const Way& way);
     float Seconds(std::string_view id, float from, float to) const;
     void Learn(const std::string& id, bool opens, float seconds);
 

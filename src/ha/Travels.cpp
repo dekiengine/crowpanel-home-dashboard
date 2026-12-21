@@ -48,9 +48,10 @@ float Travels::Seconds(std::string_view id, float from, float to) const
     return whole * std::fabs(to - from) / 100.0f;
 }
 
-float Travels::Patience(std::string_view id, float from, float to) const
+std::optional<float> Travels::Goal(std::string_view id) const
 {
-    return Seconds(id, from, to) * kLatePart + kLateSeconds;
+    const auto way = m_Ways.find(id);
+    return way != m_Ways.end() && !way->second.stopped ? std::optional(way->second.to) : std::nullopt;
 }
 
 void Travels::Start(const std::string& id, Entity& shown, const Entity& real, float to)
@@ -58,7 +59,7 @@ void Travels::Start(const std::string& id, Entity& shown, const Entity& real, fl
     m_Ways.erase(id);
     const auto known = m_Whole.find(id);
     const bool tells = known != m_Whole.end() && known->second.tells;
-    if (!shown.Available() || !shown.position || !real.position || tells)
+    if (!shown.Available() || !shown.position || !real.position)
     {
         return;
     }
@@ -67,8 +68,11 @@ void Travels::Start(const std::string& id, Entity& shown, const Entity& real, fl
     {
         return;
     }
-    m_Ways[id] = Way{ .real = real, .from = from, .to = to, .seconds = Seconds(id, from, to) };
-    shown.state = to > from ? "opening" : "closing";
+    m_Ways[id] = Way{ .real = real, .from = from, .to = to, .seconds = Seconds(id, from, to), .told = tells };
+    if (!tells)
+    {
+        shown.state = to > from ? "opening" : "closing";
+    }
 }
 
 void Travels::Stop(std::string_view id, Entity& shown)
@@ -100,17 +104,26 @@ bool Travels::Take(const std::string& id, const Entity& real)
     if (real.Available() && Same(real.position, way.real.position))
     {
         way.real = real;
-        return true;
+        return !way.told;
     }
     if (real.Available() && real.position && !way.stopped)
     {
-        const float far = std::fabs(way.to - way.from);
+        const bool there = std::fabs(*real.position - way.to) <= kShort;
+        const bool halted = way.told && Moves(way.real) && !Moves(real);
         if (Moves(real))
         {
             m_Learned = m_Learned || !m_Whole[id].tells;
             m_Whole[id].tells = true;
         }
-        else if (std::fabs(*real.position - way.to) <= kShort && far >= kLearnPercent)
+        if (Moves(real) || (!there && !halted))
+        {
+            way.real = real;
+            way.since = 0.0f;
+            way.told = true;
+            return false;
+        }
+        const float far = std::fabs(way.to - way.from);
+        if (there && !way.told && far >= kLearnPercent)
         {
             Learn(id, way.to > way.from, std::clamp(way.since * 100.0f / far, kLeastSeconds, kMostSeconds));
         }
@@ -138,7 +151,7 @@ bool Travels::Update(float seconds, Entities& shown)
     {
         way.since += seconds;
         const auto found = shown.find(id);
-        if (way.stopped || found == shown.end() || !found->second.position)
+        if (way.stopped || way.told || found == shown.end() || !found->second.position)
         {
             continue;
         }
@@ -151,13 +164,24 @@ bool Travels::Update(float seconds, Entities& shown)
     return changed;
 }
 
+bool Travels::IsLate(const Way& way)
+{
+    if (way.stopped)
+    {
+        return way.since >= kStopSeconds;
+    }
+    // One that said where it was, and not that it still moves, may be there
+    const bool rests = way.told && !Moves(way.real) && !Same(way.real.position, way.from);
+    return way.since >= (rests ? 0.0f : way.seconds * kLatePart) + kLateSeconds;
+}
+
 std::vector<std::pair<std::string, Entity>> Travels::Late()
 {
     std::vector<std::pair<std::string, Entity>> late;
     for (auto it = m_Ways.begin(); it != m_Ways.end();)
     {
         const Way& way = it->second;
-        if (way.since < (way.stopped ? kStopSeconds : way.seconds * kLatePart + kLateSeconds))
+        if (!IsLate(way))
         {
             ++it;
             continue;

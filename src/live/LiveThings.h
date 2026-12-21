@@ -13,7 +13,6 @@
 #include "ha/HomeLink.h"
 #include "ha/Travels.h"
 
-#include <cmath>
 #include <functional>
 #include <map>
 #include <optional>
@@ -40,6 +39,11 @@ public:
     // Lamps, plugs, fans, thermostats...
     void Switch(const std::vector<std::string>& ids, bool on);
     void SetLevel(const std::vector<std::string>& ids, Level level, float percent);
+    // The finger let go. A blind is sent only now: its motor would start and
+    // stop with every move of the finger.
+    void Settle(const std::string& id);
+    // Where a blind on its way was sent
+    std::optional<float> Goal(std::string_view id) const { return m_Travels.Goal(id); }
     // 0 warm, 1 neutral, 2 cool
     void SetTone(const std::vector<std::string>& ids, int tone);
     // One of kSwatches, on the lights of `ids` that take a colour
@@ -63,12 +67,8 @@ private:
         float left = 0.0f;
         // A switch: let go as soon as Home Assistant has the same state
         bool quick = false;
-        // A blind: where it was, and how much longer it can take to be there
-        std::optional<float> from{};
-        float waits = 0.0f;
-
-        // It still has to say that it moved
-        bool Waits() const { return waits > 0.0f && from && real.position && std::fabs(*real.position - *from) < 1.0f; }
+        // A blind still to be sent: where it was shown before the finger came
+        std::optional<float> was{};
     };
     struct Due
     {
@@ -77,6 +77,8 @@ private:
         float left = 0.0f;
     };
 
+    // Asks a blind to go to `to`, and shows it on its way.
+    void Go(const std::string& id, float to, ServiceCall call);
     // `change` is what it will be.
     void Hold(const std::string& id, bool quick, const std::function<void(Entity&)>& change);
     // What Home Assistant has, of one that is shown otherwise

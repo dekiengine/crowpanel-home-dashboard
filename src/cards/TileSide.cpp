@@ -16,6 +16,7 @@ void TileSide::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch
         parts, art, touch,
         { .turn = on([&live](int tile, bool turned) { live.SwitchTile(tile, turned); }),
           .level = on([&live](int tile, Level level, float percent) { live.SetLevel(tile, level, percent); }),
+          .settle = on([&live](int tile) { live.Settle(tile); }),
           .tone = on([&live](int tile, int tone) { live.SetTone(tile, tone); }),
           .swatch = on([&live](int tile, int swatch) { live.SetSwatch(tile, swatch); }),
           .target = on([&live](int tile, float degrees) { live.SetTarget(tile, degrees); }),

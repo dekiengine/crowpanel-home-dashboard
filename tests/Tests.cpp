@@ -2209,6 +2209,7 @@ void TestTravels()
     travels.Load("cover.a 0 100\nbroken\ncover.live tells\ncover.b 99999 x\n");
     travels.Start(id, shown[id], open, 0.0f);
     CHECK(shown[id].state == "closing");
+    CHECK(travels.Goal(id) == 0.0f);
     CHECK(run(travels, 5.0f) == 50);
     CHECK(*shown[id].position > 49.0f && *shown[id].position < 51.0f);
     // Home Assistant repeats where it was: that changes nothing
@@ -2221,7 +2222,7 @@ void TestTravels()
     closed.state = "closed";
     closed.position = 0.0f;
     CHECK(!travels.Take(id, closed));
-    CHECK(!travels.Real(id));
+    CHECK(!travels.Real(id) && !travels.Goal(id));
     const std::optional<std::string> learned = travels.Learned();
     CHECK(learned && learned->contains("cover.a 0 120\n") && learned->contains("cover.live tells\n"));
     CHECK(learned && !learned->contains("cover.b") && !learned->contains("broken"));
@@ -2233,6 +2234,7 @@ void TestTravels()
     run(travels, 6.0f);
     travels.Stop(id, shown[id]);
     CHECK(shown[id].state == "open");
+    CHECK(!travels.Goal(id));
     CHECK(run(travels, 1.0f) == 0);
     Home::Entity half = open;
     half.position = 47.0f;
@@ -2259,9 +2261,35 @@ void TestTravels()
     going.position = 10.0f;
     CHECK(!other.Take(id, going));
     CHECK(other.Learned() == "cover.a tells\n");
+    // Where it goes is known until it is there, or has halted elsewhere
+    CHECK(other.Goal(id) == 100.0f);
+    CHECK(run(other, 1.0f) == 0);
+    going.position = 100.0f;
+    going.state = "open";
+    CHECK(!other.Take(id, going));
+    CHECK(!other.Goal(id));
     shown[id] = closed;
     other.Start(id, shown[id], closed, 100.0f);
-    CHECK(!other.Real(id) && shown[id].state == "closed");
+    CHECK(shown[id].state == "closed" && other.Goal(id) == 100.0f);
+    CHECK(run(other, 1.0f) == 0);
+    CHECK(!other.Take(id, closed));
+    going.position = 20.0f;
+    going.state = "opening";
+    CHECK(!other.Take(id, going) && other.Goal(id) == 100.0f);
+    going.position = 30.0f;
+    going.state = "open";
+    CHECK(!other.Take(id, going) && !other.Goal(id));
+    CHECK(!other.Learned());
+    // One that says where it is and not that it moves: it goes on for a while
+    Home::Travels quiet;
+    shown[id] = closed;
+    quiet.Start(id, shown[id], closed, 100.0f);
+    run(quiet, 3.0f);
+    CHECK(!quiet.Take(id, going) && quiet.Goal(id) == 100.0f);
+    run(quiet, 4.0f);
+    CHECK(quiet.Late().empty());
+    run(quiet, 2.0f);
+    CHECK(quiet.Late().size() == 1 && !quiet.Goal(id) && !quiet.Learned());
     // Slower up than down: each way has its own time, and one that was only
     // seen going down goes up as fast at first
     Home::Travels two;
@@ -2321,20 +2349,37 @@ void TestBlindsByHand()
     run(3.0f);
     CHECK(*things.Find(id) == news.entities[id]);
 
-    // The bar stays where the finger put it until the blind is there
+    // The bar follows the finger; let go, it goes there from where it was
+    things.SetLevel({ id }, Home::Level::Open, 60.0f);
     things.SetLevel({ id }, Home::Level::Open, 80.0f);
-    run(5.0f);
-    CHECK(Near(things.Find(id)->position, 80.0f));
+    run(0.5f);
+    CHECK(Near(things.Find(id)->position, 80.0f) && !things.Goal(id));
+    things.Settle(id);
+    CHECK(Near(things.Find(id)->position, 44.0f) && things.Goal(id) == 80.0f);
+    CHECK(things.Find(id)->state == "opening");
+    run(1.3f);
+    CHECK(*things.Find(id)->position > 52.0f && *things.Find(id)->position < 56.0f);
     things.Take(news);
-    CHECK(Near(things.Find(id)->position, 80.0f));
+    run(5.0f);
+    CHECK(Near(things.Find(id)->position, 79.0f) && things.Goal(id) == 80.0f);
     news.entities[id].position = 79.0f;
     things.Take(news);
     run(1.0f);
-    CHECK(Near(things.Find(id)->position, 79.0f));
-    // One that never goes there: back again
+    CHECK(*things.Find(id) == news.entities[id] && !things.Goal(id));
+    // A touch that changed nothing asks for nothing
+    things.Settle(id);
+    CHECK(!things.Goal(id));
+    // One that never goes there: back again. And nobody said the finger let go.
     things.SetLevel({ id }, Home::Level::Open, 20.0f);
+    run(2.5f);
+    CHECK(things.Goal(id) == 20.0f);
     run(30.0f);
     CHECK(Near(things.Find(id)->position, 79.0f));
+    // A button while the finger is still on the bar: from where the blind is
+    things.SetLevel({ id }, Home::Level::Open, 20.0f);
+    things.Do(id, Home::Act::Close);
+    CHECK(Near(things.Find(id)->position, 79.0f) && things.Goal(id) == 0.0f);
+    things.Take(news);
     // Refused while on its way
     things.Do(id, Home::Act::Close);
     run(2.0f);

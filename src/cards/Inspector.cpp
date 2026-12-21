@@ -199,6 +199,7 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
         bar.knob = knob ? knob->GetComponent<Deki2D::ShapeComponent>() : nullptr;
         bar.dot = parts.Get<Deki2D::ShapeComponent>(std::format("Insp bar dot {}", i));
         bar.end = parts.Get<Deki2D::ShapeComponent>(std::format("Insp bar end {}", i));
+        bar.mark = parts.Find(std::format("Insp bar mark {}", i));
         if (bar.slider)
         {
             bar.slider->AddOnValueChangedCallback(
@@ -210,6 +211,7 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
                         m_Events.level(shown.level, std::max(value, shown.least));
                     }
                 });
+            bar.slider->AddOnValueCommittedCallback([this](float) { m_Events.settle(); });
         }
     }
     m_TonePart = parts.Find("Insp tones");
@@ -405,6 +407,12 @@ void Inspector::ShowBars()
         {
             const ScopedFlag moving(m_Moving);
             bar.slider->SetValue(shown.value);
+        }
+        SetShown(bar.mark, shown.goal.has_value());
+        if (bar.mark && bar.slider && shown.goal)
+        {
+            // The slider's middle is its 50 percent
+            bar.mark->SetLocalPosition((*shown.goal / 100.0f - 0.5f) * bar.slider->width, 0.0f);
         }
         // Grey while it is off; a light's in the colour it shows
         const bool lit = shown.value > 0.0f;
