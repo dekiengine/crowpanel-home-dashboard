@@ -5,7 +5,7 @@ art and tools), made for the Elecrow CrowPanel Advanced 9" showcase.
 
 ## Art
 
-The panel's pictures, but for the photos below, were made by Kirbyrawr with AI
+The panel's pictures, but for the photos below, were made by DevKirbyrawr with AI
 assistance. They are drawn by the scripts in `tools/` (backgrounds and icons; the
 rooms in Blender, by `tools/rooms/`) and written to `assets/sprites/home/`. The blinds, windows and doors that open and close are
 drawn by the panel itself (`src/art/OpeningArt.cpp`), made the same way.
