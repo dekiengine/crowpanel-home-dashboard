@@ -59,6 +59,11 @@ void HomeWatch::Start(HomeLink& link, const HomeSetup& setup, Events events)
     m_Setup = &setup;
     m_Events = std::move(events);
     m_Waiting = Lines(Store::Read(kWaitingFile));
+    // Somebody changed the setup, and the link that lived on says nothing new
+    if (s_Seen == 0)
+    {
+        m_LookIn = kLookSeconds;
+    }
 }
 
 void HomeWatch::Update(float seconds, const HomeLink::News* news, bool busy)
@@ -67,7 +72,17 @@ void HomeWatch::Update(float seconds, const HomeLink::News* news, bool busy)
     {
         m_LookIn = kLookSeconds;
     }
-    if (m_LookIn == 0.0f || busy)
+    if (busy)
+    {
+        return;
+    }
+    if (m_Next)
+    {
+        const HomeSetup next = *std::exchange(m_Next, std::nullopt);
+        m_Events.save(next);
+        return;
+    }
+    if (m_LookIn == 0.0f)
     {
         return;
     }
@@ -123,12 +138,13 @@ void HomeWatch::Take(SetupAnswer answer)
     }
     if (next != *m_Setup)
     {
-        m_Events.save(next);
+        m_Next = next;
     }
 }
 
 void HomeWatch::LookAgain()
 {
+    m_Next.reset();
     s_Seen = 0;
 }
 

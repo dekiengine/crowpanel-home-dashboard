@@ -41,6 +41,9 @@ void HomeLink::Start(const HomeSetup& setup)
 {
     Stop();
     m_Setup = setup;
+    m_Server = setup.server;
+    m_Token = setup.token;
+    m_Next.reset();
     m_State = setup.Configured() ? LinkState::Connecting : LinkState::Off;
     m_Failures = 0;
     m_TryAt = {};
@@ -71,6 +74,86 @@ void HomeLink::Stop()
     if (m_Thread.joinable())
     {
         m_Thread.join();
+    }
+}
+
+void HomeLink::Change(const HomeSetup& setup)
+{
+    const bool same = m_Thread.joinable() && !m_Stop && setup.Configured() && setup.server == m_Server &&
+                      setup.token == m_Token && m_State != LinkState::BadToken;
+    if (!same)
+    {
+        Start(setup);
+        return;
+    }
+    const std::lock_guard lock(m_Mutex);
+    m_Next = setup;
+    // Nothing of what was asked or told for the setup before
+    m_News = {};
+    m_HasNews = false;
+    m_Calls.clear();
+    m_Job.reset();
+    m_Look.reset();
+    m_LookChanged = true;
+    // Until its devices are here
+    LinkState online = LinkState::Online;
+    m_State.compare_exchange_strong(online, LinkState::Connecting);
+}
+
+void HomeLink::TakeNext()
+{
+    {
+        const std::lock_guard lock(m_Mutex);
+        if (!m_Next)
+        {
+            return;
+        }
+        m_Setup = std::move(*m_Next);
+        m_Next.reset();
+    }
+    // Not yet let in: it asks once it is
+    if (!m_SignedIn || !m_Socket.IsOpen())
+    {
+        return;
+    }
+    if (m_EntitiesId != 0)
+    {
+        Say(UnsubscribeMessage(m_NextId++, m_EntitiesId));
+    }
+    if (m_TimeId != 0)
+    {
+        Say(UnsubscribeMessage(m_NextId++, m_TimeId));
+    }
+    if (m_LookId != 0 && m_Looking && Subscribes(m_Looking->kind))
+    {
+        Say(UnsubscribeMessage(m_NextId++, m_LookId));
+    }
+    m_LookId = 0;
+    m_Looking.reset();
+    m_DayId = m_HoursId = m_StepsId = 0;
+    m_EnergyAt = {};
+    m_Entities.clear();
+    m_Tags.clear();
+    Subscribe();
+}
+
+void HomeLink::Subscribe()
+{
+    const std::vector<std::string> wanted = m_Setup.Entities();
+    // An empty list would ask for every entity in the house
+    m_EntitiesId = 0;
+    if (!wanted.empty())
+    {
+        m_EntitiesId = m_NextId++;
+        Say(SubscribeMessage(m_EntitiesId, wanted));
+    }
+    m_TimeId = m_NextId++;
+    Say(TemplateMessage(m_TimeId, kTimeTemplate));
+    // Else once the devices are here: let in, but with a network too weak
+    // for what they all say, it would show a home that does not answer
+    if (wanted.empty())
+    {
+        SetOnline();
     }
 }
 
@@ -218,6 +301,7 @@ void HomeLink::Tend()
     {
         return;
     }
+    TakeNext();
     const Clock::time_point now = Clock::now();
     if (!m_Socket.IsOpen())
     {
@@ -438,16 +522,7 @@ void HomeLink::ReadMessage(const JsonView& message)
             const std::lock_guard lock(m_Mutex);
             m_LookChanged = m_Look.has_value();
         }
-        const std::vector<std::string> wanted = m_Setup.Entities();
-        // An empty list would ask for every entity in the house
-        m_EntitiesId = 0;
-        if (!wanted.empty())
-        {
-            m_EntitiesId = m_NextId++;
-            Say(SubscribeMessage(m_EntitiesId, wanted));
-        }
-        m_TimeId = m_NextId++;
-        Say(TemplateMessage(m_TimeId, kTimeTemplate));
+        Subscribe();
         // Three ids in a row: a device, what it is part of, or an area changed
         m_RegistryId = m_NextId;
         m_NextId += 3;
@@ -458,12 +533,6 @@ void HomeLink::ReadMessage(const JsonView& message)
             const std::lock_guard lock(m_Mutex);
             m_News.devices = true;
             m_HasNews = true;
-        }
-        // Else once the devices are here: let in, but with a network too weak
-        // for what they all say, it would show a home that does not answer
-        if (wanted.empty())
-        {
-            SetOnline();
         }
         return;
     }

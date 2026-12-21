@@ -61,11 +61,22 @@ RoomBoard::View ViewOf(MenuPage::Kind kind)
 // ---------------------------------------------------------------------------
 // Start and end
 
+Home::HomeLink& SmartHome::Link()
+{
+    static HomeLink link;
+    return link;
+}
+
 SmartHome::~SmartHome()
 {
     if (m_Listener)
     {
         DekiInput::DekiInput::UnregisterEventCallback(m_Listener);
+    }
+    // Only when the screen starts anew for another setup does the link go on
+    if (!s_Return)
+    {
+        m_Link.Stop();
     }
 }
 
@@ -79,7 +90,7 @@ void SmartHome::Start()
     m_Listener = DekiInput::DekiInput::RegisterEventCallback([this](const DekiInput::InputEvent& e) { OnInput(e); });
     if (m_HasHome)
     {
-        m_Link.Start(m_Setup);
+        m_Link.Change(m_Setup);
         m_Watch.Start(m_Link, m_Setup, { .save = [this](const HomeSetup& setup) { return ChangeSetup(setup); } });
         m_Live.SetWaiting(m_Watch.Waiting().size());
         const Return back = std::exchange(s_Return, std::nullopt).value_or(Return{});
@@ -94,6 +105,11 @@ void SmartHome::Start()
         {
             m_Edit.ShowTip();
         }
+    }
+    else
+    {
+        // The home was let go: nothing of it is asked any more
+        m_Link.Stop();
     }
     m_WifiPage.Start();
     m_Header.Update(0.0f, m_Clock, m_WifiPage);
@@ -498,7 +514,8 @@ void SmartHome::Update()
 void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
 {
     m_Side.Ask();
-    m_Watch.Update(seconds, news, m_SetupPage.IsOpen());
+    // Not while somebody is at it: three seconds after the last touch
+    m_Watch.Update(seconds, news, m_SetupPage.IsOpen() || m_Idle < 3.0f);
     m_Live.Update(seconds, news, m_Clock.Now());
     m_SceneKeeper.Update(seconds);
     m_Rail.Update(seconds);

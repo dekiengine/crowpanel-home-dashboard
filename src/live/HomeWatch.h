@@ -11,6 +11,7 @@
 #include "ha/HomeSetup.h"
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -31,7 +32,8 @@ public:
 
     // `setup`: what the panel runs on.
     void Start(HomeLink& link, const HomeSetup& setup, Events events);
-    // `busy`: somebody is setting the panel up, which reads the home itself.
+    // `busy`: somebody is setting the panel up, which reads the home itself,
+    // or has a finger on it: nothing is taken from under them.
     void Update(float seconds, const HomeLink::News* news, bool busy);
     // The home, as it was asked for
     void Take(SetupAnswer answer);
@@ -50,6 +52,8 @@ private:
     // Seconds until it looks, 0 for not
     float m_LookIn = 0.0f;
     std::vector<std::string> m_Waiting;
+    // The setup to keep, once nobody is busy
+    std::optional<HomeSetup> m_Next;
 };
 
 }

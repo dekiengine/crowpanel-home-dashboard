@@ -894,6 +894,8 @@ public:
     // The network takes the sign-in, but not what all the devices say
     std::atomic<bool> holdsDevices{ false };
     std::atomic<int> signIns{ 0 };
+    // How often it was asked what the devices say
+    std::atomic<int> asks{ 0 };
     std::atomic<int> refusals{ 0 };
     std::atomic<bool> revoked{ false };
 
@@ -1011,6 +1013,7 @@ private:
                 else if (type == "subscribe_entities")
                 {
                     subscription = std::stoi(id);
+                    ++asks;
                     say("{\"id\":" + id + ",\"type\":\"result\",\"success\":true,\"result\":null}");
                     while (holdsDevices && more())
                     {
@@ -1032,6 +1035,10 @@ private:
                                                            : std::string("deki 2026-12-15T00:00:00+01:00 "
                                                                          "2026-12-15T10:00:00+01:00 10")) +
                         ",\"listeners\":{}}}");
+                }
+                else if (type == "config/entity_registry/list_for_display")
+                {
+                    say("{\"id\":" + id + ",\"type\":\"result\",\"success\":true,\"result\":{\"entities\":[]}}");
                 }
                 else if (type == "energy/get_prefs")
                 {
@@ -1276,6 +1283,28 @@ void TestLink()
         CHECK(energy && Near(energy->grid[0], 0.25f) && Near(energy->grid[10], 0.25f) && energy->hour == 10);
         CHECK(time == (ServerTime{ .offset = 3600, .now = 1765843200 }));
         CHECK(home.signIns == 1);
+
+        // The same home set up another way: the link stays up, and tells anew
+        // what the devices say and the time
+        HomeSetup other = Sample();
+        other.loose = { "light.b" };
+        light.clear();
+        time.reset();
+        const int asks = home.asks;
+        link.Change(other);
+        CHECK(Wait(light_is("off")) && link.State() == LinkState::Online);
+        CHECK(Wait(
+            [&]
+            {
+                light_is("")();
+                return time.has_value();
+            }));
+        CHECK(home.signIns == 1 && home.asks == asks + 1);
+        // It still does what it is asked
+        link.Call(LightsOn({ "light.a" }, 50, {}));
+        CHECK(Wait(light_is("on")));
+        home.flip = true;
+        CHECK(Wait(light_is("off")));
     }
     CHECK(Wait([&] { return link.State() == LinkState::Unreachable; }));
     // Must not happen later, when it is back
@@ -2339,6 +2368,14 @@ void TestFollow()
     const std::string plain = Home::WithoutHelpers(with, Home::JsonView::Parse(display));
     CHECK(plain == "deki\nA\ta\tA\nE\tclimate.heater\tHeater\t\t\t\nE\tswitch.plug\tPlug\ta\t\t\nM\tgrid\tsensor.x");
     CHECK(Home::WithoutHelpers(with, Home::JsonView::Parse("{}")) == with);
+
+    // Searching does not mind accents or capitals, in the name or the room
+    const Home::HomeList spanish("deki\nA\tjai\tHabitaci\xC3\xB3n\nE\tlight.cabecera\tL\xC3\xA1mpara de cabecera\tjai\t\t\n"
+                                 "E\tlight.sofa\tSofa lamp\t\t\t\nE\tcover.nino\tPersiana NI\xC3\x91O\t\t\t");
+    CHECK(spanish.Pick(Home::Use::Any, "lampara").size() == 1 && spanish.Pick(Home::Use::Any, "LAMP").size() == 2);
+    CHECK(spanish.Pick(Home::Use::Any, "l\xC3\xA1mpara cabecera").size() == 1);
+    CHECK(spanish.Pick(Home::Use::Any, "habitacion").size() == 1 && spanish.Pick(Home::Use::Any, "nino").size() == 1);
+    CHECK(spanish.Pick(Home::Use::Any, "ni\xC3\xB1o").size() == 1 && spanish.Pick(Home::Use::Any, "xyz").empty());
 
     // What a first setup suggests follows the home from the start
     const Home::HomeSetup suggested = Home::Suggest(list);

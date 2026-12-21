@@ -119,7 +119,10 @@ private:
     bool m_HasHome = false;
     Home::HomeSetup m_Setup;
     Home::LiveHome m_Live;
-    Home::HomeLink m_Link;
+    // Not the screen's own: a change of the setup starts the screen anew, and
+    // the link to Home Assistant stays up through that
+    static Home::HomeLink& Link();
+    Home::HomeLink& m_Link = Link();
     Home::HomeWatch m_Watch;
     // Seconds until the panel starts anew, 0 for not
     float m_RestartIn = 0.0f;

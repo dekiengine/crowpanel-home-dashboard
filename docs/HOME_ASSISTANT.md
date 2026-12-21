@@ -72,6 +72,11 @@ Two more buttons are at the top then:
 - **Everything** is the list of all there is, also the weather and the order of
   your rooms.
 
+A long list of devices has **Search devices** at the top. Type part of a name
+or of a room: the line under the box says at every letter how many fit, and
+which. Capitals and accents do not matter, so "lampara" finds "Lámpara".
+**Show** gives the list of those, and **Clear** all of them again.
+
 On every list **Done** keeps what you changed. Nothing you change here changes
 Home Assistant. Something new at home has to be in Home Assistant first, and
 then it is on the panel by itself.

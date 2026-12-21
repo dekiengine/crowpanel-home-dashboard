@@ -48,6 +48,9 @@ struct SetupTyping
     bool mayBeEmpty = false;
     std::string next = "Next";
     std::function<void(const std::string&)> done{};
+    // What to say under the box for what is typed so far, at every letter;
+    // none for the screen's own note
+    std::function<std::string(const std::string&)> says{};
 };
 
 // What a screen shows. Only one of the list, the message, the icons and the

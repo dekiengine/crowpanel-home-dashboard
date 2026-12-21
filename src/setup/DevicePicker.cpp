@@ -73,23 +73,65 @@ void DevicePicker::PickMany(Many many)
                 return n >= state->many.most ? std::format("{} picked, and that is all that fit", n)
                                              : std::format("{} picked", n);
             };
-            view.actions[0] = { .text = state->search.empty() ? "Search" : "\"" + state->search + "\"",
-                                .run = [this, state]
+            // Those that fit what is typed, of this list
+            const auto found = [this, state](const std::string& typed)
+            {
+                std::vector<uint16_t> order = m_State.home.Pick(state->many.use, typed);
+                if (state->many.area)
+                {
+                    std::erase_if(order,
+                                  [&](uint16_t i) { return m_State.home.Devices()[i].room != *state->many.area; });
+                }
+                return order;
+            };
+            view.actions[0] = { .text = state->search.empty() ? "Search devices" : "\"" + state->search + "\"",
+                                .run = [this, state, found]
                                 {
-                                    m_Screens.Type("Find a device",
-                                                   "Part of its name, or its room. Leave it empty to see them all.",
+                                    m_Screens.Type("Search devices", "Part of its name, or its room",
                                                    { .placeholder = "Lamp, window, kitchen",
                                                      .text = state->search,
                                                      .mayBeEmpty = true,
-                                                     .next = "Find",
-                                                     .done = [this, state](const std::string& typed)
+                                                     .next = "Show",
+                                                     .done =
+                                                         [this, state](const std::string& typed)
                                                      {
                                                          state->search = typed;
                                                          state->sorted = false;
                                                          m_Screens.Pop();
                                                          m_Screens.RedrawFromTop();
+                                                     },
+                                                     // The list narrows with every letter
+                                                     .says =
+                                                         [this, found](const std::string& typed)
+                                                     {
+                                                         if (typed.empty())
+                                                         {
+                                                             return std::string("Part of its name, or its room");
+                                                         }
+                                                         const std::vector<uint16_t> order = found(typed);
+                                                         if (order.empty())
+                                                         {
+                                                             return std::string("Nothing found");
+                                                         }
+                                                         std::string says = std::format("{} found: ", order.size());
+                                                         for (size_t i = 0; i < order.size() && i < 3; ++i)
+                                                         {
+                                                             says += (i > 0 ? ", " : "") +
+                                                                     m_State.NameOf(m_State.home.Devices()[order[i]]);
+                                                         }
+                                                         return says + (order.size() > 3 ? "..." : "");
                                                      } });
                                 } };
+            if (!state->search.empty())
+            {
+                view.actions[1] = { .text = "Clear",
+                                    .run = [this, state]
+                                    {
+                                        state->search.clear();
+                                        state->sorted = false;
+                                        m_Screens.RedrawFromTop();
+                                    } };
+            }
             view.count = static_cast<int>(state->order.size());
             view.row = [this, state](int i)
             {

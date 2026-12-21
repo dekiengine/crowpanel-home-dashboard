@@ -121,6 +121,10 @@ public:
 
     void Start(const HomeSetup& setup);
     void Stop();
+    // The same home, set up another way: the link stays up, and what the
+    // devices say is asked for anew, so nothing of the old setup is told.
+    // Another home, or no link yet, and it starts as with Start.
+    void Change(const HomeSetup& setup);
 
     // Whether the device is in a network. Nothing is tried until it is.
     void SetNetwork(bool up) { m_Network = up; }
@@ -160,6 +164,10 @@ private:
     void AskEnergy();
     void ReadDay(const std::string& text);
     void Lost(LinkState state);
+    // Asks for what the setup's devices say, and the time: on a new link, and
+    // when the setup changed
+    void Subscribe();
+    void TakeNext();
     SetupAnswer Do(const SetupJob& job);
     // Takes in the home that `key` opens
     void List(const SetupJob& job, const std::string& key, SetupAnswer& out);
@@ -211,10 +219,15 @@ private:
     std::optional<SetupJob> m_Job;
     std::optional<ListAsk> m_Look;
     bool m_LookChanged = false;
+    // The setup to go on with (Change)
+    std::optional<HomeSetup> m_Next;
     News m_News;
     bool m_HasNews = false;
 
     std::thread m_Thread;
+    // The home the thread was started for: the caller's own
+    std::string m_Server;
+    std::string m_Token;
 };
 
 }

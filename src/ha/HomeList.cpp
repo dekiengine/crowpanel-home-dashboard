@@ -25,9 +25,41 @@ char Low(char c)
     return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
 }
 
+// `text` as somebody types it without looking for the right key: small
+// letters, and the accents of the western languages off, so that "lampara"
+// finds "Lámpara". Into `out`, which holds `most`; the count written.
+size_t Plain(std::string_view text, char* out, size_t most)
+{
+    // The letters from U+00C0 on, by their second byte less 0x80; a blank for
+    // those that are no letter with an accent
+    static constexpr std::string_view kBase = "aaaaaa ceeeeiiii nooooo ouuuuy  aaaaaa ceeeeiiii nooooo ouuuuy y";
+    size_t count = 0;
+    for (size_t i = 0; i < text.size() && count < most; ++i)
+    {
+        const auto c = static_cast<unsigned char>(text[i]);
+        const unsigned next = i + 1 < text.size() ? static_cast<unsigned char>(text[i + 1]) : 0u;
+        if (c == 0xC3 && next >= 0x80 && next <= 0xBF && kBase[next - 0x80] != ' ')
+        {
+            out[count++] = kBase[next - 0x80];
+            ++i;
+        }
+        else
+        {
+            out[count++] = Low(text[i]);
+        }
+    }
+    return count;
+}
+
 bool Has(std::string_view text, std::string_view word)
 {
-    return std::ranges::search(text, word, [](char a, char b) { return Low(a) == Low(b); }).begin() != text.end();
+    // Longer than any name the panel shows; no memory is asked for, as a
+    // large home is looked through at every letter typed
+    char a[160];
+    char b[64];
+    const std::string_view plain(a, Plain(text, a, sizeof(a)));
+    const std::string_view wanted(b, Plain(word, b, sizeof(b)));
+    return plain.find(wanted) != std::string_view::npos;
 }
 
 bool HasAny(const ListedDevice& device, std::initializer_list<std::string_view> words)

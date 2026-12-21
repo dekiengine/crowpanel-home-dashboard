@@ -110,10 +110,14 @@ void SetupScreens::Wire(const Parts& parts, const IconArt& art, TouchFeedback& t
         m_Text->AddOnSubmitCallback([this](const std::string&) { TakeTyped(); });
         // A press on the keyboard on screen takes the focus off the box
         m_Text->AddOnTextChangedCallback(
-            [this](const std::string&)
+            [this](const std::string& text)
             {
                 m_Hooks.typed();
                 FocusText();
+                if (m_View.kind == SetupView::Kind::Typing && m_View.typing.says)
+                {
+                    SetText(m_Note, Drawable(m_View.typing.says(text)));
+                }
             });
     }
 }
