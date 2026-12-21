@@ -2,8 +2,9 @@
   "lockVersion": 1,
   "packages": {
     "deki-2d": {
+      "commit": "84be6d25c98826d9301add392fcfcc2ee2559625",
       "displayName": "deki-2d",
-      "installedVersion": "0.60.0",
+      "installedVersion": "0.70.0",
       "name": "deki-2d",
       "packageType": "deki_package",
       "requires": [
@@ -13,6 +14,7 @@
       "source": "custom"
     },
     "deki-audio": {
+      "commit": "df64ebdbfe1dd455685f813a861e137e0fb9d1a7",
       "displayName": "deki-audio",
       "installedVersion": "0.60.0",
       "name": "deki-audio",
@@ -30,7 +32,16 @@
       "source": "custom",
       "url": "https://github.com/dekiengine/deki-ble"
     },
+    "deki-camera": {
+      "commit": "2906dc22c113f7966a02ffebba88ec80ef99d88b",
+      "displayName": "deki-camera",
+      "installedVersion": "0.70.0",
+      "name": "deki-camera",
+      "packageType": "deki_package",
+      "source": "custom"
+    },
     "deki-desktop-integration": {
+      "commit": "d72e4e85f045ea33f045c6ef901949880cef491d",
       "displayName": "deki-desktop-integration",
       "installedVersion": "0.60.0",
       "name": "deki-desktop-integration",
@@ -38,8 +49,9 @@
       "source": "custom"
     },
     "deki-display": {
+      "commit": "351d107468b0905daa85063825cf52621d1880c2",
       "displayName": "deki-display",
-      "installedVersion": "0.60.0",
+      "installedVersion": "0.70.0",
       "name": "deki-display",
       "packageType": "deki_package",
       "requires": [
@@ -52,8 +64,9 @@
       "source": "custom"
     },
     "deki-elecrow-boards": {
+      "commit": "a78e6728a01eb045648a825e50f5a8eb2badad20",
       "displayName": "deki-elecrow-boards",
-      "installedVersion": "0.60.0",
+      "installedVersion": "0.70.0",
       "name": "deki-elecrow-boards",
       "packageType": "deki_package",
       "requires": [
@@ -64,13 +77,15 @@
         "deki-gpio",
         "deki-sdcard",
         "deki-audio",
-        "deki-i2s"
+        "deki-i2s",
+        "deki-camera"
       ],
       "source": "custom"
     },
     "deki-esp32-integration": {
+      "commit": "afeb59dbada83171aa008489735c16289dbc03ca",
       "displayName": "deki-esp32-integration",
-      "installedVersion": "0.60.0",
+      "installedVersion": "0.70.0",
       "name": "deki-esp32-integration",
       "packageType": "deki_package",
       "requires": [
@@ -88,6 +103,7 @@
       "source": "custom"
     },
     "deki-gpio": {
+      "commit": "0d6a46b8d3301dbd0b1681ebe7d60efb70ada91a",
       "displayName": "deki-gpio",
       "installedVersion": "0.60.0",
       "name": "deki-gpio",
@@ -96,6 +112,7 @@
       "source": "custom"
     },
     "deki-http": {
+      "commit": "d684fd638d389bf1b4535bbe05f3c73e05ebbf95",
       "displayName": "deki-http",
       "installedVersion": "0.60.0",
       "name": "deki-http",
@@ -104,6 +121,7 @@
       "source": "custom"
     },
     "deki-i2c": {
+      "commit": "fb4e5fc489b53e3dff4fac02d1c13182a9ff08f7",
       "displayName": "deki-i2c",
       "installedVersion": "0.60.0",
       "name": "deki-i2c",
@@ -112,6 +130,7 @@
       "source": "custom"
     },
     "deki-i2s": {
+      "commit": "dcf686e6999e14ae8f0469c75b6dfa27964aecc0",
       "displayName": "deki-i2s",
       "installedVersion": "0.60.0",
       "name": "deki-i2s",
@@ -120,22 +139,33 @@
       "source": "custom"
     },
     "deki-input": {
+      "commit": "d35cd93306ba3d04bbaa239f14ba5fa645040c9f",
       "displayName": "deki-input",
-      "installedVersion": "0.60.0",
+      "installedVersion": "0.70.0",
       "name": "deki-input",
       "packageType": "deki_package",
       "resolvedBy": "deki-2d",
       "source": "custom"
     },
+    "deki-qr": {
+      "commit": "0055a4b3ef327bea00693aebbdd8e5f09c05b8fd",
+      "displayName": "deki-qr",
+      "installedVersion": "0.70.0",
+      "name": "deki-qr",
+      "packageType": "deki_package",
+      "source": "custom"
+    },
     "deki-rendering": {
+      "commit": "d2810f8042660145eaf791aa3e43687f81645e91",
       "displayName": "deki-rendering",
-      "installedVersion": "0.60.0",
+      "installedVersion": "0.70.0",
       "name": "deki-rendering",
       "packageType": "deki_package",
       "resolvedBy": "deki-2d",
       "source": "custom"
     },
     "deki-sdcard": {
+      "commit": "7f5ceb08c844b822e679810b4e0b69c928761de7",
       "displayName": "deki-sdcard",
       "installedVersion": "0.60.0",
       "name": "deki-sdcard",
@@ -144,8 +174,9 @@
       "source": "custom"
     },
     "deki-sdl3-integration": {
+      "commit": "14c387222933f44c2bc4aabe79c2453689376406",
       "displayName": "deki-sdl3-integration",
-      "installedVersion": "0.60.0",
+      "installedVersion": "0.70.0",
       "name": "deki-sdl3-integration",
       "packageType": "deki_package",
       "requires": [
@@ -154,6 +185,7 @@
       "source": "custom"
     },
     "deki-spi": {
+      "commit": "4d27ac5e073c5d6a8a23aca9e6b71465f729e647",
       "displayName": "deki-spi",
       "installedVersion": "0.60.0",
       "name": "deki-spi",
@@ -162,14 +194,15 @@
       "source": "custom"
     },
     "deki-tween": {
+      "commit": "60508f39e608f3511e54853e22cd6ec981dabb11",
       "displayName": "deki-tween",
-      "installedVersion": "0.40.0",
+      "installedVersion": "0.70.0",
       "name": "deki-tween",
       "packageType": "deki_package",
-      "requires": [],
       "source": "custom"
     },
     "deki-uart": {
+      "commit": "1ffceda40ff035aa7b6738341fd91871baccb7da",
       "displayName": "deki-uart",
       "installedVersion": "0.60.0",
       "name": "deki-uart",
@@ -178,6 +211,7 @@
       "source": "custom"
     },
     "deki-wifi": {
+      "commit": "d2ef9b8380ac1babd2a85946f05af445022312f7",
       "displayName": "deki-wifi",
       "installedVersion": "0.60.0",
       "name": "deki-wifi",
