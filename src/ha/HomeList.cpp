@@ -356,7 +356,10 @@ HomeSetup Suggest(const HomeList& list)
 {
     // The menu stays the panel's own: the rooms, and the pages people add.
     // The rooms and what is in them are Home Assistant's from the start
-    return Follow(SuggestDevices(list), list);
+    // All of it shows: nothing was on a panel before
+    HomeSetup setup = SuggestDevices(list);
+    setup.follows = true;
+    return Follow(setup, list);
 }
 
 std::string WithoutHelpers(std::string_view text, const JsonView& display)

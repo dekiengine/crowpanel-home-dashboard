@@ -1,6 +1,8 @@
 #include "live/HomeWatch.h"
 
 #include "common/Store.h"
+
+#include <deki/Engine.h>
 #include "ha/HomeList.h"
 #include "ha/HomeSync.h"
 #include "ha/NewDevices.h"
@@ -20,6 +22,9 @@ constexpr const char* kWaitingFile = "new-devices";
 // After Home Assistant said so: a new device comes as several entities, one
 // after the other
 constexpr float kLookSeconds = 1.5f;
+// A trial: it says in the log what following the home would change on this
+// panel, and keeps nothing. Never the server or the key.
+constexpr bool kOnlyTells = true;
 constexpr float kAgainSeconds = 5.0f;
 constexpr size_t kMostWaiting = 20;
 // The list as it last was, also across the panel starting anew: the same
@@ -53,8 +58,9 @@ std::string Joined(const std::vector<std::string>& lines)
 }
 }
 
-void HomeWatch::Start(HomeLink& link, const HomeSetup& setup, Events events)
+void HomeWatch::Start(HomeLink& link, const HomeSetup& setup, Events events, bool follows)
 {
+    m_Follows = follows && !kOnlyTells;
     m_Link = &link;
     m_Setup = &setup;
     m_Events = std::move(events);
@@ -115,6 +121,26 @@ void HomeWatch::Take(SetupAnswer answer)
     const std::string kept = Store::Read(kKnownFile);
     KnownDevices known(kept);
     const HomeSetup next = Follow(*m_Setup, list);
+    if (!m_Follows)
+    {
+        const std::vector<std::string> lines = Differences(*m_Setup, next, list);
+        DEKI_LOG_WARNING(
+            "FOLLOW: home has %d areas, %d listed%s; panel %d rooms now, %d after; %d in no room; %d changes",
+            static_cast<int>(list.Rooms().size()), static_cast<int>(list.Devices().size()),
+            list.IsWhole() ? "" : " (short list)", static_cast<int>(m_Setup->rooms.size()),
+            static_cast<int>(next.rooms.size()), static_cast<int>(next.loose.size()), static_cast<int>(lines.size()));
+        for (const std::string& line : lines)
+        {
+            DEKI_LOG_WARNING("FOLLOW: %s", line.c_str());
+        }
+        for (const RoomPlan& room : next.rooms)
+        {
+            DEKI_LOG_WARNING("FOLLOW: room after: %s, %d lights, %d other", room.name.c_str(),
+                             static_cast<int>(room.lights.size()), static_cast<int>(room.devices.size()));
+        }
+        DEKI_LOG_WARNING("FOLLOW: end");
+        return;
+    }
     const std::vector<std::string> arrived = TakeNew(next.loose, known, kept.empty());
     if (std::string text = known.Text(); text != kept)
     {

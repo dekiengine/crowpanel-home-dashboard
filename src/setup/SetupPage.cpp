@@ -394,6 +394,35 @@ void SetupPage::ShowSettings(SetupView& view)
                                .value = m_Art.Summary(),
                                .end = End::Open },
                       .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { m_Art.ShowArt(v); }); } });
+    // The way back from following the home, and the way there again
+    if (m_Events.before && m_Events.before())
+    {
+        lines.push_back({ .row = { .icon = "house",
+                                   .name = "Rooms as before",
+                                   .note = "As you had set them up by hand, before the panel followed Home Assistant" },
+                          .tap =
+                              [this](RowTap)
+                          {
+                              const auto back = m_Events.goBack;
+                              Close();
+                              back();
+                          },
+                          .sure = "Tap again to go back" });
+    }
+    else if (m_Events.followsOff && m_Events.followsOff())
+    {
+        lines.push_back({ .row = { .icon = "house",
+                                   .name = "Follow Home Assistant",
+                                   .note = "Rooms, names and devices as Home Assistant has them" },
+                          .tap =
+                              [this](RowTap)
+                          {
+                              const auto follow = m_Events.followAgain;
+                              Close();
+                              follow();
+                          },
+                          .sure = "Tap again to follow it" });
+    }
     lines.push_back({ .row = { .icon = "wifi", .name = "Wi-Fi", .end = End::Open },
                       .tap = [this](RowTap)
                       {

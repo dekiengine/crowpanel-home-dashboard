@@ -153,6 +153,9 @@ struct HomeSetup
     std::vector<std::string> hidden{};
     // What Home Assistant has in no area: on the page of its kind only
     std::vector<std::string> loose{};
+    // In no area, and not on the panel when it began to follow the home: off
+    // until Home Assistant has it in an area, or somebody shows it
+    std::vector<std::string> parked{};
 
     bool Configured() const { return !server.empty() && !token.empty(); }
     // Every entity named, each once.

@@ -13,6 +13,14 @@
 namespace Home
 {
 
+// Only those of the room's area; all of them where the panel does not follow
+// the home yet
+std::optional<std::string> RoomScreens::AreaOf(size_t at) const
+{
+    const std::string& area = m_State.draft.rooms[at].area;
+    return area.empty() ? std::nullopt : std::optional(area);
+}
+
 void RoomScreens::ShowRooms(SetupView& view)
 {
     view.title = "Rooms";
@@ -84,15 +92,15 @@ void RoomScreens::ShowRoom(SetupView& view, size_t at)
          [this, at]
          {
              m_Picker.PickIds(
-                 "Lights shown", Use::Light, kMaxRoomLights, [this, at]() -> std::vector<std::string>&
-                 { return m_State.draft.rooms[at].lights; }, m_State.draft.rooms[at].area);
+                 "Lights shown", Use::Light, kMaxRoomLights,
+                 [this, at]() -> std::vector<std::string>& { return m_State.draft.rooms[at].lights; }, AreaOf(at));
          });
     open("plug", "Other devices shown", m_State.NamesOf(room.devices),
          [this, at]
          {
              m_Picker.PickIds(
-                 "Other devices shown", Use::InRoom, kMaxRoomDevices, [this, at]() -> std::vector<std::string>&
-                 { return m_State.draft.rooms[at].devices; }, m_State.draft.rooms[at].area);
+                 "Other devices shown", Use::InRoom, kMaxRoomDevices,
+                 [this, at]() -> std::vector<std::string>& { return m_State.draft.rooms[at].devices; }, AreaOf(at));
          });
     const auto one = [&](std::string icon, std::string name, Use use, std::string RoomPlan::* field, std::string none)
     {
@@ -116,7 +124,7 @@ void RoomScreens::ShowRoom(SetupView& view, size_t at)
                          }
                          plan.*field = std::move(id);
                      },
-                     m_State.draft.rooms[at].area);
+                     AreaOf(at));
              });
     };
     one("flame", "Thermostat on its tile", Use::Climate, &RoomPlan::climate, "None");

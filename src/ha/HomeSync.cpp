@@ -106,7 +106,28 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
 
     // What is hidden stays so while the home has it
     std::erase_if(next.hidden, gone);
-    const auto hidden = [&](std::string_view id) { return In(next.hidden, id); };
+    // The first time, what is in no area and was not on the panel stays off:
+    // a home can have a lot that nobody ever gave a place. It comes by itself
+    // once Home Assistant has it in an area
+    std::erase_if(next.parked,
+                  [&](const std::string& id)
+                  {
+                      const ListedDevice* device = list.Find(id);
+                      return device ? !device->room.empty() : whole;
+                  });
+    if (!setup.follows)
+    {
+        const std::vector<std::string> had = setup.Entities();
+        for (const ListedDevice& d : devices)
+        {
+            if (d.room.empty() && CanArrive(d) && !std::ranges::binary_search(had, d.id) && !In(next.parked, d.id) &&
+                next.parked.size() < kMaxHidden)
+            {
+                next.parked.emplace_back(d.id);
+            }
+        }
+    }
+    const auto hidden = [&](std::string_view id) { return In(next.hidden, id) || In(next.parked, id); };
 
     // A level's name is worth its place only where there are several
     const bool levels = std::ranges::any_of(list.Rooms(), [&](const ListedRoom& r)
@@ -281,6 +302,7 @@ void KeepHidden(const HomeSetup& before, HomeSetup& after)
         }
     }
     std::erase_if(after.hidden, [&](const std::string& id) { return In(now, id); });
+    std::erase_if(after.parked, [&](const std::string& id) { return In(now, id); });
 }
 
 void HideDevice(HomeSetup& setup, std::string_view id)
@@ -299,6 +321,7 @@ void HideDevice(HomeSetup& setup, std::string_view id)
     }
     std::erase_if(setup.blinds, [id](const NamedEntity& blind) { return blind.entity == id; });
     std::erase(setup.loose, id);
+    std::erase(setup.parked, id);
     if (!In(setup.hidden, id) && setup.hidden.size() < kMaxHidden)
     {
         setup.hidden.emplace_back(id);
@@ -308,6 +331,7 @@ void HideDevice(HomeSetup& setup, std::string_view id)
 void ShowDevice(HomeSetup& setup, const HomeList& list, std::string_view id)
 {
     std::erase(setup.hidden, id);
+    std::erase(setup.parked, id);
     const ListedDevice* device = list.Find(id);
     if (!device || Shows(setup, id))
     {

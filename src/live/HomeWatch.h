@@ -31,7 +31,8 @@ public:
     };
 
     // `setup`: what the panel runs on.
-    void Start(HomeLink& link, const HomeSetup& setup, Events events);
+    // `follows`: else it only says in the log what following would change.
+    void Start(HomeLink& link, const HomeSetup& setup, Events events, bool follows);
     // `busy`: somebody is setting the panel up, which reads the home itself,
     // or has a finger on it: nothing is taken from under them.
     void Update(float seconds, const HomeLink::News* news, bool busy);
@@ -54,6 +55,7 @@ private:
     std::vector<std::string> m_Waiting;
     // The setup to keep, once nobody is busy
     std::optional<HomeSetup> m_Next;
+    bool m_Follows = true;
 };
 
 }

@@ -91,7 +91,14 @@ void SmartHome::Start()
     if (m_HasHome)
     {
         m_Link.Change(m_Setup);
-        m_Watch.Start(m_Link, m_Setup, { .save = [this](const HomeSetup& setup) { return ChangeSetup(setup); } });
+        m_Watch.Start(m_Link, m_Setup,
+                      { .save =
+                            [this](const HomeSetup& setup)
+                        {
+                            // The way back, kept the first time
+                            return (m_Setup.follows || HomeStore::KeepBefore(m_Setup)) && ChangeSetup(setup);
+                        } },
+                      HomeStore::Follows());
         m_Live.SetWaiting(m_Watch.Waiting().size());
         const Return back = std::exchange(s_Return, std::nullopt).value_or(Return{});
         ShowPage(std::clamp(back.page, 0, static_cast<int>(m_Menu.Size()) - 1));
@@ -160,6 +167,25 @@ void SmartHome::Wire()
                        {
                            m_Watch.Forget();
                            m_Live.SetWaiting(0);
+                       },
+                       .before = [this] { return m_Setup.follows && HomeStore::Before().Configured(); },
+                       .goBack =
+                           [this]
+                       {
+                           const HomeSetup before = HomeStore::Before();
+                           if (before.Configured())
+                           {
+                               HomeStore::SetFollows(false);
+                               ChangeSetup(before);
+                           }
+                       },
+                       .followsOff = [] { return !HomeStore::Follows(); },
+                       .followAgain =
+                           [this]
+                       {
+                           HomeStore::SetFollows(true);
+                           m_Watch.LookAgain();
+                           ChangeSetup(m_Setup);
                        },
                        .art = [this] { m_ArtScreen.ShowNow(); } });
     m_HasHome ? WireHome(parts) : WireWelcome(parts);

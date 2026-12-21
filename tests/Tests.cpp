@@ -2243,7 +2243,30 @@ void TestFollow()
                               "E\tcamera.door\tDoor\t\t\t\n"
                               "E\tscene.night\tGood night\t\t\t\n");
     CHECK(list.IsWhole());
-    const Home::HomeSetup next = Home::Follow(setup, list);
+    // The first time, what is in no area and was not on the panel stays off
+    const Home::HomeSetup begun = Home::Follow(setup, list);
+    CHECK(begun.parked.size() == 5 && begun.loose == Ids{ "camera.door" } && begun.blinds.size() == 1);
+    CHECK(begun.rooms.size() == 3 && begun.rooms[1].lights == Ids{ "light.sofa", "light.corner" });
+    CHECK(Home::Follow(begun, list) == begun);
+    // Given an area in Home Assistant, it comes by itself; shown by somebody too
+    const Home::HomeList placed("deki\nA\tliving\tLiving Room\nE\tlight.sofa\tSofa lamp\tliving\t\t\n"
+                                "E\tlight.loose\tLoose lamp\tliving\t\t\nE\tcover.one\tBlinds Curtain\t\tcurtain\t\n"
+                                "E\tcamera.door\tDoor\t\t\t");
+    const Home::HomeSetup came = Home::Follow(begun, placed);
+    CHECK(came.rooms[0].lights == Ids{ "light.sofa", "light.loose" } && came.parked == Ids{ "cover.one" });
+    Home::HomeSetup shown = came;
+    Home::ShowDevice(shown, placed, "cover.one");
+    CHECK(shown.parked.empty() && shown.blinds.size() == 1 && Home::Follow(shown, placed) == shown);
+    // One new in the home after that shows, area or not
+    const Home::HomeList grown("deki\nA\tliving\tLiving Room\nE\tlight.sofa\tSofa lamp\tliving\t\t\n"
+                               "E\tlight.loose\tLoose lamp\tliving\t\t\nE\tcover.one\tBlinds Curtain\t\tcurtain\t\n"
+                               "E\tcamera.door\tDoor\t\t\t\nE\tlight.fresh\tFresh\t\t\t");
+    CHECK(Home::Follow(came, grown).loose == Ids{ "camera.door", "light.fresh" });
+
+    // From here on: a panel where all of it shows
+    Home::HomeSetup all = setup;
+    all.follows = true;
+    const Home::HomeSetup next = Home::Follow(all, list);
     CHECK(next.follows && next.server == "http://ha" && next.token == "t");
     // The rooms are the areas that have something: in somebody's order, a new
     // one last. The one the home has not is gone, an empty area is no room
@@ -2396,7 +2419,9 @@ void TestFollow()
     const Home::HomeList flat("deki\n"
                               "E\tlight.a\tA\t\t\t\n"
                               "E\tswitch.b\tB\t\t\t\n");
-    const Home::HomeSetup none = Home::Follow(Home::HomeSetup{}, flat);
+    Home::HomeSetup fresh;
+    fresh.follows = true;
+    const Home::HomeSetup none = Home::Follow(fresh, flat);
     CHECK(none.rooms.size() == 1 && none.rooms[0].name == "Home" && none.rooms[0].lights == Ids{ "light.a" });
     CHECK(none.loose == Ids{ "switch.b" } && Home::Follow(none, flat) == none);
     CHECK(Home::OfKind(none, Home::MenuPage::Kind::Plugs, {}).size() == 1);

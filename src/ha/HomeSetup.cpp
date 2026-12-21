@@ -376,7 +376,7 @@ std::string ToJson(const HomeSetup& setup)
            ",\"menu\":" + MenuList(setup.menu);
     EachSingle(setup, [&out](std::string_view name, const std::string& id) { out += "," + Field(name, id); });
     out += std::string(",\"follows\":") + (setup.follows ? "true" : "false") + ",\"hidden\":" + IdList(setup.hidden) +
-           ",\"loose\":" + IdList(setup.loose);
+           ",\"loose\":" + IdList(setup.loose) + ",\"parked\":" + IdList(setup.parked);
     return out + "}";
 }
 
@@ -417,6 +417,7 @@ HomeSetup FromJson(const JsonView& json)
     setup.follows = json["follows"].Bool();
     ReadIds(json["hidden"], kMaxHidden, setup.hidden);
     ReadIds(json["loose"], kMaxLoose, setup.loose);
+    ReadIds(json["parked"], kMaxHidden, setup.parked);
     return setup;
 }
 

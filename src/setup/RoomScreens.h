@@ -8,6 +8,7 @@
 #include "setup/SetupScreens.h"
 #include "setup/SetupState.h"
 
+#include <optional>
 #include <string>
 
 namespace Home
@@ -27,6 +28,8 @@ public:
     void ShowRoom(SetupView& view, size_t room);
 
 private:
+    std::optional<std::string> AreaOf(size_t room) const;
+
     SetupScreens& m_Screens;
     SetupState& m_State;
     DevicePicker& m_Picker;

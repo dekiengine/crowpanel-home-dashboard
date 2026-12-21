@@ -52,6 +52,13 @@ public:
         std::function<const std::vector<std::string>&()> waiting;
         // Somebody saw those, and placed the ones they wanted
         std::function<void()> seen;
+        // Whether there is a setup from before the panel followed the home
+        // to go back to, and going back to it
+        std::function<bool()> before;
+        std::function<void()> goBack;
+        // Whether somebody went back, and following the home again
+        std::function<bool()> followsOff;
+        std::function<void()> followAgain;
         // The picture, at once
         std::function<void()> art;
     };
