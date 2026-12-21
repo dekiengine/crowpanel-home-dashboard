@@ -534,4 +534,25 @@ void PaintOpening(const Canvas& canvas, Kind kind, float open, float slats, bool
     on.Box(kGlass.x0 - 8.0f, kGlass.y0 - 12.0f, kGlass.x1 + 8.0f, kGlass.y0 + 1.0f, Ink(kFrame, kFrameDark), 4.0f);
 }
 
+void ShineThrough(const Canvas& canvas, const Canvas& from, float strength)
+{
+    // All three colours at once, spread out so that none runs into the next
+    constexpr uint32_t kSpread = 0x07E0F81F;
+    const auto weight = static_cast<uint32_t>(std::lround(std::clamp(strength, 0.0f, 1.0f) * 32.0f));
+    const auto spread = [](uint16_t pixel) { return (pixel | static_cast<uint32_t>(pixel) << 16) & kSpread; };
+    for (int y = canvas.part.y0; y < canvas.part.y1; ++y)
+    {
+        uint16_t* out = canvas.Row(y) + canvas.part.x0;
+        const uint16_t* in = from.Row(y) + canvas.part.x0;
+        for (int x = canvas.part.x0; x < canvas.part.x1; ++x, ++out, ++in)
+        {
+            // Most of it is the same in both
+            if (*out != *in)
+            {
+                const uint32_t mixed = ((spread(*out) * (32 - weight) + spread(*in) * weight) >> 5) & kSpread;
+                *out = static_cast<uint16_t>(mixed | mixed >> 16);
+            }
+        }
+    }
+}
 }

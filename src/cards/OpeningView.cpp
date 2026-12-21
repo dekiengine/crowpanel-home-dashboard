@@ -25,6 +25,9 @@ constexpr float kRound = 18.0f;
 constexpr float kTravel = 0.07f;
 constexpr float kAlmost = 0.94f;
 constexpr float kRate = 3.2f;
+// How much of where it goes shows, and how long that takes to come and go
+constexpr float kShine = 0.36f;
+constexpr float kShineSeconds = 0.3f;
 
 float Part(float percent)
 {
@@ -69,11 +72,19 @@ void OpeningView::Show(const std::optional<Opening>& opening, bool another)
     {
         return;
     }
+    // One that can't say where it is, still says where it goes
+    const std::optional<float> goal = opening->travels ? std::optional(opening->open) : opening->goal;
+    if (goal && Part(*goal) != m_Goal)
+    {
+        m_Goal = Part(*goal);
+        m_GoalStale = true;
+    }
     if (another || turns)
     {
         m_WallStale = m_WallStale || turns;
         m_Open = opening->travels ? 1.0f - Part(opening->open) : Part(opening->open);
         m_Slats = Part(opening->slats.value_or(0.0f));
+        m_Shine = goal ? kShine : 0.0f;
     }
 }
 
@@ -119,11 +130,14 @@ void OpeningView::Update(float seconds)
         m_Open = glide(m_Open, open);
     }
     m_Slats = glide(m_Slats, slats);
+    const bool goes = m_Opening->travels || m_Opening->goal;
+    m_Shine = MoveTowards(m_Shine, goes ? kShine : 0.0f, kShine / kShineSeconds * seconds);
     if (m_WallStale)
     {
         PaintWall();
     }
-    else if (std::fabs(m_Open - m_OpenDrawn) < kSeen && std::fabs(m_Slats - m_SlatsDrawn) < kSeen)
+    else if (std::fabs(m_Open - m_OpenDrawn) < kSeen && std::fabs(m_Slats - m_SlatsDrawn) < kSeen &&
+             m_Shine == m_ShineDrawn && !(m_GoalStale && m_Shine > 0.0f))
     {
         return;
     }
@@ -134,6 +148,7 @@ void OpeningView::PaintWall()
 {
     constexpr size_t kEach = 3;
     m_WallStale = false;
+    m_GoalStale = true;
     m_Around.Resize(kOpeningWide, m_Tall);
     PaintAround(m_Around.All(), m_Opening->kind, m_Night);
     std::unique_ptr<Deki2D::Sprite> sprite = SpriteOf(kOpeningWide, m_Tall, true, nullptr);
@@ -155,10 +170,29 @@ void OpeningView::PaintWall()
     m_WallSprite = std::move(sprite);
 }
 
+void OpeningView::PaintGoal()
+{
+    m_GoalStale = false;
+    const Region part = MovesIn(kOpeningWide, m_Tall, m_Opening->kind);
+    m_There.resize(static_cast<size_t>(part.Wide()) * part.Tall());
+    const Canvas canvas{ m_There.data(), kOpeningWide, m_Tall, part };
+    const Canvas around = m_Around.All();
+    for (int y = part.y0; y < part.y1; ++y)
+    {
+        std::copy(around.Row(y) + part.x0, around.Row(y) + part.x1, canvas.Row(y) + part.x0);
+    }
+    PaintOpening(canvas, m_Opening->kind, m_Goal, Part(m_Opening->slats.value_or(0.0f)), m_Night);
+}
+
 void OpeningView::PaintMoving()
 {
+    if (m_Shine > 0.0f && m_GoalStale)
+    {
+        PaintGoal();
+    }
     m_OpenDrawn = m_Open;
     m_SlatsDrawn = m_Slats;
+    m_ShineDrawn = m_Shine;
     const Region part = MovesIn(kOpeningWide, m_Tall, m_Opening->kind);
     // A new sprite around the pixels of the one before: what a sprite shows
     // stays as it is while it lives, and the renderer may keep copies of it
@@ -181,6 +215,10 @@ void OpeningView::PaintMoving()
         std::copy(around.Row(y) + part.x0, around.Row(y) + part.x1, canvas.Row(y) + part.x0);
     }
     PaintOpening(canvas, m_Opening->kind, m_Open, m_Slats, m_Night);
+    if (m_Shine > 0.0f)
+    {
+        ShineThrough(canvas, { m_There.data(), kOpeningWide, m_Tall, part }, m_Shine);
+    }
     m_Moving->GetOwner()->SetLocalPosition(static_cast<float>(part.x0 + part.x1 - kOpeningWide) * 0.5f * OnePixel(),
                                            static_cast<float>(m_Tall - part.y0 - part.y1) * 0.5f * OnePixel());
     m_Moving->sprite = sprite.get();

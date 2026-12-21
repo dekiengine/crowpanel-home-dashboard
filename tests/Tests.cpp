@@ -1751,6 +1751,15 @@ void TestOpenings()
             PaintOpening(open.All(), static_cast<Kind>(kind), 1.0f, 1.0f, false);
             CHECK(closed.pixels != around.pixels && closed.pixels != open.pixels);
 
+            // Where it goes shines through: a third of it, all, or nothing
+            Frame through = closed;
+            ShineThrough(through.All(), open.All(), 0.0f);
+            CHECK(through.pixels == closed.pixels);
+            ShineThrough(through.All(), open.All(), 0.36f);
+            CHECK(through.pixels != closed.pixels && through.pixels != open.pixels);
+            ShineThrough(through.All(), open.All(), 1.0f);
+            CHECK(through.pixels == open.pixels);
+
             // What it says about where it draws is so, all the way
             const Region moves = MovesIn(kOpeningWide, tall, static_cast<Kind>(kind));
             int outside = 0;
@@ -1771,6 +1780,16 @@ void TestOpenings()
             CHECK(outside == 0 && moves.Wide() % 2 == 0 && moves.Tall() % 2 == 0 && moves.Wide() > 0);
         }
     }
+}
+
+void TestShineThrough()
+{
+    // Halfway between black and white, and between two colours
+    std::array<uint16_t, 3> under{ 0x0000, 0xF800, 0x1234 };
+    std::array<uint16_t, 3> from{ 0xFFFF, 0x001F, 0x1234 };
+    const Region part{ 0, 0, 3, 1 };
+    ShineThrough({ under.data(), 3, 1, part }, { from.data(), 3, 1, part }, 0.5f);
+    CHECK(under[0] == 0x7BEF && under[1] == 0x780F && under[2] == 0x1234);
 }
 
 void TestPainter()
@@ -2723,6 +2742,7 @@ int main()
     TestDetails();
     TestOpenings();
     TestPainter();
+    TestShineThrough();
     TestKept();
     TestCan();
     TestStates();

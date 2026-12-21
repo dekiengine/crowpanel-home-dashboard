@@ -25,4 +25,7 @@ void PaintAround(const Canvas& canvas, Opening::Kind kind, bool night);
 // 1 the slats lie flat and let the light in.
 void PaintOpening(const Canvas& canvas, Opening::Kind kind, float open, float slats, bool night);
 
+// Lets `from`, the same part of the same drawing, shine through: 0 not at all,
+// 1 is all of it. So a blind on its way shows where it goes.
+void ShineThrough(const Canvas& canvas, const Canvas& from, float strength);
 }

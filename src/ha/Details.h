@@ -91,6 +91,8 @@ struct Opening
     std::optional<float> slats{};
     // It is on its way, and does not say how far it is
     bool travels = false;
+    // Where the panel sent it, while it is on its way
+    std::optional<float> goal{};
 
     bool operator==(const Opening&) const = default;
 };

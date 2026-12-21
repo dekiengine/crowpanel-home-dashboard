@@ -144,6 +144,10 @@ Details LiveHome::DetailsFor(int tile) const
     {
         open->goal = m_Things.Goal(spot.ids.front());
     }
+    if (details.opening)
+    {
+        details.opening->goal = m_Things.Goal(spot.ids.front());
+    }
     return details;
 }
 

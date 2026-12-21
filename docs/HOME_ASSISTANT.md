@@ -136,7 +136,7 @@ numbers count every percent on the way instead of jumping. Some blinds only tell
 Home Assistant where they are once they stop. When you open or close one of
 those on the panel, the panel shows about where it is, from how long it took
 before, and puts it right as soon as Home Assistant knows. A small white mark on
-the bar is where it goes.
+the bar is where it goes, and the picture shows that too, faintly.
 
 ### The menu on the left
 
