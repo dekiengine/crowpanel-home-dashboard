@@ -894,6 +894,7 @@ public:
     std::atomic<bool> flip{ false };
     // The network takes the sign-in, but not what all the devices say
     std::atomic<bool> holdsDevices{ false };
+    std::atomic<bool> starting{ false };
     std::atomic<int> signIns{ 0 };
     // How often it was asked what the devices say
     std::atomic<int> asks{ 0 };
@@ -1036,6 +1037,11 @@ private:
                                                            : std::string("deki 2026-12-15T00:00:00+01:00 "
                                                                          "2026-12-15T10:00:00+01:00 10")) +
                         ",\"listeners\":{}}}");
+                }
+                else if (type == "get_config")
+                {
+                    say("{\"id\":" + id + ",\"type\":\"result\",\"success\":true,\"result\":{\"state\":\"" +
+                        (starting ? "STARTING" : "RUNNING") + "\"}}");
                 }
                 else if (type == "config/entity_registry/list_for_display")
                 {
@@ -1377,6 +1383,11 @@ void TestLink()
         CHECK(Suggest(HomeList(in.list)).grid == "sensor.grid");
         TestPhone(link, home);
         CHECK(!ask({ .kind = Kind::List, .server = server, .secret = "SECRET-TOKEN" }).list.empty());
+        // Half a list would take from the panel what is not there yet
+        home.starting = true;
+        const SetupAnswer early = ask({ .kind = Kind::List, .server = server, .secret = "SECRET-TOKEN" });
+        CHECK(early.list.empty() && early.error.find("still starting") != std::string::npos);
+        home.starting = false;
         CHECK(ask({ .kind = Kind::List, .server = server, .secret = "WRONG" }).error.find("Sign in again") !=
               std::string::npos);
     }
@@ -2317,6 +2328,27 @@ void TestFollow()
     // Said again, nothing changes; written and read, it is the same
     CHECK(Home::Follow(next, list) == next);
     CHECK(Home::FromJson(Home::JsonView::Parse(Home::ToJson(next))) == next);
+
+    // The lights' page, arranged by somebody: a lamp taken off stays off it, a
+    // new one comes to it, one that left the home goes
+    Home::HomeSetup arranged = next;
+    Home::MenuPage kind;
+    kind.kind = Home::MenuPage::Kind::Lights;
+    Home::MenuPage own = Home::Arranged(next, kind);
+    CHECK(own.of == Home::MenuPage::Kind::Lights && own.devices.size() == 5);
+    std::erase(own.devices, "light.sofa");
+    arranged.menu.push_back(own);
+    CHECK(Home::Follow(arranged, list) == arranged);
+    CHECK(Home::FromJson(Home::JsonView::Parse(Home::ToJson(arranged))) == arranged);
+    const Home::HomeList more("deki\nA\tliving\tLiving Room\nE\tlight.sofa\tSofa lamp\tliving\t\t\n"
+                              "E\tlight.new\tNew lamp\tliving\t\t\nE\tlight.loose\tLoose\t\t\t\n");
+    CHECK(Home::Follow(arranged, more).menu.back().devices == Ids{ "light.loose", "light.new" });
+    // Kept before a page knew what it was: by its name and icon
+    const auto kept = Home::FromJson(Home::JsonView::Parse(
+        "{\"menu\":[{\"kind\":\"own\",\"name\":\"Lights\",\"icon\":\"bulb\",\"devices\":[\"light.a\"]},"
+        "{\"kind\":\"own\",\"name\":\"Mine\",\"icon\":\"star\",\"devices\":[\"light.a\"]}]}"));
+    CHECK(kept.menu.size() == 3 && kept.menu[1].of == Home::MenuPage::Kind::Lights &&
+          kept.menu[2].of == Home::MenuPage::Kind::Own);
 
     // What somebody will see change
     const std::vector<std::string> lines = Home::Differences(setup, next, list);

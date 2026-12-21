@@ -1,6 +1,7 @@
 #include "ha/HomeSync.h"
 
 #include "ha/NewDevices.h"
+#include "ha/Places.h"
 
 #include <algorithm>
 #include <utility>
@@ -288,6 +289,7 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
             id->clear();
         }
     }
+    JoinPages(setup, next);
     return next;
 }
 

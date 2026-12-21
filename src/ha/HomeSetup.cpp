@@ -222,6 +222,12 @@ void ReadMenu(const JsonView& list, std::vector<MenuPage>& out)
             if (page.kind == MenuPage::Kind::Own)
             {
                 ReadIds(item["devices"], kMaxPageDevices, page.devices);
+                const std::string of = item["of"].Text();
+                // Kept before there was "of": by the name and icon of a kind
+                const auto was = std::ranges::find_if(
+                    kPageKinds, [&](const PageKind& k)
+                    { return of.empty() ? k.name == page.name && k.icon == page.icon : k.key == of; });
+                page.of = was != kPageKinds.end() ? was->kind : MenuPage::Kind::Own;
                 for (const std::string& id : page.devices)
                 {
                     const auto size = std::ranges::find(kSizeKeys, item["sizes"][id].Text());
@@ -249,7 +255,12 @@ std::string MenuList(const std::vector<MenuPage>& menu)
         out += (out.size() > 1 ? ",{" : "{") +
                Field("kind", std::ranges::find(kPageKinds, page.kind, &PageKind::kind)->key) + "," +
                Field("name", page.name) + "," + Field("icon", page.icon) + ",\"devices\":" + IdList(page.devices) +
-               SizeList(page) + "}";
+               SizeList(page);
+        if (page.of != MenuPage::Kind::Own)
+        {
+            out += "," + Field("of", std::ranges::find(kPageKinds, page.of, &PageKind::kind)->key);
+        }
+        out += "}";
     }
     return out + "]";
 }

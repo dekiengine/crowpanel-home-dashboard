@@ -114,11 +114,12 @@ Assistant's, always:
 - The rooms are Home Assistant's **areas**, by their names there. An area with
   nothing to switch or read in it is no room.
 - A device is in the room of its area. Move it to another area, rename it, or
-  rename the area, and the panel follows in a moment, without anybody opening
-  **Edit**. It starts anew for that moment.
+  rename the area, and the panel follows in a few seconds, without anybody
+  opening **Edit**.
 - A lamp, plug, blind or other device you add shows by itself: in its room, and
-  on **Lights** or the other page of its kind. One you delete is gone from the
-  panel too.
+  on **Lights** or the other page of its kind, also when you arranged that page
+  yourself. One you delete is gone from the panel too.
+- While Home Assistant starts, the panel waits until it has all its devices.
 - A device with no area is in no room. It is on the page of its kind, and the
   line under the greeting says **1 new device** until somebody looked at it in
   **Edit**, **Add**.

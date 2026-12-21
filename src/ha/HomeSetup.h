@@ -113,6 +113,9 @@ struct MenuPage
     std::vector<std::string> devices{};
     // Those somebody chose a size for
     std::map<std::string, TileSize, std::less<>> sizes{};
+    // The kind it was until somebody arranged it: what is new of that kind
+    // still comes to it. Own for a page made from nothing
+    Kind of = Kind::Own;
 
     bool operator==(const MenuPage&) const = default;
 };

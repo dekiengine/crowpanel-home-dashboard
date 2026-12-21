@@ -31,7 +31,7 @@ public:
     };
 
     // `setup`: what the panel runs on.
-    // `follows`: else it only says in the log what following would change.
+    // `follows`: else it does not look.
     void Start(HomeLink& link, const HomeSetup& setup, Events events, bool follows);
     void SetFollows(bool follows) { m_Follows = follows; }
     // `busy`: somebody is setting the panel up, which reads the home itself,
@@ -51,13 +51,17 @@ private:
     HomeLink* m_Link = nullptr;
     const HomeSetup* m_Setup = nullptr;
     Events m_Events;
+    static constexpr float kAgainSeconds = 5.0f;
     // Seconds until it looks, 0 for not
     float m_LookIn = 0.0f;
+    // Until it asks again where nothing useful came: longer each time
+    float m_Again = kAgainSeconds;
     std::vector<std::string> m_Waiting;
     // The setup to keep, once nobody is busy
     std::optional<HomeSetup> m_Next;
-    // What that was worked out from
+    // What that was worked out from, and the list it is of
     HomeSetup m_From;
+    size_t m_FromSeen = 0;
     bool m_Follows = true;
 };
 

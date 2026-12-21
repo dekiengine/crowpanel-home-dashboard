@@ -208,6 +208,7 @@ MenuPage Arranged(const HomeSetup& setup, const MenuPage& page)
     }
     const MenuPage shown = Dressed(page);
     MenuPage out{ .kind = MenuPage::Kind::Own, .name = shown.name, .icon = shown.icon };
+    out.of = page.kind;
     for (const Spot& spot : OfKind(setup, page.kind, rooms))
     {
         const std::string& id = spot.ids.front();
@@ -217,6 +218,32 @@ MenuPage Arranged(const HomeSetup& setup, const MenuPage& page)
         }
     }
     return out;
+}
+
+void JoinPages(const HomeSetup& before, HomeSetup& after)
+{
+    const auto idsOf = [](const HomeSetup& setup, MenuPage::Kind kind)
+    {
+        MenuPage page;
+        page.kind = kind;
+        return Arranged(setup, page).devices;
+    };
+    for (MenuPage& page : after.menu)
+    {
+        if (page.kind != MenuPage::Kind::Own || page.of == MenuPage::Kind::Own)
+        {
+            continue;
+        }
+        const std::vector<std::string> had = idsOf(before, page.of);
+        for (const std::string& id : idsOf(after, page.of))
+        {
+            if (!std::ranges::contains(had, id) && !std::ranges::contains(page.devices, id) &&
+                page.devices.size() < kMaxPageDevices)
+            {
+                page.devices.push_back(id);
+            }
+        }
+    }
 }
 
 int CountOf(const HomeSetup& setup, MenuPage::Kind kind)

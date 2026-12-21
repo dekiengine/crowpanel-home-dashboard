@@ -414,8 +414,12 @@ FetchedList FetchHome(const std::string& server, const std::string& token, const
     }
     auto until = Clock::now() + 15s;
     bool isShort = false;
-    constexpr int kEnergyId = 3;
-    constexpr int kHelpersId = 4;
+    // Home Assistant wants every id larger than the last
+    constexpr int kConfigId = 1;
+    constexpr int kListId = 2;
+    constexpr int kShortId = 3;
+    constexpr int kEnergyId = 4;
+    constexpr int kHelpersId = 5;
     // Whether the shorter list is still to be tried; asks for it
     const auto again = [&]
     {
@@ -423,7 +427,7 @@ FetchedList FetchHome(const std::string& server, const std::string& token, const
         {
             return false;
         }
-        socket.Send(TemplateMessage(2, kShortListTemplate));
+        socket.Send(TemplateMessage(kShortId, kShortListTemplate));
         return true;
     };
     while (!stop && socket.IsOpen() && Clock::now() < until)
@@ -447,7 +451,19 @@ FetchedList FetchHome(const std::string& server, const std::string& token, const
         }
         else if (type == "auth_ok")
         {
-            socket.Send(TemplateMessage(1, kListTemplate));
+            socket.Send(ConfigMessage(kConfigId));
+        }
+        else if (type == "result" && message["id"].Number() == kConfigId)
+        {
+            // While it starts it lists only what is there so far: the rest
+            // would look as if it had left the home
+            const std::string state = message["result"]["state"].Text();
+            if (!state.empty() && state != "RUNNING")
+            {
+                out.error = "Home Assistant is still starting. Try again in a minute.";
+                return out;
+            }
+            socket.Send(TemplateMessage(kListId, kListTemplate));
         }
         else if (type == "event")
         {

@@ -86,6 +86,8 @@ extern const std::string_view kDayTemplate;
 std::string EnergyChoiceMessage(int id);
 // Asks which entities are a device's settings or readings of itself
 std::string HelpersMessage(int id);
+// How it is set up; "state" says whether it has started.
+std::string ConfigMessage(int id);
 // Renaming in Home Assistant (HomeRename.h): which device an entity is of,
 // and the new name for that device or for the entity alone
 std::string WhichDeviceMessage(int id, std::string_view entity);

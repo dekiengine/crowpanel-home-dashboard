@@ -202,6 +202,11 @@ std::string HelpersMessage(int id)
     return Start(id, "config/entity_registry/list_for_display") + "}";
 }
 
+std::string ConfigMessage(int id)
+{
+    return Start(id, "get_config") + "}";
+}
+
 std::string EnergyChoice(const JsonView& prefs)
 {
     std::string out;

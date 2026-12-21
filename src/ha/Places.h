@@ -44,6 +44,9 @@ std::vector<Spot> OnPage(const MenuPage& page);
 // A page of a kind as one of somebody's own, with the devices it has now, its
 // name and its icon.
 MenuPage Arranged(const HomeSetup& setup, const MenuPage& page);
+// What `after` shows that `before` did not goes on the arranged pages of its
+// kind, after what is there.
+void JoinPages(const HomeSetup& before, HomeSetup& after);
 // How many devices of a kind the home has; for "More", how many cards.
 int CountOf(const HomeSetup& setup, MenuPage::Kind kind);
 // Whether the home has any of a kind.

@@ -151,6 +151,7 @@ void SmartHome::Wire()
                            if (m_Setup.follows && next.server == m_Setup.server)
                            {
                                KeepHidden(m_Setup, next);
+                               JoinPages(m_Setup, next);
                            }
                            m_Watch.LookAgain();
                            return ChangeSetup(next);
