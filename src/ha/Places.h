@@ -47,6 +47,8 @@ MenuPage Arranged(const HomeSetup& setup, const MenuPage& page);
 // What `after` shows that `before` did not goes on the arranged pages of its
 // kind, after what is there.
 void JoinPages(const HomeSetup& before, HomeSetup& after);
+// The first page of `menu` that shows the device: its name, empty for none.
+std::string PageWith(const HomeSetup& setup, std::span<const MenuPage> menu, std::string_view id);
 // How many devices of a kind the home has; for "More", how many cards.
 int CountOf(const HomeSetup& setup, MenuPage::Kind kind);
 // Whether the home has any of a kind.

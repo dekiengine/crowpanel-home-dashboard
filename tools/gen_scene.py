@@ -916,6 +916,10 @@ def build():
     group('Group header', SW / 2, 44)
     text('Greeting', 28, 300, 36, 'Hello', 'semibold', 26)
     text('Date', 28, 300, 63, '', 'regular', 15, DIM)
+    # Over both, while the line under the greeting opens something (Header)
+    notice = rect('Notice', 16, 16, 312, 80, CLEAR, radius=20, order=0)
+    button(notice, 296, 64)
+    notice.active = False
 
     # The door and the vacuum, each only while there is something to see to
     door = rect('Door', 322, 24, 452, 64, CLEAR, radius=20, order=0)
@@ -971,11 +975,11 @@ def build():
     bar.active = False
     text('Edit title', 28, 510, 36, 'Change your panel', 'semibold', 26, parent=bar)
     text('Edit hint', 28, 510, 63, 'Tap a pencil to change that part', 'regular', 15, DIM, parent=bar)
-    chip('Edit help', 530, 24, 626, 64, 'Help', order=1, size=15, parent=bar)
-    add = rect('Edit add', 636, 24, 740, 64, CHIP, radius=20, order=1, parent=bar)
-    button(add, 108, 52)
-    sprite('Edit add icon', 662, 44, 'icon_plus', 22, 22, order=2, parent=add)
-    text('Edit add text', 680, 738, 44, 'Add', 'medium', 15, order=2, parent=add)
+    chip('Edit help', 514, 24, 594, 64, 'Help', order=1, size=15, parent=bar)
+    add = rect('Edit add', 604, 24, 740, 64, CHIP, radius=20, order=1, parent=bar)
+    button(add, 140, 52)
+    sprite('Edit add icon', 630, 44, 'icon_plus', 22, 22, order=2, parent=add)
+    text('Edit add text', 648, 738, 44, 'Show more', 'medium', 15, order=2, parent=add)
     chip('Edit all', 750, 24, 870, 64, 'Everything', order=1, size=15, parent=bar)
     chip('Edit done', 880, 24, 1000, 64, 'Done', ACCENT, DARK_TEXT, order=1, size=15, kind='semibold', parent=bar)
     # How to change the panel: the first time, and from "Help". The shade
@@ -989,7 +993,7 @@ def build():
     text('Edit guide title', 254, 770, 136, 'How to change your panel', 'semibold', 24, order=42, parent=card)
     steps = (('pencil', 'Tap a pencil', 'Rename a page, give it another icon, or take it off'),
              ('bulb', 'Tap a tile', 'Make it bigger, move it, or take it off'),
-             ('plus', 'Tap Add page, or Add a device', 'A new button on the left, or more on a page'),
+             ('plus', 'Tap Show more', 'Put more on the panel: a device you have, a page, a button'),
              ('house', 'Tap the pencil on Home', 'Your rooms: their names, pictures and lights'))
     for i, (icon, head, line) in enumerate(steps):
         y = 200 + 70 * i
@@ -998,7 +1002,7 @@ def build():
         sprite('Edit guide icon %d' % i, 282, y, 'icon_' + icon, 22, 22, tint=DARK_TEXT, order=43, parent=dot)
         text('Edit guide head %d' % i, 322, 770, y - 11, head, 'semibold', 17, order=42, parent=card)
         text('Edit guide line %d' % i, 322, 770, y + 12, line, 'regular', 14, '#AEB9CBFF', order=42, parent=card)
-    text('Edit guide foot', 254, 600, 512, 'Tap Done when it looks right. Only Rename changes Home Assistant.',
+    text('Edit guide foot', 254, 600, 512, 'New devices are added in Home Assistant, not here. Only Rename changes something there.',
          'regular', 14, DIM, order=42, parent=card, h=44)
     chip('Edit guide ok', 616, 490, 770, 536, 'Got it', ACCENT, DARK_TEXT, order=42, size=16, kind='semibold',
          parent=card)

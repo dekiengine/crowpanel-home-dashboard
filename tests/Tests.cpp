@@ -2736,6 +2736,12 @@ void TestFollow()
     CHECK(own.of == Home::MenuPage::Kind::Lights && own.devices.size() == 5);
     std::erase(own.devices, "light.sofa");
     arranged.menu.push_back(own);
+    // Which page shows a device: one of a kind, an arranged one, or none. Home
+    // is no answer
+    CHECK(Home::PageWith(next, std::array{ Home::MenuPage{}, kind }, "light.loose") == "Lights");
+    CHECK(Home::PageWith(next, std::array{ Home::MenuPage{}, own }, "light.loose") == "Lights");
+    CHECK(Home::PageWith(next, std::array{ Home::MenuPage{}, own }, "light.sofa").empty());
+    CHECK(Home::PageWith(next, next.menu, "camera.door") == "Favourites");
     CHECK(Home::Follow(arranged, list) == arranged);
     CHECK(Home::FromJson(Home::JsonView::Parse(Home::ToJson(arranged))) == arranged);
     const Home::HomeList more("deki\nA\tliving\tLiving Room\nE\tlight.sofa\tSofa lamp\tliving\t\t\n"

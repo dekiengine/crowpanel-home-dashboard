@@ -134,9 +134,9 @@ void SmartHome::Wire()
 
     m_Art.Wire(parts);
     m_RoomArt.Wire(parts);
-    m_Header.Wire(
-        parts, [this] { m_Pages.ShowWifi(!m_Pages.WifiWanted()); },
-        [this] { m_SetupPage.Open(SetupPage::At::Settings); });
+    m_Header.Wire(parts, { .wifiChip = [this] { m_Pages.ShowWifi(!m_Pages.WifiWanted()); },
+                           .settings = [this] { m_SetupPage.Open(SetupPage::At::Settings); },
+                           .notice = [this] { m_SetupPage.Open(SetupPage::At::New); } });
     // Before its covers are buttons, which keep the size they have then
     m_More.Wire(parts, m_HasHome ? m_Setup : HomeSetup{});
     WireEdit(parts);

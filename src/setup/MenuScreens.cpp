@@ -151,13 +151,13 @@ void MenuScreens::ShowPageDevices(SetupView& view, size_t at)
     view.title = Dressed(m_State.MenuNow()[at]).name;
     view.note = [count]
     {
-        return std::string(count == 0 ? "Nothing here yet. Add devices to it."
+        return std::string(count == 0 ? "Nothing here yet. Choose devices for it."
                                       : "Tap a device to replace it. Arrows move it, the cross takes it off.");
     };
-    view.actions[0] = { .text = "Add devices",
+    view.actions[0] = { .text = "Choose devices",
                         .run = [this, at]
                         {
-                            m_Picker.PickIds("Add devices", Use::Tile, kMaxPageDevices,
+                            m_Picker.PickIds("Choose devices", Use::Tile, kMaxPageDevices,
                                              [this, at]() -> std::vector<std::string>&
                                              { return m_State.Menu()[at].devices; });
                         } };

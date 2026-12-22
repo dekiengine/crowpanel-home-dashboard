@@ -134,6 +134,7 @@ void SetupPage::GoTo(const Where& where)
         case At::NewPage: m_Screens.Push([this](SetupView& view) { m_Menu.ShowNewPage(view); }); break;
         case At::Rooms: m_Screens.Push([this](SetupView& view) { m_Rooms.ShowRooms(view); }); break;
         case At::Add: m_Screens.Push([this](SetupView& view) { ShowAdd(view); }); break;
+        case At::New: m_Screens.Push([this](SetupView& view) { ShowNew(view); }); break;
         case At::AddLight: m_Places.PickToAdd(0, Use::Light); break;
         case At::AddHeating: m_Places.PickToAdd(0, Use::Climate); break;
         case At::AddPlug: m_Places.PickToAdd(0, Use::Other); break;
@@ -257,7 +258,7 @@ void SetupPage::ShowMain(SetupView& view)
     {
         open("person", "Sign in again", "", [this] { m_SignIn.SignInTo(m_State.draft.server); });
     }
-    open("plus", "Add something", "", [this] { m_Screens.Push([this](SetupView& v) { ShowAdd(v); }); });
+    open("plus", "Show more on the panel", "", [this] { m_Screens.Push([this](SetupView& v) { ShowAdd(v); }); });
     open("house", "Rooms", std::format("{}", m_State.draft.rooms.size()),
          [this] { m_Screens.Push([this](SetupView& v) { m_Rooms.ShowRooms(v); }); });
     open("dots", "Menu on the left", Counted(m_State.MenuNow().size(), "button", "buttons"),
@@ -312,20 +313,71 @@ void SetupPage::CloseButtons(SetupView& view)
     }
 }
 
+std::vector<SetupLine> SetupPage::NewLines(size_t screens, bool all)
+{
+    std::vector<SetupLine> lines;
+    if (!m_Events.waiting)
+    {
+        return lines;
+    }
+    const std::vector<std::string> has = m_State.draft.Entities();
+    for (const std::string& id : m_Events.waiting())
+    {
+        const ListedDevice* device = m_State.home.Find(id);
+        if (!device || (!all && std::ranges::contains(has, id)))
+        {
+            continue;
+        }
+        const std::string page = PageWith(m_State.draft, m_State.MenuNow(), id);
+        lines.push_back({ .row = { .icon = "star",
+                                   .name = m_State.NameOf(*device),
+                                   .note = std::format("{} · {}", m_State.NoteOf(*device),
+                                                       page.empty() ? "on no page yet" : "on the page " + page),
+                                   .end = SetupRow::End::Open },
+                          .tap = [this, screens, picked = *device](RowTap)
+                          {
+                              m_State.added.clear();
+                              m_Places.Place(picked, screens);
+                          } });
+    }
+    return lines;
+}
+
+void SetupPage::ShowNew(SetupView& view)
+{
+    view.title = "New in Home Assistant";
+    view.warns = !m_Screens.Trouble().empty();
+    std::vector<SetupLine> lines = NewLines(m_Screens.Depth(), true);
+    // Once the home is there to list them, also when one of them left it
+    m_NewSeen = m_NewSeen || !m_State.home.Empty();
+    view.note = [this, any = !lines.empty()]
+    {
+        return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
+               : m_SignIn.Busy()            ? std::string("Getting your devices...")
+               : !m_State.added.empty()     ? m_State.added + " Tap Done to keep it."
+               : any ? std::string("Tap one to choose where it shows on the panel, or to hide it.")
+                     : std::string("Nothing new any more. Tap Done.");
+    };
+    CloseButtons(view);
+    m_Screens.LinesOf(view, std::move(lines));
+}
+
 void SetupPage::ShowAdd(SetupView& view)
 {
-    view.title = "Add something";
+    view.title = "Show more on the panel";
     view.warns = !m_Screens.Trouble().empty();
     view.note = [this]
     {
         return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
-               : !m_State.added.empty() ? m_State.added + " Add more, or tap Done."
-               : m_NewShown             ? std::string("New at home, in no area: tap one for a page, or to hide it.")
-                                        : std::string("Something new at home? Add it to Home Assistant first, then here.");
+               : !m_State.added.empty()
+                   ? m_State.added + " Pick more, or tap Done."
+                   : std::string("What Home Assistant has. A new device is added there, not here.");
     };
     CloseButtons(view);
     const size_t screens = m_Screens.Depth();
-    std::vector<SetupLine> lines;
+    // What came to the home and is in no area there, first
+    std::vector<SetupLine> lines = NewLines(screens, false);
+    m_NewSeen = m_NewSeen || !lines.empty();
     const auto open = [this, &lines](std::string icon, std::string name, std::string note, std::function<void()> run)
     {
         lines.push_back({ .row = { .icon = std::move(icon),
@@ -338,25 +390,7 @@ void SetupPage::ShowAdd(SetupView& view)
                               run();
                           } });
     };
-    // What came to the home and is in no area there, first
-    m_NewShown = false;
-    if (m_Events.waiting)
-    {
-        const std::vector<std::string> has = m_State.draft.Entities();
-        for (const std::string& id : m_Events.waiting())
-        {
-            const ListedDevice* device = m_State.home.Find(id);
-            if (!device || std::ranges::contains(has, id))
-            {
-                continue;
-            }
-            m_NewShown = true;
-            m_NewSeen = true;
-            open("plus", m_State.NameOf(*device), "New · " + m_State.NoteOf(*device),
-                 [this, screens, device = *device] { m_Places.Place(device, screens); });
-        }
-    }
-    open("plug", "A device", "A light, plug, heater, blind, sensor, lock...",
+    open("plug", "A device", "One you have in Home Assistant: a light, plug, blind, lock...",
          [this, screens] { m_Places.PickToAdd(screens); });
     if (m_State.MenuNow().size() < kMaxPages)
     {

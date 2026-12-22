@@ -99,6 +99,8 @@ public:
         ReplaceDevice,
         // Another name for a device, in Home Assistant; nothing else
         Rename,
+        // What came to the home since somebody last looked
+        New,
         // The cards
         Door,
         Media,
@@ -145,6 +147,10 @@ private:
     void CloseButtons(SetupView& view);
     void ShowMain(SetupView& view);
     void ShowAdd(SetupView& view);
+    void ShowNew(SetupView& view);
+    // The new devices, each to choose where it shows. `all`: also those that
+    // are on one of the pages already.
+    std::vector<SetupLine> NewLines(size_t screens, bool all);
     void ShowSettings(SetupView& view);
     // How the link is, under the button that opens this
     void ShowStatus();
@@ -153,9 +159,7 @@ private:
     const HomeSetup* m_Setup = nullptr;
     HomeLink* m_Link = nullptr;
     bool m_Open = false;
-    // The Add screen lists new devices that wait for a place, and somebody
-    // saw them since the page opened
-    bool m_NewShown = false;
+    // Somebody saw the new devices since the page opened
     bool m_NewSeen = false;
 
     SetupScreens m_Screens;

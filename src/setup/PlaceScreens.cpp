@@ -29,7 +29,7 @@ void PlaceScreens::PickToAdd(size_t screens, Use use)
                             m_Screens.Push([this, picked, screens](SetupView& v) { ShowPlaces(v, *picked, screens); });
                         },
                         .one = true,
-                        .note = "What the panel does not show yet comes first" });
+                        .note = "New ones go in Home Assistant first" });
 }
 
 void PlaceScreens::Place(const ListedDevice& device, size_t screens)
@@ -42,7 +42,7 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
 {
     const std::string name(device.name);
     const std::string id(device.id);
-    view.title = "Where does it go?";
+    view.title = "Where should it show?";
     view.leaves = true;
     view.note = [name] { return name; };
 
@@ -70,7 +70,7 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
                           .tap = [this, name, where, screens, add = std::move(add)](RowTap)
                           {
                               add();
-                              m_State.added = std::format("{} added to {}.", name, where);
+                              m_State.added = std::format("{} now shows in {}.", name, where);
                               m_Screens.LeaveTo(screens);
                           } });
     };
@@ -105,11 +105,14 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
         const std::string where = own.empty() ? std::string("no room") : std::string(own);
         if (Shows(m_State.draft, id))
         {
+            const std::string page = PageWith(m_State.draft, m_State.MenuNow(), id);
+            const std::string loose =
+                page.empty() ? std::string("On no page yet: pick one below") : std::format("On the page {}", page);
             lines.push_back(
                 { .row = { .icon = "house",
                            .name = "In " + where,
-                           .note = own.empty() ? "It has no area in Home Assistant: it is on the page of its kind"
-                                               : "Its area in Home Assistant: move it there" } });
+                           .note = own.empty() ? loose + ". For a room, give it an area in Home Assistant"
+                                               : std::string("Its area in Home Assistant: move it there") } });
             lines.push_back({ .row = { .icon = "close", .name = "Hide it" },
                               .tap =
                                   [this, name, id, screens](RowTap)
@@ -123,13 +126,13 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
         else
         {
             lines.push_back({ .row = { .icon = "house",
-                                       .name = "Show it in " + where,
+                                       .name = own.empty() ? std::string("Show it") : "Show it in " + where,
                                        .note = own.empty() ? "On the page of its kind" : "Its area in Home Assistant",
                                        .end = SetupRow::End::Open },
-                              .tap = [this, name, id, where, screens](RowTap)
+                              .tap = [this, name, id, screens](RowTap)
                               {
                                   ShowDevice(m_State.draft, m_State.home, id);
-                                  m_State.added = std::format("{} shows in {}.", name, where);
+                                  m_State.added = std::format("{} is on the panel now.", name);
                                   m_Screens.LeaveTo(screens);
                               } });
         }
@@ -186,7 +189,8 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
                                   [this, name, id, screens](size_t page)
                                   {
                                       m_State.Menu()[page].devices.push_back(id);
-                                      m_State.added = std::format("{} added to {}.", name, m_State.Menu()[page].name);
+                                      m_State.added =
+                                          std::format("{} now shows in {}.", name, m_State.Menu()[page].name);
                                       m_Screens.LeaveTo(screens);
                                   });
                           } });

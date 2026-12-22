@@ -423,9 +423,18 @@ void LiveHome::ShowNotice()
         case LinkState::BadToken: m_Panel->header.SetNotice("Home Assistant: sign in again"); break;
         case LinkState::Connecting: m_Panel->header.SetNotice("Connecting to Home Assistant..."); break;
         default:
-            m_Panel->header.SetNotice(m_Refused > 0.0f ? "Home Assistant could not do that"
-                                      : m_Waiting > 0  ? NewDevicesText(m_Waiting) + " · tap Edit, then Add"
-                                                       : std::string());
+            if (m_Refused > 0.0f)
+            {
+                m_Panel->header.SetNotice("Home Assistant could not do that");
+            }
+            else if (m_Waiting > 0)
+            {
+                m_Panel->header.SetNotice(NewDevicesText(m_Waiting) + " · tap to see", true);
+            }
+            else
+            {
+                m_Panel->header.SetNotice({});
+            }
             break;
     }
 }

@@ -27,7 +27,7 @@ void CardScreens::ShowScenes(SetupView& view)
                                  : scene.entity.empty() ? std::string("Made on the panel")
                                                         : m_State.NameOf(scene.entity);
         lines.push_back({ .row = { .icon = used ? "spark" : "plus",
-                                   .name = used ? scene.name : "Add one from Home Assistant",
+                                   .name = used ? scene.name : "Pick one from Home Assistant",
                                    .value = from,
                                    .end = SetupRow::End::Open,
                                    .up = used && i > 0,

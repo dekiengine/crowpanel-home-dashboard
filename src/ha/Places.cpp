@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <numeric>
 
 namespace Home
 {
@@ -197,6 +198,26 @@ std::vector<Spot> OnPage(const MenuPage& page)
         out.push_back({ .ids = { id }, .size = SizeOn(page, id) });
     }
     return out;
+}
+
+std::string PageWith(const HomeSetup& setup, std::span<const MenuPage> menu, std::string_view id)
+{
+    using Kind = MenuPage::Kind;
+    std::vector<int> rooms(setup.rooms.size());
+    std::iota(rooms.begin(), rooms.end(), 0);
+    for (const MenuPage& page : menu)
+    {
+        if (page.kind == Kind::Home || page.kind == Kind::More)
+        {
+            continue;
+        }
+        const std::vector<Spot> spots = page.kind == Kind::Own ? OnPage(page) : OfKind(setup, page.kind, rooms);
+        if (std::ranges::any_of(spots, [id](const Spot& spot) { return std::ranges::contains(spot.ids, id); }))
+        {
+            return Dressed(page).name;
+        }
+    }
+    return {};
 }
 
 MenuPage Arranged(const HomeSetup& setup, const MenuPage& page)

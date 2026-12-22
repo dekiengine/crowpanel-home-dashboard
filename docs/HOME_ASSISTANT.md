@@ -60,7 +60,7 @@ Tap **Edit** at the top. Everything you can change gets a pencil:
 - Tap a **button at the bottom** to change what it does.
 - The **button in the menu** with the pencil is the page you are on. Tap it to
   rename it, give it another icon or hide it.
-- The tile with a **+** puts a device on that page.
+- The tile with a **+** shows one more of your devices on that page.
 - Tap a **device** for its size and place, and **Rename** to give it another
   name. The new name is Home Assistant's own, so it is the same everywhere. The
   user the panel signed in with has to be an administrator for that.
@@ -70,8 +70,9 @@ the pencils show, a tap only opens settings. **Done** at the top ends it.
 
 Two more buttons are at the top then:
 
-- **Add** puts something on the panel: a device you had hidden, a page on the
-  menu or a scene button. A tap on a device says which room it is in, and
+- **Show more** puts something on the panel: a device you had hidden, a page on
+  the menu or a scene button. A new device is not added here but in Home
+  Assistant, and shows by itself. A tap on a device says which room it is in, and
   shows or hides it. Devices the panel does not show yet come first.
 - **Everything** is the list of all there is, also the weather and the order of
   your rooms.
@@ -121,8 +122,8 @@ Assistant's, always:
   yourself. One you delete is gone from the panel too.
 - While Home Assistant starts, the panel waits until it has all its devices.
 - A device with no area is in no room. It is on the page of its kind, and the
-  line under the greeting says **1 new device** until somebody looked at it in
-  **Edit**, **Add**.
+  line under the greeting says **1 new device**. Tap it to see which, to show it
+  in more places or to hide it. The line stays until somebody did.
 - Only what you switch or work counts as a device: the sensors, buttons and
   settings one brings along do not.
 

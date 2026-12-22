@@ -21,8 +21,15 @@ namespace Home
 class Header
 {
 public:
-    // `wifiChip`: the Wi-Fi chip tapped; `settings`: the gear beside it.
-    void Wire(const Parts& parts, std::function<void()> wifiChip, std::function<void()> settings);
+    struct Taps
+    {
+        std::function<void()> wifiChip;
+        // The gear beside it
+        std::function<void()> settings;
+        // The notice, while it opens something
+        std::function<void()> notice;
+    };
+    void Wire(const Parts& parts, Taps taps);
     // The degrees outside, such as "12°"; empty while they are not known.
     std::string Outside() const;
     void Update(float seconds, const HomeClock& clock, const WiFiPage& wifi);
@@ -39,7 +46,8 @@ public:
     void ShowWeather(std::optional<float> degrees, Sky sky);
     void HideWeather();
     // A line in place of the date, about something in the way; empty for none.
-    void SetNotice(const std::string& notice);
+    // `opens`: a tap on it does something.
+    void SetNotice(const std::string& notice, bool opens = false);
     void ShowFps(bool show) { m_ShowFps = show; m_ShownSecond = -1; }
 
 private:
@@ -65,6 +73,7 @@ private:
     std::array<Deki::Object*, 6> m_WeatherIcons{};
     std::optional<Sky> m_ShownSky;
     std::string m_Notice;
+    Deki::Object* m_NoticeTap = nullptr;
 
     bool m_ShowFps = false;
     float m_FpsSeconds = 0.0f;

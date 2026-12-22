@@ -9,13 +9,15 @@
 namespace Home
 {
 
-void Header::Wire(const Parts& parts, std::function<void()> wifiChip, std::function<void()> settings)
+void Header::Wire(const Parts& parts, Taps taps)
 {
     m_Greeting = parts.Get<Deki2D::TextComponent>("Greeting");
     m_Date = parts.Get<Deki2D::TextComponent>("Date");
     m_Clock = parts.Get<Deki2D::TextComponent>("Clock");
-    parts.Button("Wifi chip", std::move(wifiChip));
-    parts.Button("Settings chip", std::move(settings));
+    parts.Button("Wifi chip", std::move(taps.wifiChip));
+    parts.Button("Settings chip", std::move(taps.settings));
+    m_NoticeTap = ObjectOf(parts.Button("Notice", std::move(taps.notice)));
+    SetShown(m_NoticeTap, false);
     m_WifiIcons = { parts.Find("Wifi chip off"), parts.Find("Wifi chip low"), parts.Find("Wifi chip mid"),
                     parts.Find("Wifi chip full") };
     m_WifiDot = parts.Get<Deki2D::ShapeComponent>("Wifi chip dot");
@@ -60,8 +62,9 @@ void Header::HideWeather()
     }
 }
 
-void Header::SetNotice(const std::string& notice)
+void Header::SetNotice(const std::string& notice, bool opens)
 {
+    SetShown(m_NoticeTap, opens);
     if (notice != m_Notice)
     {
         m_Notice = notice;
