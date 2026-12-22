@@ -837,6 +837,16 @@ void TestList()
     CHECK(list.Find("light.a") && list.RoomOf(*list.Find("light.a")) == "Kitchen");
     CHECK(list.Pick(Use::Light, "").size() == 2 && list.Pick(Use::Any, "KITCHEN lamp able").size() == 1);
     CHECK(list.Pick(Use::Any, "nothing").empty());
+    // The kind somebody looks for a device under
+    const auto groupOf = [&list](std::string_view id) { return GroupOf(*list.Find(id)); };
+    CHECK(groupOf("light.a") == Group::Lights && groupOf("cover.g") == Group::Blinds);
+    CHECK(groupOf("switch.tv") == Group::Switches && groupOf("climate.k") == Group::Climate);
+    CHECK(groupOf("script.s") == Group::Scenes && groupOf("scene.n") == Group::Scenes);
+    CHECK(groupOf("sensor.t") == Group::Rooms && groupOf("sensor.p") == Group::Energy);
+    CHECK(groupOf("event.d") == Group::Openings);
+    CHECK(GroupOf({ .id = "sensor.x" }) == Group::Rest && GroupOf({ .id = "thing.new" }) == Group::Rest);
+    CHECK(GroupName(Group::Lights) == "Lights" && GroupIcon(Group::Blinds) == "blinds");
+    CHECK(GroupName(Group::Rest) == "Everything else" && GroupIcon(Group::Rest) == "dots");
     const HomeSetup setup = Suggest(list);
     CHECK(setup.rooms.size() == 2 && setup.rooms[0].floor == "Ground" && setup.rooms[1].name == "Bed");
     CHECK(setup.rooms[0].lights == std::vector<std::string>({ "light.a", "light.z" }));

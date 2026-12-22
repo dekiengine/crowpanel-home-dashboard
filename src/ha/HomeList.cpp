@@ -186,10 +186,86 @@ std::vector<uint16_t> HomeList::Pick(Use use, std::string_view search) const
     return out;
 }
 
-bool OnlyTells(const ListedDevice& device)
+Group GroupOf(const ListedDevice& device)
 {
+    struct Pair
+    {
+        std::string_view domain;
+        Group group;
+    };
+    static constexpr std::array kPairs{
+        Pair{ "light", Group::Lights },
+        Pair{ "cover", Group::Blinds },
+        Pair{ "switch", Group::Switches },
+        Pair{ "input_boolean", Group::Switches },
+        Pair{ "fan", Group::Switches },
+        Pair{ "humidifier", Group::Switches },
+        Pair{ "climate", Group::Climate },
+        Pair{ "water_heater", Group::Climate },
+        Pair{ "media_player", Group::Media },
+        Pair{ "remote", Group::Media },
+        Pair{ "camera", Group::Cameras },
+        Pair{ "lock", Group::Locks },
+        Pair{ "alarm_control_panel", Group::Locks },
+        Pair{ "siren", Group::Locks },
+        Pair{ "vacuum", Group::Helpers },
+        Pair{ "lawn_mower", Group::Helpers },
+        Pair{ "valve", Group::Helpers },
+        Pair{ "scene", Group::Scenes },
+        Pair{ "script", Group::Scenes },
+        Pair{ "automation", Group::Scenes },
+        Pair{ "button", Group::Scenes },
+        Pair{ "input_button", Group::Scenes },
+        Pair{ "binary_sensor", Group::Openings },
+        Pair{ "event", Group::Openings },
+    };
     const std::string_view domain = DomainOf(device.id);
-    return domain == "sensor" || domain == "binary_sensor" || domain == "event";
+    if (domain == "sensor")
+    {
+        const auto is = [&device](std::initializer_list<std::string_view> all)
+        { return std::ranges::find(all, device.cls) != all.end(); };
+        return is({ "temperature", "humidity" })                 ? Group::Rooms
+               : is({ "power", "energy", "voltage", "current" }) ? Group::Energy
+                                                                 : Group::Rest;
+    }
+    const auto found = std::ranges::find(kPairs, domain, &Pair::domain);
+    return found != kPairs.end() ? found->group : Group::Rest;
+}
+
+namespace
+{
+struct GroupLook
+{
+    std::string_view name;
+    std::string_view icon;
+};
+// In the order of Group
+constexpr std::array<GroupLook, kGroups> kGroupLooks{ {
+    { "Lights", "bulb" },
+    { "Blinds and gates", "blinds" },
+    { "Switches and fans", "plug" },
+    { "Climate", "flame" },
+    { "Music and TV", "play" },
+    { "Cameras", "camera" },
+    { "Locks and alarms", "lock" },
+    { "Vacuums and garden", "vacuum" },
+    { "Scenes and buttons", "spark" },
+    { "Temperature and humidity", "thermo" },
+    { "Doors, windows and motion", "door" },
+    { "Power and energy", "bolt" },
+    { "Everything else", "dots" },
+} };
+static_assert(static_cast<size_t>(Group::Rest) + 1 == kGroups);
+}
+
+std::string_view GroupName(Group group)
+{
+    return kGroupLooks[static_cast<size_t>(group)].name;
+}
+
+std::string_view GroupIcon(Group group)
+{
+    return kGroupLooks[static_cast<size_t>(group)].icon;
 }
 
 bool Fits(const ListedDevice& device, Use use)

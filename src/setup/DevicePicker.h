@@ -1,8 +1,9 @@
 #pragma once
 
 // Picking devices of the home, as Home Assistant lists them: any number of
-// them, ticked, or one. The list can be searched, and a home's thousands of
-// devices are only read when they are on the screen.
+// them, ticked, or one. A long list opens with the kinds there are, "Lights",
+// "Blinds", each a list of its own. It can be searched, and a home's thousands
+// of devices are only read when they are on the screen.
 
 #include "ha/HomeList.h"
 #include "setup/SetupScreens.h"
@@ -50,6 +51,30 @@ public:
                  std::function<void(std::string id, std::string name)> picked, std::optional<std::string> area = {});
 
 private:
+    struct One
+    {
+        std::string title{};
+        Use use = Use::Any;
+        std::string now{};
+        std::string none{};
+        std::function<void(std::string id, std::string name)> picked{};
+        std::optional<std::string> area{};
+        // How many screens there were before
+        size_t under = 0;
+    };
+    // `group`: only those of it, a screen on from the kinds
+    void ShowMany(Many many, std::optional<Group> group);
+    void ShowOne(One one, std::optional<Group> group);
+
+    // Those that fit, by kind, as places in the home's list
+    std::vector<uint16_t> Those(Use use, const std::optional<std::string>& area, std::optional<Group> group,
+                                std::string_view search) const;
+    // One line for each kind in `order`; none when the list is short enough,
+    // or all of one kind. `has`: those ticked, for how many there are.
+    std::vector<SetupLine> KindLines(const std::vector<uint16_t>& order,
+                                     const std::function<bool(std::string_view)>& has,
+                                     const std::function<void(Group)>& open) const;
+
     SetupScreens& m_Screens;
     SetupState& m_State;
 };

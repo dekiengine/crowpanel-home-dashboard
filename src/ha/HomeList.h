@@ -99,8 +99,29 @@ private:
     bool m_Whole = true;
 };
 
-// It tells something, such as a temperature, and there is nothing to set on it.
-bool OnlyTells(const ListedDevice& device);
+// What somebody looks for a device under, in the order the lists have them:
+// what can be used before what only tells something.
+enum class Group : uint8_t
+{
+    Lights,
+    Blinds,
+    Switches,
+    Climate,
+    Media,
+    Cameras,
+    Locks,
+    Helpers,
+    Scenes,
+    Rooms,
+    Openings,
+    Energy,
+    Rest,
+};
+inline constexpr size_t kGroups = 13;
+Group GroupOf(const ListedDevice& device);
+std::string_view GroupName(Group group);
+// Its icon (IconArt)
+std::string_view GroupIcon(Group group);
 
 bool Fits(const ListedDevice& device, Use use);
 

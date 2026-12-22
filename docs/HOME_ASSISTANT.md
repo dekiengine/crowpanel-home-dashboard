@@ -77,7 +77,10 @@ Two more buttons are at the top then:
 - **Everything** is the list of all there is, also the weather and the order of
   your rooms.
 
-A long list of devices has **Search devices** at the top. Type part of a name
+A long list of devices opens with the kinds there are, such as **Lights** or
+**Cameras**, and how many of each. Tap one to see only those.
+
+It has **Search devices** at the top, for all kinds at once. Type part of a name
 or of a room: the line under the box says at every letter how many fit, and
 which. Capitals and accents do not matter, so "lampara" finds "Lámpara".
 **Show** gives the list of those, and the cross all of them again.
