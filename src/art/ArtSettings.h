@@ -28,13 +28,6 @@ struct ArtSettings
         Medium,
         Full,
     };
-    enum class Night
-    {
-        // As by day
-        Same,
-        Dim,
-        Off,
-    };
 
     bool on = false;
     // Without a touch, until it shows
@@ -43,7 +36,6 @@ struct ArtSettings
     int everyMinutes = 30;
     Mat mat = Mat::None;
     Light light = Light::Medium;
-    Night night = Night::Dim;
     bool clock = false;
     // Where the pictures come from: empty for Home Assistant's photos when it
     // has any, else the panel's; kFromPanel for those only; or a folder of

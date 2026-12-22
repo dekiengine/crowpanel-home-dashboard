@@ -17,6 +17,7 @@
 #include "live/HomePhotos.h"
 #include "live/LiveLocks.h"
 #include "setup/ArtScreens.h"
+#include "setup/ScreenScreens.h"
 #include "setup/CardScreens.h"
 #include "setup/DevicePicker.h"
 #include "setup/LockCodeScreen.h"
@@ -62,11 +63,13 @@ public:
         std::function<void()> followAgain;
         // The picture, at once
         std::function<void()> art;
+        // The screen off, until a touch
+        std::function<void()> dark;
     };
 
     // `setup`: what the panel runs on. It is read whenever the page opens.
     void Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, HomeLink& link, const HomeSetup& setup,
-              Gallery& gallery, ArtSettings& artSettings, HomePhotos& photos, Events events);
+              Gallery& gallery, ArtSettings& artSettings, HomePhotos& photos, ScreenSettings& screen, Events events);
 
     // Where to open it: at one of the lists, or at the one thing somebody
     // tapped to change (EditMode), and then it closes after that.
@@ -164,6 +167,7 @@ private:
     CardScreens m_Cards{ m_Screens, m_State, m_Picker };
     PlaceScreens m_Places{ m_Screens, m_State, m_Picker, m_Menu };
     ArtScreens m_Art{ m_Screens };
+    ScreenScreens m_Screen{ m_Screens };
     LockCodeScreen m_Code{ m_Screens };
 
     Deki2D::TextComponent* m_Status = nullptr;

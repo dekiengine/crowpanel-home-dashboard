@@ -37,7 +37,9 @@
 #include "screen/MorePage.h"
 #include "screen/Pages.h"
 #include "screen/Rail.h"
+#include "screen/RoomLight.h"
 #include "screen/ScreenBrightness.h"
+#include "screen/ScreenSettings.h"
 #include "screen/TouchFeedback.h"
 #include "screen/Welcome.h"
 #include "screen/WiFiPage.h"
@@ -71,13 +73,13 @@ public:
     DEKI_EXPORT
     float fadeSpeed = 6.0f;
 
-    DEKI_TOOLTIP("How bright the screen is at night (22:00 to 06:00), once nobody has touched it for Dim After "
+    DEKI_TOOLTIP("How bright the screen is at night, when it is to dim, once nobody has touched it for Dim After "
                  "Seconds. A touch brings it back.")
     DEKI_RANGE(0.05f, 1.0f)
     DEKI_EXPORT
     float nightBrightness = 0.3f;
 
-    DEKI_TOOLTIP("Seconds without a touch, at night, before the screen dims.")
+    DEKI_TOOLTIP("Seconds without a touch, at night, before the screen dims or goes off.")
     DEKI_EXPORT
     float dimAfterSeconds = 60.0f;
 
@@ -181,12 +183,17 @@ private:
     Home::ArtSettings m_ArtSettings;
     // As they are kept
     Home::ArtSettings m_KeptArt;
+    Home::ScreenSettings m_ScreenSettings;
+    Home::ScreenSettings m_KeptScreen;
     Home::ArtScreen m_ArtScreen;
     Home::SetupPage m_SetupPage;
     Home::TouchFeedback m_Touch;
     // Seconds since the screen was last touched
     float m_Idle = 0.0f;
     Home::ScreenBrightness m_Screen;
+    Home::RoomLight m_RoomLight;
+    // Somebody switched the screen off, until the next touch
+    bool m_DarkNow = false;
 
     DekiRendering::CameraComponent* m_Camera = nullptr;
     size_t m_Listener = 0;

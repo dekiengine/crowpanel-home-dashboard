@@ -94,6 +94,7 @@ void ArtScreen::Close()
     }
     m_Next.reset();
     m_Dark = 0.0f;
+    m_Off = false;
     SetShown(m_Root, false);
     if (!std::exchange(m_Up, false))
     {
@@ -106,6 +107,26 @@ void ArtScreen::Close()
         m_Picture->sprite = nullptr;
     }
     m_Shown = {};
+}
+
+void ArtScreen::GoDark()
+{
+    Close();
+    m_Off = true;
+    m_Up = true;
+    SetPanel(false);
+    // Black, and nothing on it
+    if (m_Back)
+    {
+        m_Back->color = kBlack;
+    }
+    for (Deki::Object* part : { ObjectOf(m_Edge), ObjectOf(m_Picture), ObjectOf(m_Veil), ObjectOf(m_Time.text),
+                                ObjectOf(m_Time.haze), ObjectOf(m_Credit.text), ObjectOf(m_Credit.haze) })
+    {
+        SetShown(part, false);
+    }
+    SetShown(ObjectOf(m_Back), true);
+    SetShown(m_Root, true);
 }
 
 // Any of those picked but the last.
@@ -153,9 +174,17 @@ bool ArtScreen::Due(const ArtSettings& settings, std::string& picture)
     return due;
 }
 
-void ArtScreen::Update(float seconds, float idle, const ArtSettings& settings, const std::string& time)
+void ArtScreen::Update(float seconds, float idle, const ArtSettings& settings, const std::string& time, bool dark)
 {
     if (!m_Root || !m_Picture || !m_Veil)
+    {
+        return;
+    }
+    if (dark != m_Off)
+    {
+        dark ? GoDark() : Close();
+    }
+    if (dark)
     {
         return;
     }

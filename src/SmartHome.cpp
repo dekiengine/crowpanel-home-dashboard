@@ -23,6 +23,7 @@ using namespace Home;
 namespace
 {
 constexpr const char* kArtFile = "art.json";
+constexpr const char* kScreenFile = "screen.json";
 // There once the guide to changing the panel was read
 constexpr const char* kGuideFile = "edit-guide.txt";
 // assets/scenes/home.scene
@@ -83,6 +84,7 @@ SmartHome::~SmartHome()
 
 void SmartHome::Start()
 {
+    PrepareCameraMemory();
     m_Clock.Start();
     m_Setup = HomeStore::Load();
     m_HasHome = m_Setup.Configured();
@@ -143,7 +145,7 @@ void SmartHome::Wire()
     m_Touch.Wire(parts);
     m_Camera = parts.Get<DekiRendering::CameraComponent>("Camera");
     m_ArtScreen.Wire(parts, m_Gallery);
-    m_SetupPage.Wire(parts, m_Art, m_Touch, m_Link, m_Setup, m_Gallery, m_ArtSettings, m_Photos,
+    m_SetupPage.Wire(parts, m_Art, m_Touch, m_Link, m_Setup, m_Gallery, m_ArtSettings, m_Photos, m_ScreenSettings,
                      { .save =
                            [this](const HomeSetup& setup)
                        {
@@ -190,7 +192,8 @@ void SmartHome::Wire()
                            m_Watch.LookAgain();
                            ChangeSetup(m_Setup);
                        },
-                       .art = [this] { m_ArtScreen.ShowNow(); } });
+                       .art = [this] { m_ArtScreen.ShowNow(); },
+                       .dark = [this] { m_DarkNow = true; } });
     m_HasHome ? WireHome(parts) : WireWelcome(parts);
 }
 
@@ -311,10 +314,19 @@ void SmartHome::ReadArt()
     const std::string text = Store::Read(kArtFile);
     m_ArtSettings = ArtFromJson(JsonView::Parse(text), usual);
     m_KeptArt = m_ArtSettings;
+    // What to do at night was set with the art once
+    const ScreenSettings before{ .night = ScreenFromJson(JsonView::Parse(text), {}).night };
+    const std::string screen = Store::Read(kScreenFile);
+    m_ScreenSettings = ScreenFromJson(JsonView::Parse(screen), before);
+    m_KeptScreen = screen.empty() ? ScreenSettings{} : m_ScreenSettings;
 }
 
 void SmartHome::KeepArt()
 {
+    if (m_ScreenSettings != m_KeptScreen && Store::Write(kScreenFile, ToJson(m_ScreenSettings)))
+    {
+        m_KeptScreen = m_ScreenSettings;
+    }
     if (m_ArtSettings != m_KeptArt && Store::Write(kArtFile, ToJson(m_ArtSettings)))
     {
         m_KeptArt = m_ArtSettings;
@@ -383,6 +395,7 @@ void SmartHome::OnInput(const DekiInput::InputEvent& event)
         return;
     }
     m_Idle = 0.0f;
+    m_DarkNow = false;
     m_ArtScreen.Touched();
     if (!pointer)
     {
@@ -531,7 +544,8 @@ void SmartHome::Update()
     const std::string outside = m_Header.Outside();
     const std::string time = m_Clock.Text();
     m_ArtScreen.Update(seconds, m_Idle, m_ArtSettings,
-                       time + (time.empty() || outside.empty() ? "" : "  ·  ") + outside);
+                       time + (time.empty() || outside.empty() ? "" : "  ·  ") + outside,
+                       ScreenTarget() <= 0.0f && m_Screen.IsOff());
     m_Link.SetNetwork(m_WifiPage.IsOnline());
     std::optional<HomeLink::News> news = m_Link.TakeNews();
     if (news && news->setup && news->setup->id == HomeWatch::kJob)
@@ -550,7 +564,8 @@ void SmartHome::Update()
     {
         m_Clock.SetServer(*news->time);
     }
-    m_Photos.Update(seconds, news ? &*news : nullptr, m_ArtSettings, m_ArtScreen.IsUp() || m_SetupPage.IsOpen());
+    m_Photos.Update(seconds, news ? &*news : nullptr, m_ArtSettings,
+                    (m_ArtScreen.IsUp() && !m_ArtScreen.IsDark()) || m_SetupPage.IsOpen());
     m_SetupPage.Update(seconds, m_WifiPage.IsOnline());
     m_Edit.Update(seconds, m_HasHome && !m_Pages.SetupWanted() && !m_Pages.WifiWanted());
     if (std::exchange(m_Refresh, false) && m_RestartIn <= 0.0f)
@@ -575,7 +590,10 @@ void SmartHome::Update()
         UpdateWelcome(seconds);
     }
 
-    m_Screen.Update(seconds, ScreenTarget());
+    const float target = ScreenTarget();
+    // Not in the dark, nor when the camera may be wanted for a code
+    m_RoomLight.Update(m_ScreenSettings.light == ScreenSettings::Light::Room && target > 0.0f && !m_Pages.WifiWanted());
+    m_Screen.Update(seconds, target);
     m_Header.Update(Deki::Time::GetDeltaTimeF() * 0.001f, m_Clock, m_WifiPage);
     // Last: it lights what is held over the colours set this frame
     m_Touch.Update(seconds);
@@ -622,18 +640,33 @@ void SmartHome::UpdateWelcome(float seconds)
     }
 }
 
-// The screen dims at night once nobody has touched it for a while.
+// As it was set, with less under a picture; and at night dim or off once nobody
+// has touched it for a while.
 float SmartHome::ScreenTarget() const
 {
-    const int hour = m_Clock.Now().hour;
-    const bool nightHours = m_Clock.IsReal() && (hour >= 22 || hour < 6);
+    using Light = ScreenSettings::Light;
+    using Night = ScreenSettings::Night;
+    const ScreenSettings& set = m_ScreenSettings;
+    const bool night = m_Clock.IsReal() && set.IsNight(m_Clock.Now().hour) && m_Idle >= dimAfterSeconds;
+    if (m_DarkNow || (night && set.night == Night::Off))
+    {
+        return 0.0f;
+    }
+    float light = 1.0f;
+    if (set.light == Light::Room)
+    {
+        const std::optional<float> stops = m_RoomLight.Stops();
+        light = stops ? ScreenInRoom(*stops) : 1.0f;
+    }
+    else
+    {
+        constexpr std::array kLights{ 1.0f, 0.65f, 0.35f };
+        light = kLights[static_cast<size_t>(set.light)];
+    }
     if (m_ArtScreen.IsUp())
     {
-        constexpr std::array kLights{ 0.35f, 0.65f, 1.0f };
-        const float day = kLights[static_cast<size_t>(m_ArtSettings.light)];
-        return !nightHours || m_ArtSettings.night == ArtSettings::Night::Same ? day
-               : m_ArtSettings.night == ArtSettings::Night::Off               ? 0.0f
-                                                                              : std::min(day, nightBrightness);
+        constexpr std::array kArtLights{ 0.35f, 0.65f, 1.0f };
+        light *= kArtLights[static_cast<size_t>(m_ArtSettings.light)];
     }
-    return nightHours && m_Idle >= dimAfterSeconds ? nightBrightness : 1.0f;
+    return night && set.night == Night::Dim ? std::min(light, nightBrightness) : light;
 }

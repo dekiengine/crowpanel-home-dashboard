@@ -34,7 +34,6 @@ std::string Every(int minutes)
 
 const std::vector<std::string> kMats{ "Nothing: it fills the screen", "A white mat", "A dark mat" };
 const std::vector<std::string> kLights{ "Soft", "Medium", "Full" };
-const std::vector<std::string> kNights{ "As by day", "Dim", "Screen dark" };
 }
 
 void ArtScreens::Wire(const Parts& parts, Gallery& gallery, ArtSettings& settings, HomePhotos& photos,
@@ -183,8 +182,6 @@ void ArtScreens::ShowArt(SetupView& view)
            [this](size_t i) { m_ArtSettings->mat = static_cast<ArtSettings::Mat>(i); });
     choice("sun", "Brightness", kLights, static_cast<size_t>(art.light),
            [this](size_t i) { m_ArtSettings->light = static_cast<ArtSettings::Light>(i); });
-    choice("moon", "At night, 22:00 to 6:00", kNights, static_cast<size_t>(art.night),
-           [this](size_t i) { m_ArtSettings->night = static_cast<ArtSettings::Night>(i); });
     ticked("gauge", "Show the time on it", &ArtSettings::clock);
     if (fromHome)
     {

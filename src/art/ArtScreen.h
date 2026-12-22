@@ -22,7 +22,8 @@ class ArtScreen
 public:
     void Wire(const Parts& parts, Gallery& gallery);
     // `idle`: seconds since the last touch. `time`: what the clock on it says.
-    void Update(float seconds, float idle, const ArtSettings& settings, const std::string& time);
+    // `dark`: the screen is off, and there is no picture to see.
+    void Update(float seconds, float idle, const ArtSettings& settings, const std::string& time, bool dark);
     // At once, whatever the settings say about when.
     void ShowNow() { m_Now = true; }
     // The panel is wanted back; with the next Update, so that this touch is
@@ -30,6 +31,8 @@ public:
     void Touched() { m_Now = false; }
     // It has the whole screen: the panel under it is switched off.
     bool IsUp() const { return m_Up; }
+    // The same with the screen off, so that the touch that wakes it is on nothing
+    bool IsDark() const { return m_Off; }
 
 private:
     // Something written on the picture
@@ -41,6 +44,7 @@ private:
     };
 
     void Close();
+    void GoDark();
     // `picture`: that one, or any when it is empty.
     void AskNext(const ArtSettings& settings, const std::string& picture);
     // Whether it is time for another one: the time is up, a photo came to Home
@@ -73,6 +77,7 @@ private:
 
     bool m_Now = false;
     bool m_Up = false;
+    bool m_Off = false;
     // The one on the wall, and the one to follow
     Gallery::Ready m_Shown;
     std::optional<Gallery::Ready> m_Next;

@@ -14,7 +14,7 @@ namespace Home
 
 void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, HomeLink& link,
                      const HomeSetup& setup, Gallery& gallery, ArtSettings& artSettings, HomePhotos& photos,
-                     Events events)
+                     ScreenSettings& screen, Events events)
 {
     m_Link = &link;
     m_Setup = &setup;
@@ -35,6 +35,7 @@ void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
                      .typed = [this] { m_Code.Touched(); } });
     m_SignIn.Wire(parts, link, [this] { m_Screens.Restart([this](SetupView& view) { ShowMain(view); }); });
     m_Art.Wire(parts, gallery, artSettings, photos, [this] { m_Events.art(); });
+    m_Screen.Wire(screen, [this] { m_Events.dark(); });
     m_Code.Wire(parts, [this] { Close(); });
 
     m_Status = parts.Get<Deki2D::TextComponent>("Home status");
@@ -427,6 +428,12 @@ void SetupPage::ShowSettings(SetupView& view)
                                .value = m_Art.Summary(),
                                .end = End::Open },
                       .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { m_Art.ShowArt(v); }); } });
+    lines.push_back({ .row = { .icon = "moon",
+                               .name = "Screen and night",
+                               .note = "How bright it is, and when it dims or goes off",
+                               .value = m_Screen.Summary(),
+                               .end = End::Open },
+                      .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { m_Screen.Show(v); }); } });
     // The way back from following the home, and the way there again
     if (m_Events.before && m_Events.before())
     {

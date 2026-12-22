@@ -4,6 +4,7 @@
 #include "DekiQr.h"
 #include "Sprite.h"
 #include "SpriteComponent.h"
+#include "screen/RoomLight.h"
 
 #include <deki/providers/Memory.h>
 
@@ -61,9 +62,16 @@ void CodeScan::Wire(const Parts& parts)
 bool CodeScan::Start()
 {
     DekiCamera::IDekiCamera* camera = DekiCamera::Camera::GetCurrent();
-    if (m_On || !camera || !camera->Start())
+    if (m_On || !camera)
     {
         return m_On;
+    }
+    // What measures the light with it gives it back within a few frames
+    CameraTurn().lock();
+    if (!StartCamera(*camera))
+    {
+        CameraTurn().unlock();
+        return false;
     }
     m_On = true;
     {
@@ -107,6 +115,7 @@ void CodeScan::TurnOff()
     {
         camera->Stop();
     }
+    CameraTurn().unlock();
 }
 
 std::optional<std::string> CodeScan::Update()

@@ -1,6 +1,7 @@
 // Checks how the panel reads Home Assistant's messages and what it sends
 // back, and the link itself against a small stand-in server in this file.
 #include "art/ArtSettings.h"
+#include "screen/ScreenSettings.h"
 #include "art/Blend.h"
 #include "art/Glass.h"
 #include "art/OpeningArt.h"
@@ -670,7 +671,6 @@ void TestArt()
                      .everyMinutes = 1440,
                      .mat = ArtSettings::Mat::Dark,
                      .light = ArtSettings::Light::Full,
-                     .night = ArtSettings::Night::Off,
                      .clock = true,
                      .from = "media-source://media_source/local/Trips",
                      .fromName = "Trips" };
@@ -690,6 +690,32 @@ void TestArt()
 
     CHECK(InWords(1) == "1 minute" && InWords(30) == "30 minutes" && InWords(60) == "1 hour" &&
           InWords(1440) == "1 day");
+}
+
+void TestScreen()
+{
+    using Home::ScreenSettings;
+    const ScreenSettings set{
+        .light = ScreenSettings::Light::Room, .night = ScreenSettings::Night::Off, .from = 0, .until = 9
+    };
+    CHECK(Home::ScreenFromJson(JsonView::Parse(ToJson(set)), {}) == set);
+    CHECK(Home::ScreenFromJson(JsonView::Parse(""), set) == set);
+    CHECK(Home::ScreenFromJson(JsonView::Parse(R"({"light":4,"night":-1,"from":12,"until":"x"})"), set) == set);
+    CHECK(set.IsNight(0) && set.IsNight(8) && !set.IsNight(9) && !set.IsNight(23));
+    const ScreenSettings usual;
+    CHECK(usual.IsNight(22) && usual.IsNight(23) && usual.IsNight(0) && usual.IsNight(5));
+    CHECK(!usual.IsNight(6) && !usual.IsNight(21));
+    CHECK(Home::HourInWords(7) == "7:00");
+
+    // Twice the light is one stop more, however the sensor was set for it
+    const float lamp = Home::RoomStops(0.4f, 900.0f, 4.0f);
+    CHECK(std::fabs(Home::RoomStops(0.4f, 900.0f, 2.0f) - lamp - 1.0f) < 0.01f);
+    CHECK(std::fabs(Home::RoomStops(0.2f, 900.0f, 2.0f) - lamp) < 0.01f);
+    CHECK(Home::RoomStops(0.0f, 900.0f, 48.0f) == 0.0f);
+    // Never off, brighter with the light, and no more than there is
+    CHECK(Home::ScreenInRoom(0.0f) > 0.05f && Home::ScreenInRoom(0.0f) < 0.3f);
+    CHECK(Home::ScreenInRoom(5.0f) < Home::ScreenInRoom(6.0f));
+    CHECK(Home::ScreenInRoom(30.0f) == 1.0f);
 }
 
 void TestBlend()
@@ -2459,6 +2485,22 @@ void TestTravels()
     run(two, 4.1f);
     CHECK(!two.Take(id, closed));
     CHECK(!two.Learned());
+    // Home Assistant's times win, and what only the panel knows goes there
+    Home::Travels kept;
+    kept.Load("cover.a 160 80\ncover.b 200 0\n");
+    kept.Merge("cover.a 150 0\ncover.e tells\n");
+    CHECK(kept.Learned() == "cover.a 150 80\ncover.b 200 0\ncover.e tells\n");
+    CHECK(!kept.Learned());
+    kept.Merge("cover.a 140 80\ncover.b 200 0\ncover.e tells\n");
+    CHECK(!kept.Learned());
+    kept.Merge("");
+    CHECK(kept.Learned() == "cover.a 140 80\ncover.b 200 0\ncover.e tells\n");
+    Home::Travels fresh;
+    fresh.Merge("cover.a 140 80\n");
+    CHECK(!fresh.Learned());
+    const std::string note = Home::WriteNoteMessage(7, "cover.a 140 80\n");
+    CHECK(Home::JsonView::Parse(note)["value"].Text() == "cover.a 140 80\n");
+    CHECK(Home::JsonView::Parse(note)["key"].Text() == Home::JsonView::Parse(Home::ReadNoteMessage(8))["key"].Text());
     // One that never says where it is is not reckoned, nor one that is there
     Home::Entity simple;
     simple.state = "open";
@@ -2892,6 +2934,7 @@ int main()
     TestMeters();
     TestWords();
     TestArt();
+    TestScreen();
     TestBlend();
     TestPhoto();
     TestWallPhoto();

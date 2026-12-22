@@ -14,7 +14,8 @@ Tap the gear at the top and then **Art**.
   come with it.
 - **A new picture**: from every minute to once a day, or never.
 - **Around the picture**: nothing, a white mat, or a dark one.
-- **Brightness**, and what happens **at night**: dim, dark, or as by day.
+- **Brightness**: less than the panel's own, or the same. What happens at night
+  is under **Screen and night**, below.
 - **Show the time on it**: with the degrees outside.
 
 - **Photographers**: who took them.
@@ -44,6 +45,20 @@ Is there no My media, or does it say that the folder does not exist? Then Home
 Assistant has no `media` folder yet: make one beside `configuration.yaml`, or
 where [its guide](https://www.home-assistant.io/more-info/local-media/setup-media)
 says.
+
+## Screen and night
+
+Tap the gear at the top and then **Screen and night**.
+
+- **Brightness**: full, medium, soft, or **By the light in the room**. For that
+  the panel's camera looks for two seconds, three times a minute. Each picture
+  is boiled down to one number inside the panel: none is kept, shown or sent. It
+  is off until you pick it, and there only with a camera.
+- **At night**: the screen dims, goes off, or stays as by day, a minute after the
+  last touch. The first touch brings it back, and does nothing else.
+- **The night starts** and **ends** when you say. The panel has the time from
+  Home Assistant.
+- **Screen off now**: until you touch it.
 
 ## Pictures on an SD card
 

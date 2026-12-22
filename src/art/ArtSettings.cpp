@@ -49,10 +49,9 @@ std::string InWords(int minutes)
 std::string ToJson(const ArtSettings& settings)
 {
     std::string out = std::format(
-        R"({{"on":{},"after":{},"every":{},"mat":{},"light":{},"night":{},"clock":{},"from":{},"from_name":{},"hidden":[)",
+        R"({{"on":{},"after":{},"every":{},"mat":{},"light":{},"clock":{},"from":{},"from_name":{},"hidden":[)",
         settings.on, settings.afterMinutes, settings.everyMinutes, static_cast<int>(settings.mat),
-        static_cast<int>(settings.light), static_cast<int>(settings.night), settings.clock, JsonQuote(settings.from),
-        JsonQuote(settings.fromName));
+        static_cast<int>(settings.light), settings.clock, JsonQuote(settings.from), JsonQuote(settings.fromName));
     for (size_t i = 0; i < settings.hidden.size(); ++i)
     {
         out += (i > 0 ? "," : "") + JsonQuote(settings.hidden[i]);
@@ -68,7 +67,6 @@ ArtSettings ArtFromJson(const JsonView& json, const ArtSettings& usual)
     out.everyMinutes = OneOf(json["every"], kArtEvery, usual.everyMinutes);
     out.mat = Choice(json["mat"], usual.mat, 3);
     out.light = Choice(json["light"], usual.light, 3);
-    out.night = Choice(json["night"], usual.night, 3);
     out.clock = json["clock"].Bool(usual.clock);
     if (std::string from = json["from"].Text(); from.size() < kMaxFrom)
     {
