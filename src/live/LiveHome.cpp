@@ -9,6 +9,8 @@
 #include <chrono>
 #include <utility>
 
+#include <deki/LogSystem.h>
+
 namespace Home
 {
 
@@ -270,6 +272,12 @@ void LiveHome::Update(float seconds, const HomeLink::News* news, const HomeClock
     if (const std::optional<std::string> learned = m_Things.LearnedBlinds())
     {
         Store::Write(kBlindsFile, *learned);
+        // Not before it is known what is there: another panel's, or this one's
+        // from before it was set up anew
+        if (m_NoteRead)
+        {
+            m_Link->Keep(*learned);
+        }
     }
 
     if (m_SceneLit > 0.0f)
@@ -312,6 +320,13 @@ void LiveHome::Take(const HomeLink::News& news)
     m_Things.Take(news);
     m_Lists.Take(news);
     m_Locks.Take(news.answers);
+    if (news.note)
+    {
+        DEKI_LOG_INFO("SmartHome: Home Assistant keeps the times of %d blinds",
+                      static_cast<int>(std::ranges::count(*news.note, '\n')));
+        m_NoteRead = true;
+        m_Things.MergeBlinds(*news.note);
+    }
     if (news.refused)
     {
         m_Refused = kRefusedSeconds;

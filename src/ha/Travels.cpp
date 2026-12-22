@@ -209,7 +209,7 @@ const Entity* Travels::Real(std::string_view id) const
     return way != m_Ways.end() ? &way->second.real : nullptr;
 }
 
-void Travels::Load(std::string_view text)
+std::map<std::string, Travels::Whole, std::less<>> Travels::Read(std::string_view text)
 {
     // "cover.a 130 118": tenths of a second up and down, 0 for not known yet;
     // "cover.b tells"
@@ -226,6 +226,7 @@ void Travels::Load(std::string_view text)
         const float value = static_cast<float>(tenths) / 10.0f;
         return value >= kLeastSeconds && value <= kMostSeconds ? std::optional(value) : std::nullopt;
     };
+    std::map<std::string, Whole, std::less<>> all;
     while (!text.empty())
     {
         std::string_view line = next(text, '\n');
@@ -234,9 +235,33 @@ void Travels::Load(std::string_view text)
         const Whole whole{ .opens = seconds(first), .closes = seconds(line), .tells = first == "tells" };
         if (!id.empty() && (whole.opens || whole.closes || whole.tells))
         {
-            m_Whole.insert_or_assign(std::string(id), whole);
+            all.insert_or_assign(std::string(id), whole);
         }
     }
+    return all;
+}
+
+void Travels::Load(std::string_view text)
+{
+    m_Whole = Read(text);
+}
+
+void Travels::Merge(std::string_view text)
+{
+    std::map<std::string, Whole, std::less<>> kept = Read(text);
+    for (const auto& [id, mine] : m_Whole)
+    {
+        Whole& theirs = kept[id];
+        if (theirs.tells)
+        {
+            continue;
+        }
+        m_Learned = m_Learned || mine.tells || (mine.opens && !theirs.opens) || (mine.closes && !theirs.closes);
+        theirs.opens = theirs.opens ? theirs.opens : mine.opens;
+        theirs.closes = theirs.closes ? theirs.closes : mine.closes;
+        theirs.tells = mine.tells;
+    }
+    m_Whole = std::move(kept);
 }
 
 std::optional<std::string> Travels::Learned()

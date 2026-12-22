@@ -57,6 +57,7 @@ public:
 
     // How long each blind takes, as Travels keeps it
     void LoadBlinds(std::string_view text) { m_Travels.Load(text); }
+    void MergeBlinds(std::string_view text) { m_Travels.Merge(text); }
     std::optional<std::string> LearnedBlinds() { return m_Travels.Learned(); }
 
 private:

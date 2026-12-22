@@ -10,6 +10,8 @@ namespace Home
 
 namespace
 {
+constexpr std::string_view kNoteKey = "deki_home_panel.blinds";
+
 std::string List(const std::vector<std::string>& items)
 {
     std::string out = "[";
@@ -178,6 +180,17 @@ std::string TemplateMessage(int id, std::string_view text)
 std::string EnergyChoiceMessage(int id)
 {
     return Start(id, "energy/get_prefs") + "}";
+}
+
+std::string ReadNoteMessage(int id)
+{
+    return Start(id, "frontend/get_user_data") + ",\"key\":" + JsonQuote(kNoteKey) + "}";
+}
+
+std::string WriteNoteMessage(int id, std::string_view text)
+{
+    return Start(id, "frontend/set_user_data") + ",\"key\":" + JsonQuote(kNoteKey) + ",\"value\":" + JsonQuote(text) +
+           "}";
 }
 
 std::string WhichDeviceMessage(int id, std::string_view entity)

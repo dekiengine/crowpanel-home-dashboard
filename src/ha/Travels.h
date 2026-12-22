@@ -44,6 +44,9 @@ public:
 
     // The seconds each needs for the whole way, a line each, to be kept
     void Load(std::string_view text);
+    // The same as Home Assistant has it: that wins. What it lacks and the panel
+    // knows is news, as if it was just learned.
+    void Merge(std::string_view text);
     // The same, once after something was learned
     std::optional<std::string> Learned();
 
@@ -71,6 +74,7 @@ private:
     };
 
     static bool IsLate(const Way& way);
+    static std::map<std::string, Whole, std::less<>> Read(std::string_view text);
     float Seconds(std::string_view id, float from, float to) const;
     void Learn(const std::string& id, bool opens, float seconds);
 

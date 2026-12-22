@@ -138,6 +138,11 @@ those on the panel, the panel shows about where it is, from how long it took
 before, and puts it right as soon as Home Assistant knows. A small white mark on
 the bar is where it goes, and the picture shows that too, faintly.
 
+How long each blind takes is kept in Home Assistant, with the user the panel
+signed in as. Set the panel up anew, or use another one with the same user, and
+it is known again. Nothing has to be installed for that, and it is in Home
+Assistant's own backups.
+
 ### The menu on the left
 
 **Lights**, **Climate**, **Blinds**, **Security**, **Media** and **Switches**

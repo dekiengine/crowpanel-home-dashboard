@@ -116,6 +116,9 @@ public:
         std::optional<ListAnswer> list{};
         // What it was asked about its Media (Media)
         std::vector<MediaAnswer> media{};
+        // What the panel left there to be kept (Keep), each time the link is
+        // new; empty when that is nothing
+        std::optional<std::string> note{};
         // Home Assistant would not do something asked of it, that had no tag
         bool refused = false;
         // The home may have other devices than before: the link is new, or
@@ -160,6 +163,10 @@ public:
     // then none comes.
     bool Media(MediaAsk ask);
 
+    // Keeps this in Home Assistant, in the place of what was there. Dropped
+    // while not online: the next link starts with what is there (News::note).
+    void Keep(std::string note);
+
 private:
     using Clock = std::chrono::steady_clock;
 
@@ -175,6 +182,7 @@ private:
     void SendLook();
     void ReadList(const JsonView& message, bool event);
     void SendMedia();
+    void SendNote();
     void AskEnergy();
     void ReadDay(const std::string& text);
     void Lost(LinkState state);
@@ -205,6 +213,8 @@ private:
     int m_EntitiesId = 0;
     int m_TimeId = 0;
     int m_RegistryId = 0;
+    int m_NoteId = 0;
+    int m_KeepId = 0;
     int m_DayId = 0;
     int m_HoursId = 0;
     int m_StepsId = 0;
@@ -235,6 +245,7 @@ private:
     // Under m_Mutex
     std::vector<ServiceCall> m_Calls;
     std::vector<MediaAsk> m_Media;
+    std::optional<std::string> m_Note;
     std::optional<SetupJob> m_Job;
     std::optional<ListAsk> m_Look;
     bool m_LookChanged = false;

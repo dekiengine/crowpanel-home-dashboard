@@ -94,6 +94,10 @@ std::string WhichDeviceMessage(int id, std::string_view entity);
 std::string NameDeviceMessage(int id, std::string_view device, std::string_view name);
 std::string NameEntityMessage(int id, std::string_view entity, std::string_view name);
 std::string EnergyChoice(const JsonView& prefs);
+// What the panel learned, kept in Home Assistant with the user it signed in
+// as, so that it outlives the panel
+std::string ReadNoteMessage(int id);
+std::string WriteNoteMessage(int id, std::string_view text);
 
 // The time where the home is. Home Assistant says it again every minute.
 extern const std::string_view kTimeTemplate;

@@ -373,6 +373,7 @@ void HomeLink::Tend()
         SendCalls();
         SendLook();
         SendMedia();
+        SendNote();
         if (now >= m_EnergyAt)
         {
             m_EnergyAt = now + kEnergyEvery;
@@ -405,6 +406,7 @@ void HomeLink::Lost(LinkState state)
     m_TryAt = Clock::now() + std::chrono::seconds(wait);
     const std::lock_guard lock(m_Mutex);
     m_Calls.clear();
+    m_Note.reset();
     for (const auto& [id, serial] : std::exchange(m_MediaAsked, {}))
     {
         m_News.media.push_back({ .serial = serial, .lost = true });
@@ -521,6 +523,30 @@ void HomeLink::SendMedia()
     }
 }
 
+void HomeLink::Keep(std::string note)
+{
+    if (m_State != LinkState::Online)
+    {
+        return;
+    }
+    const std::lock_guard lock(m_Mutex);
+    m_Note = std::move(note);
+}
+
+void HomeLink::SendNote()
+{
+    std::optional<std::string> note;
+    {
+        const std::lock_guard lock(m_Mutex);
+        note.swap(m_Note);
+    }
+    if (note)
+    {
+        m_KeepId = m_NextId++;
+        Say(WriteNoteMessage(m_KeepId, *note));
+    }
+}
+
 void HomeLink::SendCalls()
 {
     std::vector<ServiceCall> calls;
@@ -596,6 +622,8 @@ void HomeLink::ReadMessage(const JsonView& message)
         Say(EventsMessage(m_RegistryId, "entity_registry_updated"));
         Say(EventsMessage(m_RegistryId + 1, "device_registry_updated"));
         Say(EventsMessage(m_RegistryId + 2, "area_registry_updated"));
+        m_NoteId = m_NextId++;
+        Say(ReadNoteMessage(m_NoteId));
         {
             const std::lock_guard lock(m_Mutex);
             m_News.devices = true;
@@ -661,6 +689,21 @@ void HomeLink::ReadMessage(const JsonView& message)
         const std::lock_guard lock(m_Mutex);
         m_News.media.push_back(std::move(answer));
         m_HasNews = true;
+        return;
+    }
+    if (id == m_NoteId)
+    {
+        if (done)
+        {
+            const std::lock_guard lock(m_Mutex);
+            m_News.note = message["result"]["value"].Text();
+            m_HasNews = true;
+        }
+        return;
+    }
+    if (id == m_KeepId)
+    {
+        // Not kept there, it is still on the panel
         return;
     }
     if (id == m_TimeId)

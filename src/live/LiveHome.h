@@ -126,6 +126,7 @@ private:
     float m_Refused = 0.0f;
     // New devices that wait for a place (HomeWatch)
     size_t m_Waiting = 0;
+    bool m_NoteRead = false;
     float m_SceneLit = 0.0f;
 };
 
