@@ -9,6 +9,7 @@
 #include "art/Photo.h"
 #include "cards/TileGrid.h"
 #include "common/HomeClock.h"
+#include "common/TextEdit.h"
 #include "ha/Can.h"
 #include "ha/Cards.h"
 #include "ha/Details.h"
@@ -2923,6 +2924,215 @@ void TestFollow()
     CHECK(Home::OfKind(none, Home::MenuPage::Kind::Plugs, {}).size() == 1);
 }
 
+// A line typed with a place in it, and the capitals of a phone's keyboard.
+void TestTyping()
+{
+    using Home::LetterCase;
+    using Home::TextEdit;
+    using Case = LetterCase::Case;
+    TextEdit edit;
+    edit.Set("L\xC3\xA1mpara");
+    CHECK(edit.At() == 8 && TextEdit::Count(edit.Text()) == 7);
+    // Never into the middle of a letter
+    edit.MoveTo(2);
+    CHECK(edit.At() == 1);
+    edit.MoveTo(3);
+    edit.Erase();
+    CHECK(edit.Text() == "Lmpara" && edit.At() == 1);
+    edit.Insert("\xC3\xA1", 7);
+    CHECK(edit.Text() == "L\xC3\xA1mpara" && edit.At() == 3);
+    // No more than fit
+    edit.Insert("x", 7);
+    CHECK(edit.Text() == "L\xC3\xA1mpara" && edit.At() == 3);
+    edit.MoveTo(0);
+    edit.Erase();
+    CHECK(edit.At() == 0 && edit.Text().size() == 8);
+    // Another keyboard types at the end, and it goes to the place
+    edit.Follow("L\xC3\xA1mparaZ", 20);
+    CHECK(edit.Text() == "ZL\xC3\xA1mpara" && edit.At() == 1);
+    edit.Follow("ZL\xC3\xA1mpar", 20);
+    CHECK(edit.Text() == "L\xC3\xA1mpara" && edit.At() == 0);
+    edit.Follow("Else", 20);
+    CHECK(edit.Text() == "Else" && edit.At() == 4);
+
+    LetterCase letters;
+    letters.Start(true);
+    edit.Set("");
+    letters.Typed(edit);
+    CHECK(letters.Now() == Case::Once);
+    edit.Insert("A", 20);
+    letters.Typed(edit);
+    CHECK(letters.Now() == Case::Small);
+    // One tap: the next letter only
+    letters.Press();
+    CHECK(letters.Now() == Case::Once);
+    edit.Insert("B", 20);
+    letters.Typed(edit);
+    CHECK(letters.Now() == Case::Small);
+    // A slow second tap takes it back, a quick one keeps them all
+    letters.Press();
+    letters.Update(1.0f);
+    letters.Press();
+    CHECK(letters.Now() == Case::Small);
+    letters.Update(1.0f);
+    letters.Press();
+    letters.Update(0.1f);
+    letters.Press();
+    CHECK(letters.Now() == Case::Locked);
+    edit.Insert("C", 20);
+    letters.Typed(edit);
+    CHECK(letters.Now() == Case::Locked);
+    letters.Press();
+    CHECK(letters.Now() == Case::Small);
+    // A new sentence, but not a number with a dot
+    edit.Set("Hi. ");
+    letters.Typed(edit);
+    CHECK(letters.Now() == Case::Once);
+    edit.Set("1.");
+    letters.Typed(edit);
+    CHECK(letters.Now() == Case::Small);
+    letters.Start(false);
+    edit.Set("");
+    letters.Typed(edit);
+    CHECK(letters.Now() == Case::Small);
+}
+
+// What the panel says to Home Assistant for another name, against a home that
+// answers: the last word on how a device is called is its friendly name.
+void TestRenaming()
+{
+    using Home::JsonView;
+    using Home::Renaming;
+    const auto done = [](int id, const std::string& result)
+    { return "{\"id\":" + std::to_string(id) + ",\"type\":\"result\",\"success\":true,\"result\":" + result + "}"; };
+    const auto says = [](int id, const std::string& text)
+    { return "{\"id\":" + std::to_string(id) + ",\"type\":\"event\",\"event\":{\"result\":\"" + text + "\"}}"; };
+    const auto tell = [](Renaming& r, const std::string& text) { return r.Take(JsonView::Parse(text)); };
+    const auto has = [](const std::string& text, std::string_view part)
+    { return text.find(part) != std::string::npos; };
+
+    // A lamp that is all its device is, which somebody named itself: the name
+    // goes to the device, and its own, which would be said twice, goes away
+    Renaming lamp("light.a", "Reading lamp");
+    CHECK(has(lamp.Begin(), "entity_registry/get\""));
+    CHECK(has(tell(lamp, done(1, R"({"device_id":"d1","name":"Bed Lamp 2"})")), "render_template"));
+    CHECK(tell(lamp, done(2, "null")).empty());
+    CHECK(has(tell(lamp, says(2, "deki\\nBed Bed Lamp 2\\nBed\\nlight.a\\nswitch.a_night\\nsensor.a")), "get_entries"));
+    const std::string named = tell(lamp, done(3, R"({"light.a":{"original_name":"Light"},
+        "switch.a_night":{"original_name":"Night"},"sensor.a":{"original_name":"Power"}})"));
+    CHECK(has(named, "device_registry/update") && has(named, "Reading lamp") && has(named, "\"id\":4"));
+    const std::string cleared = tell(lamp, done(4, "{}"));
+    CHECK(has(cleared, "\"name\":null") && has(cleared, "\"id\":5"));
+    CHECK(has(tell(lamp, done(5, "{}")), "friendly_name"));
+    CHECK(tell(lamp, done(6, "null")).empty() && !lamp.Done());
+    // Still the old one for a moment
+    CHECK(tell(lamp, says(6, "deki\\nBed Bed Lamp 2\\n")).empty() && !lamp.Done());
+    CHECK(tell(lamp, says(6, "deki\\nReading lamp\\n")).empty() && lamp.Done() && lamp.Why().empty());
+
+    // Home Assistant adds what kind it is: "Lamp Light"
+    Renaming kind("light.a", "Lamp");
+    kind.Begin();
+    tell(kind, done(1, R"({"device_id":"d1","name":null})"));
+    tell(kind, says(2, "deki\\nBed Light\\nBed\\nlight.a"));
+    CHECK(has(tell(kind, done(3, R"({"light.a":{"original_name":"Light"}})")), "device_registry/update"));
+    CHECK(has(tell(kind, done(4, "{}")), "friendly_name"));
+    CHECK(has(tell(kind, says(5, "deki\\nLamp Light\\n")), "\"name\":\"\""));
+    CHECK(tell(kind, done(6, "{}")).empty() && kind.Done());
+
+    // One of two sockets: itself, without the device's name in front
+    Renaming left("switch.left", "Plug Heater");
+    left.Begin();
+    tell(left, done(1, R"({"device_id":"d2","name":null})"));
+    tell(left, says(2, "deki\\nPlug Left\\nPlug\\nswitch.left\\nswitch.right"));
+    const std::string one =
+        tell(left, done(3, R"({"switch.left":{"original_name":"Left"},"switch.right":{"original_name":"Right"}})"));
+    CHECK(has(one, "entity_registry/update") && has(one, "Plug Heater"));
+    tell(left, done(4, "{}"));
+    const std::string shorter = tell(left, says(5, "deki\\nPlug Plug Heater\\n"));
+    CHECK(has(shorter, "\"name\":\"Heater\""));
+    CHECK(tell(left, done(6, "{}")).empty() && left.Done());
+
+    // An older home, where a device's name is no part of it, and no word of it
+    // for a while
+    Renaming old("light.a", "Lamp");
+    old.Begin();
+    tell(old, done(1, R"({"device_id":"d1","name":null})"));
+    tell(old, says(2, "deki\\nCeiling\\nBed\\nlight.a"));
+    tell(old, done(3, R"({"light.a":{"original_name":"Ceiling"}})"));
+    tell(old, done(4, "{}"));
+    CHECK(has(old.Waited(), "\"name\":\"Lamp\""));
+    CHECK(tell(old, done(6, "{}")).empty() && old.Done());
+
+    // No device at all, and somebody who may not
+    Renaming helper("switch.helper", "Party");
+    helper.Begin();
+    CHECK(has(tell(helper, done(1, R"({"device_id":null,"name":null})")), "\"name\":\"Party\""));
+    CHECK(tell(helper, done(2, "{}")).empty() && helper.Done());
+    Renaming guest("light.a", "Lamp");
+    guest.Begin();
+    CHECK(tell(guest, R"({"id":1,"type":"result","success":false,"error":{"code":"unauthorized"}})").empty());
+    CHECK(guest.Why().starts_with("Only an administrator") && !guest.Done());
+}
+
+// Tiles moved and made larger with a finger.
+void TestArranging()
+{
+    using namespace Home;
+    using Strings = std::vector<std::string>;
+    Strings all{ "a", "x", "b", "c", "y" };
+    // c, a, b of those that show; x and y stay
+    Reorder(all, { 3, 0, 2 });
+    CHECK(all == Strings({ "c", "x", "a", "b", "y" }));
+    Reorder(all, {});
+    CHECK(all.size() == 5);
+
+    CHECK(Pulled(TileSize::Small, 0, 0) == TileSize::Small && Pulled(TileSize::Small, 1, 0) == TileSize::Wide);
+    CHECK(Pulled(TileSize::Small, 0, 1) == TileSize::Big && Pulled(TileSize::Wide, 0, 1) == TileSize::Big);
+    CHECK(Pulled(TileSize::Wide, -1, 0) == TileSize::Small && Pulled(TileSize::Wide, 1, 0) == TileSize::Wide);
+    CHECK(Pulled(TileSize::Big, 0, -1) == TileSize::Wide && Pulled(TileSize::Big, -1, -1) == TileSize::Small);
+    CHECK(Pulled(TileSize::Big, 2, 2) == TileSize::Big);
+
+    // Four across, and a large one first
+    const std::vector<TileSize> sizes{ TileSize::Big, TileSize::Small, TileSize::Small, TileSize::Small };
+    const std::vector<Cell> cells = Pack(sizes, 4);
+    CHECK(PlaceAt(cells, 1, 1, 1) == 0 && PlaceAt(cells, 1, 0, 3) == 2);
+    // In no tile: after what is before it
+    CHECK(PlaceAt(cells, 0, 5, 0) == 3 && PlaceAt({}, 0, 1, 1) == 0);
+
+    HomeSetup setup = Sample();
+    const auto keys = [&setup]
+    {
+        std::string out;
+        for (const Spot& spot : InRoom(setup, 0))
+        {
+            out += std::string(KeyOf(spot)) + (spot.size == TileSize::Big ? "! " : " ");
+        }
+        return out;
+    };
+    CHECK(keys().starts_with("all.lights light.a light.b climate.k"));
+    setup.rooms[0].size = TileSize::Wide;
+    setup.rooms[0].order = { "light.b", "climate.k", "all.lights" };
+    setup.rooms[0].sizes = { { "climate.k", TileSize::Big } };
+    // What nobody moved comes after those
+    CHECK(keys().starts_with("light.b climate.k! all.lights light.a"));
+    CHECK(FromJson(JsonView::Parse(ToJson(setup))) == setup);
+
+    // A room can be larger than the others, and then needs two rows at once
+    const TileGrid rooms =
+        TileGrid::Of({ .rooms = true, .sizes = { TileSize::Big, TileSize::Small, TileSize::Small } });
+    CHECK(rooms.bands == 2 && rooms.columns == 3 && rooms.rows == 2);
+    CHECK(TileGrid::Of({ .rooms = true, .sizes = { TileSize::Wide, TileSize::Small } }).bands == 1);
+
+    // Home Assistant's news leaves all that as it is
+    const HomeList list("deki\nA\tliving\tLiving Room\nE\tlight.sofa\tSofa lamp\tliving\t\t\n");
+    HomeSetup ours = Follow(HomeSetup{}, list);
+    CHECK(ours.rooms.size() == 1);
+    ours.rooms[0].size = TileSize::Big;
+    ours.rooms[0].order = { "light.sofa" };
+    ours.rooms[0].sizes = { { "light.sofa", TileSize::Wide } };
+    CHECK(Follow(ours, list).rooms == ours.rooms);
+}
+
 void TestNames()
 {
     CHECK(Home::DetailsOf({ .ids = { "light.a" } }, {}).kind == "Light");
@@ -3000,6 +3210,9 @@ int main()
     TestBlindsByHand();
     TestNewDevices();
     TestNames();
+    TestTyping();
+    TestRenaming();
+    TestArranging();
     TestFollow();
     std::printf("%d checks, %d failed\n", s_Checked, s_Failed);
     return s_Failed == 0 ? 0 : 1;

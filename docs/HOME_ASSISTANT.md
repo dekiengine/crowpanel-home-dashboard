@@ -50,7 +50,16 @@ its rooms are Home Assistant's (see
 [Home Assistant decides what there is](#home-assistant-decides-what-there-is)).
 One thing you can change there from here: the name of a device.
 
-Tap **Edit** at the top. Everything you can change gets a pencil:
+Tap **Edit** at the top, or **hold a tile** for half a second: it comes off its
+place at once, and you can move it with the same finger. Everything you can
+change gets a pencil:
+
+- **Drag** a tile to where you want it. The others make room. Where there are
+  more tiles than fit, hold it for a moment first, as a quick move up or down
+  scrolls.
+- **Pull the corner** of a tile to make it larger or smaller: one place, two side
+  by side, or two by two. Rooms, the devices inside a room and every other page
+  work the same.
 
 - Tap a **room** for its picture, which of its lights and devices show, and the
   thermostat and sensors on its tile. Its name, and what is in it, you change
@@ -61,8 +70,8 @@ Tap **Edit** at the top. Everything you can change gets a pencil:
 - The **button in the menu** with the pencil is the page you are on. Tap it to
   rename it, give it another icon or hide it.
 - The tile with a **+** shows one more of your devices on that page.
-- Tap a **device** for its size and place, and **Rename** to give it another
-  name. The new name is Home Assistant's own, so it is the same everywhere. The
+- Tap a **device** on a page for its size and place, and **Rename** to give it
+  another name. The new name is Home Assistant's own, so it is the same everywhere. The
   user the panel signed in with has to be an administrator for that.
 
 You can go from page to page meanwhile. Nothing is switched by accident: while
@@ -169,8 +178,9 @@ left**. Holding one of its buttons down opens the same list.
   arrows move it.
 - **Add Security**, **Add Media** and the like add a button for a kind that has
   too few for one of its own, or that you hid.
-- Every page but **Home** is yours to arrange. Open one and tap **Edit**: tap a
-  tile to make it larger, move it or take it off, or tap **Add a device**. The
+- Every page but **Home** is yours to arrange. Open one and tap **Edit**: drag a
+  tile to move it, pull its corner to resize it, tap it to take it off, or tap
+  **Add a device**. The
   first change makes a page of a kind your own, with the devices it has then;
   from there on it stays as you arrange it and no longer changes with the home.
   **Choose its devices myself** in this list does the same.
@@ -186,8 +196,8 @@ Put what you like together on a page: the garden, the laundry, all your cameras.
    can be on it: lamps, plugs, fans, heaters, blinds, garage doors, locks,
    cameras, scenes, buttons, music players, and sensors such as windows, leaks,
    the washing machine or the power it uses.
-3. To arrange the page, or any page but **Home**, open it and tap **Edit**. Tap
-   a tile and choose below:
+3. To arrange the page, open it and tap **Edit**. Drag the tiles and pull their
+   corners, or tap one and choose below:
    **Small**, **Wide** or **Big**, the arrows to move it, **Replace** to put
    another device in its place, or **Remove**.
 

@@ -35,8 +35,8 @@ struct TileGrid
     static float FootOf(bool low);
 
     int columns = 1;
-    // The rows of tiles in one row of the scroll: two on somebody's own page,
-    // so that a large tile is never in two of them
+    // The rows of tiles in one row of the scroll: two where a tile can be that
+    // tall, so that it is never in two of them
     int bands = 1;
     int rows = 0;
     std::vector<Cell> cells{};

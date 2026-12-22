@@ -141,7 +141,13 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
         room.area = std::string(r.id);
         room.name = std::string(r.name);
         room.floor = levels ? std::string(r.floor) : std::string();
-        room.picture = before ? before->picture : std::string();
+        if (before)
+        {
+            room.picture = before->picture;
+            room.size = before->size;
+            room.order = before->order;
+            room.sizes = before->sizes;
+        }
         // The one on the room's tile: theirs while it is in the room, or the first
         const auto one = [&](Use use, const std::string& theirs)
         {
@@ -241,7 +247,13 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
         const auto before = std::ranges::find_if(setup.rooms, [](const RoomPlan& room) { return room.area.empty(); });
         RoomPlan room;
         room.name = "Home";
-        room.picture = before != setup.rooms.end() ? before->picture : std::string();
+        if (before != setup.rooms.end())
+        {
+            room.picture = before->picture;
+            room.size = before->size;
+            room.order = before->order;
+            room.sizes = before->sizes;
+        }
         std::vector<std::string> rest;
         for (std::string& id : next.loose)
         {

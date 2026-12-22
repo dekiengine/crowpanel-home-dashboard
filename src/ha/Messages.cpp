@@ -204,10 +204,15 @@ std::string NameDeviceMessage(int id, std::string_view device, std::string_view 
            ",\"name_by_user\":" + JsonQuote(name) + "}";
 }
 
-std::string NameEntityMessage(int id, std::string_view entity, std::string_view name)
+std::string WhichDevicesMessage(int id, const std::vector<std::string>& entities)
+{
+    return Start(id, "config/entity_registry/get_entries") + ",\"entity_ids\":" + List(entities) + "}";
+}
+
+std::string NameEntityMessage(int id, std::string_view entity, std::optional<std::string_view> name)
 {
     return Start(id, "config/entity_registry/update") + ",\"entity_id\":" + JsonQuote(entity) +
-           ",\"name\":" + JsonQuote(name) + "}";
+           ",\"name\":" + (name ? JsonQuote(*name) : std::string("null")) + "}";
 }
 
 std::string HelpersMessage(int id)

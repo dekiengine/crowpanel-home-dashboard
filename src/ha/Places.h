@@ -6,6 +6,7 @@
 
 #include "ha/HomeSetup.h"
 
+#include <algorithm>
 #include <span>
 #include <string>
 #include <vector>
@@ -36,6 +37,8 @@ bool Heats(std::string_view domain);
 // Everything in a room: its lights, as one first when there are several, its
 // heating, and the rest.
 std::vector<Spot> InRoom(const HomeSetup& setup, int room);
+// What a room's order and sizes call it
+std::string_view KeyOf(const Spot& spot);
 // Every device of one kind in `rooms`. The blinds, what keeps the home safe and
 // what plays are of the whole home.
 std::vector<Spot> OfKind(const HomeSetup& setup, MenuPage::Kind kind, std::span<const int> rooms);
@@ -67,5 +70,26 @@ struct Cell
     bool operator==(const Cell&) const = default;
 };
 std::vector<Cell> Pack(std::span<const TileSize> sizes, int across);
+// Which place among those tiles one has that is held over that cell; `held` is
+// the place it has now.
+size_t PlaceAt(std::span<const Cell> cells, size_t held, int row, int column);
+// A tile whose corner is pulled so many places to the right and down.
+TileSize Pulled(TileSize from, int wide, int tall);
 
+// `all` with some of it in another order: `order` has their places in it, as
+// they are to come. The others stay where they are.
+template <typename T>
+void Reorder(std::vector<T>& all, std::vector<size_t> order)
+{
+    std::vector<T> moved;
+    for (const size_t at : order)
+    {
+        moved.push_back(all[at]);
+    }
+    std::ranges::sort(order);
+    for (size_t i = 0; i < order.size(); ++i)
+    {
+        all[order[i]] = std::move(moved[i]);
+    }
+}
 }

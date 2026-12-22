@@ -36,7 +36,10 @@ public:
 
     // `setup`: which cards there are. `guided`: the guide was read before.
     void Wire(const Parts& parts, const HomeSetup& setup, bool guided, Events events);
-    void Set(bool on);
+    // `guide`: how it works shows by itself, the first time
+    void Set(bool on, bool guide = true);
+    // How it works lies over the page
+    bool Guiding() const { return m_On && m_GuideOpen; }
     bool On() const { return m_On; }
     // For the buttons that do nothing meanwhile (Parts)
     const bool* Flag() const { return &m_On; }

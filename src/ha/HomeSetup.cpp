@@ -191,18 +191,33 @@ constexpr std::array<PageKind, 9> kPageKinds{ {
 
 constexpr std::array<std::string_view, 3> kSizeKeys{ "small", "wide", "big" };
 
-std::string SizeList(const MenuPage& page)
+using Sizes = std::map<std::string, TileSize, std::less<>>;
+
+// Those of `ids` that have one
+std::string SizeList(const std::vector<std::string>& ids, const Sizes& sizes)
 {
     std::string out;
-    for (const std::string& id : page.devices)
+    for (const std::string& id : ids)
     {
-        if (const auto size = page.sizes.find(id); size != page.sizes.end())
+        if (const auto size = sizes.find(id); size != sizes.end())
         {
             out += (out.empty() ? "" : ",") + JsonQuote(id) + ":" +
                    JsonQuote(kSizeKeys[static_cast<size_t>(size->second)]);
         }
     }
     return out.empty() ? out : ",\"sizes\":{" + out + "}";
+}
+
+void ReadSizes(const JsonView& json, const std::vector<std::string>& ids, Sizes& sizes)
+{
+    for (const std::string& id : ids)
+    {
+        const auto size = std::ranges::find(kSizeKeys, json[id].Text());
+        if (size != kSizeKeys.end())
+        {
+            sizes[id] = static_cast<TileSize>(size - kSizeKeys.begin());
+        }
+    }
 }
 
 void ReadMenu(const JsonView& list, std::vector<MenuPage>& out)
@@ -228,14 +243,7 @@ void ReadMenu(const JsonView& list, std::vector<MenuPage>& out)
                     kPageKinds, [&](const PageKind& k)
                     { return of.empty() ? k.name == page.name && k.icon == page.icon : k.key == of; });
                 page.of = was != kPageKinds.end() ? was->kind : MenuPage::Kind::Own;
-                for (const std::string& id : page.devices)
-                {
-                    const auto size = std::ranges::find(kSizeKeys, item["sizes"][id].Text());
-                    if (size != kSizeKeys.end())
-                    {
-                        page.sizes[id] = static_cast<TileSize>(size - kSizeKeys.begin());
-                    }
-                }
+                ReadSizes(item["sizes"], page.devices, page.sizes);
             }
             out.push_back(std::move(page));
         });
@@ -255,7 +263,7 @@ std::string MenuList(const std::vector<MenuPage>& menu)
         out += (out.size() > 1 ? ",{" : "{") +
                Field("kind", std::ranges::find(kPageKinds, page.kind, &PageKind::kind)->key) + "," +
                Field("name", page.name) + "," + Field("icon", page.icon) + ",\"devices\":" + IdList(page.devices) +
-               SizeList(page);
+               SizeList(page.devices, page.sizes);
         if (page.of != MenuPage::Kind::Own)
         {
             out += "," + Field("of", std::ranges::find(kPageKinds, page.of, &PageKind::kind)->key);
@@ -378,10 +386,19 @@ std::string ToJson(const HomeSetup& setup)
     {
         const RoomPlan& room = setup.rooms[i];
         out += (i > 0 ? ",{" : "{") + Field("area", room.area) + "," + Field("name", room.name) + "," +
-               Field("floor", room.floor) +
-               ",\"lights\":" + IdList(room.lights) + ",\"devices\":" + IdList(room.devices) + "," +
-               Field("climate", room.climate) + "," + Field("temperature", room.temperature) + "," +
-               Field("humidity", room.humidity) + "," + Field("picture", room.picture) + "}";
+               Field("floor", room.floor) + ",\"lights\":" + IdList(room.lights) +
+               ",\"devices\":" + IdList(room.devices) + "," + Field("climate", room.climate) + "," +
+               Field("temperature", room.temperature) + "," + Field("humidity", room.humidity) + "," +
+               Field("picture", room.picture);
+        if (room.size != TileSize::Small)
+        {
+            out += "," + Field("size", kSizeKeys[static_cast<size_t>(room.size)]);
+        }
+        if (!room.order.empty())
+        {
+            out += ",\"order\":" + IdList(room.order) + SizeList(room.order, room.sizes);
+        }
+        out += "}";
     }
     out += "],\"blinds\":" + NamedList(setup.blinds) + ",\"scenes\":" + SceneList(setup.scenes) +
            ",\"menu\":" + MenuList(setup.menu);
@@ -409,6 +426,10 @@ HomeSetup FromJson(const JsonView& json)
             room.temperature = ReadEntity(item["temperature"]);
             room.humidity = ReadEntity(item["humidity"]);
             room.picture = Cut(item["picture"].Text(), kMaxName);
+            const auto size = std::ranges::find(kSizeKeys, item["size"].Text());
+            room.size = size != kSizeKeys.end() ? static_cast<TileSize>(size - kSizeKeys.begin()) : TileSize::Small;
+            ReadIds(item["order"], kMaxRoomTiles, room.order);
+            ReadSizes(item["sizes"], room.order, room.sizes);
             if (!room.name.empty() && setup.rooms.size() < kMaxRooms)
             {
                 setup.rooms.push_back(std::move(room));

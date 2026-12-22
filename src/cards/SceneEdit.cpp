@@ -1,6 +1,5 @@
 #include "cards/SceneEdit.h"
 
-#include "KeyboardComponent.h"
 #include "TextareaComponent.h"
 #include "ha/Words.h"
 
@@ -19,8 +18,7 @@ void SceneEdit::Wire(const Parts& parts, Events events)
     m_Typing = parts.Find("Scene edit typing");
     m_Title = parts.Get<Deki2D::TextComponent>("Scene edit title");
     m_Note = parts.Get<Deki2D::TextComponent>("Scene edit note");
-    m_Text = parts.Get<Deki2D::TextareaComponent>("Scene edit name");
-    m_Keys = parts.Get<Deki2D::KeyboardComponent>("Scene edit keys");
+    m_Typed.Wire(parts, "Scene edit name", "Scene edit keys");
     for (int p = 0; p < kParts; ++p)
     {
         Row& row = m_Rows[p];
@@ -60,9 +58,9 @@ void SceneEdit::Wire(const Parts& parts, Events events)
                                         Close();
                                     }));
     m_EmptyText = parts.Get<Deki2D::TextComponent>("Scene edit empty text");
-    if (m_Text)
+    if (Deki2D::TextareaComponent* box = m_Typed.Box())
     {
-        m_Text->AddOnSubmitCallback([this](const std::string&) { TakeName(); });
+        box->AddOnSubmitCallback([this](const std::string&) { TakeName(); });
     }
 }
 
@@ -105,22 +103,14 @@ void SceneEdit::ShowNaming(bool naming)
     SetShown(m_Typing, naming);
     if (naming)
     {
-        if (m_Text)
-        {
-            m_Text->SetText(m_Name);
-        }
-        if (m_Keys)
-        {
-            m_FirstLetter = m_Name.empty();
-            m_Keys->mode = m_Name.empty() ? Deki2D::KeyboardMode::Upper : Deki2D::KeyboardMode::Lower;
-        }
+        m_Typed.Start(m_Name, { .capitals = true, .most = 24, .placeholder = "Such as Good night" });
     }
     Show();
 }
 
 void SceneEdit::TakeName()
 {
-    std::string name = m_Text ? m_Text->text : std::string();
+    std::string name = m_Typed.Text();
     const size_t from = name.find_first_not_of(' ');
     if (from == std::string::npos)
     {
@@ -137,14 +127,10 @@ void SceneEdit::TakeName()
 
 void SceneEdit::Update(float seconds)
 {
+    m_Typed.Update(seconds);
     if (!m_Open)
     {
         return;
-    }
-    if (m_Naming && m_FirstLetter && m_Text && m_Keys && !m_Text->text.empty())
-    {
-        m_FirstLetter = false;
-        m_Keys->mode = Deki2D::KeyboardMode::Lower;
     }
     if (m_Sure > 0.0f)
     {

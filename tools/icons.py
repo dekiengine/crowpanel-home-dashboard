@@ -244,6 +244,41 @@ def pencil(i):
     i.hole(pts=[at(length - 4.9, -5.0), at(length - 4.9, 5.0)], w=1.5)
 
 
+def shift_arrow(top, foot):
+    return [(12, top), (20.4, top + 8.6), (16.0, top + 8.6), (16.0, foot), (8.0, foot), (8.0, top + 8.6), (3.6, top + 8.6)]
+
+
+def shift(i):
+    # Small letters: only the outline
+    pts = shift_arrow(3.6, 19.6)
+    i.line(pts + pts[:1])
+
+
+def shift_on(i):
+    pts = shift_arrow(3.6, 19.6)
+    ImageDraw.Draw(i.lines).polygon([i.P(x, y) for x, y in pts], fill=255)
+    i.line(pts + pts[:1])
+
+
+def shift_lock(i):
+    pts = shift_arrow(2.4, 16.0)
+    ImageDraw.Draw(i.lines).polygon([i.P(x, y) for x, y in pts], fill=255)
+    i.line(pts + pts[:1])
+    i.line([(8.0, 20.8), (16.0, 20.8)], w=2.2)
+
+
+def erase(i):
+    pts = [(8.4, 5.4), (21.2, 5.4), (21.2, 18.6), (8.4, 18.6), (2.6, 12.0)]
+    i.line(pts + pts[:1])
+    i.line([(11.8, 9.4), (17.0, 14.6)])
+    i.line([(17.0, 9.4), (11.8, 14.6)])
+
+
+def grip(i):
+    # Along a tile's round corner, to be pulled
+    i.arc(12, 12, 9, 0, 90, w=3.2)
+
+
 def plus(i):
     i.line([(12, 5.2), (12, 18.8)], w=2.0)
     i.line([(5.2, 12), (18.8, 12)], w=2.0)
@@ -593,6 +628,7 @@ ICONS = {
     'house': house, 'stop': stop, 'forward': forward, 'dots': dots, 'blinds': blinds, 'blinds_closed': blinds_closed, 'speaker': speaker, 'chevron': chevron, 'back': back,
     'close': close, 'check': check, 'search': search, 'solar': solar, 'camera': camera, 'grid': grid, 'wind': wind,
     'plug': plug, 'fan': fan, 'power': power, 'spark': spark,
+    'shift': shift, 'shift_on': shift_on, 'shift_lock': shift_lock, 'erase': erase, 'grip': grip,
 }
 
 

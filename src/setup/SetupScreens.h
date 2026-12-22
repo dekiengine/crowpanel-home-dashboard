@@ -7,6 +7,7 @@
 
 #include "common/IconArt.h"
 #include "common/Parts.h"
+#include "common/TypeBox.h"
 #include "ha/RoomPicture.h"
 #include "setup/SetupList.h"
 
@@ -18,12 +19,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-namespace Deki2D
-{
-class KeyboardComponent;
-class TextareaComponent;
-}
 
 namespace Home
 {
@@ -202,7 +197,6 @@ public:
 
 private:
     void Render();
-    void FocusText();
     void TakeTyped();
 
     struct Step
@@ -219,7 +213,6 @@ private:
     // The row that wants its second tap, and for how long
     int m_Sure = -1;
     float m_SureFor = 0.0f;
-    bool m_FirstLetter = false;
 
     Deki2D::TextComponent* m_Title = nullptr;
     // How far the title is from the edge, beside the arrow back
@@ -234,8 +227,7 @@ private:
     Deki::Object* m_MessagePart = nullptr;
     Deki::Object* m_IconPart = nullptr;
     Deki::Object* m_TypingPart = nullptr;
-    Deki2D::TextareaComponent* m_Text = nullptr;
-    Deki2D::KeyboardComponent* m_Keys = nullptr;
+    TypeBox m_Typed;
     Deki::Object* m_ShowSecret = nullptr;
     Deki2D::TextComponent* m_ShowText = nullptr;
     Deki2D::TextComponent* m_NextText = nullptr;

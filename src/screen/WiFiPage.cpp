@@ -2,7 +2,6 @@
 
 #include "DekiQr.h"
 #include "DekiWiFi.h"
-#include "KeyboardComponent.h"
 #include "TextareaComponent.h"
 
 #include <algorithm>
@@ -19,6 +18,7 @@ using DekiWifi::WiFiStatus;
 
 namespace
 {
+const TypeBox::Kind kPassword{ .secret = true, .most = 64, .placeholder = "Password" };
 constexpr const char* kTimeServer = "pool.ntp.org";
 constexpr size_t kRows = 6;
 // The list kept fresh while the page is open
@@ -85,8 +85,8 @@ void WiFiPage::Wire(const Parts& parts)
     parts.Button("Wifi scan", [this] { BeginCode(); });
     parts.Button("Wifi scan cancel", [this] { ShowSide(Side::Hint); });
     m_JoinTitle = parts.Get<Deki2D::TextComponent>("Wifi join title");
-    m_Password = parts.Get<Deki2D::TextareaComponent>("Wifi password");
-    m_Keys = parts.Get<Deki2D::KeyboardComponent>("Wifi keys");
+    m_Password.Wire(parts, "Wifi password", "Wifi keys");
+    m_Password.Start({}, kPassword);
     m_ShowText = parts.Get<Deki2D::TextComponent>("Wifi show text");
     m_Message = parts.Get<Deki2D::TextComponent>("Wifi message");
     m_Progress = parts.Get<Deki2D::TextComponent>("Wifi progress");
@@ -95,18 +95,15 @@ void WiFiPage::Wire(const Parts& parts)
     parts.Button("Wifi show",
                  [this]
                  {
-                     if (m_Password)
-                     {
-                         m_Password->password = !m_Password->password;
-                         SetText(m_ShowText, m_Password->password ? "Show" : "Hide");
-                     }
+                     m_Password.SetSecret(!m_Password.IsSecret());
+                     SetText(m_ShowText, m_Password.IsSecret() ? "Show" : "Hide");
                  });
     parts.Button("Wifi join", [this] { Join(); });
     parts.Button("Wifi cancel", [this] { ShowSide(Side::Hint); });
     parts.Button("Wifi try again", [this] { ShowSide(Side::Password); });
-    if (m_Password)
+    if (Deki2D::TextareaComponent* box = m_Password.Box())
     {
-        m_Password->AddOnSubmitCallback([this](const std::string&) { Join(); });
+        box->AddOnSubmitCallback([this](const std::string&) { Join(); });
     }
     ShowSide(Side::Hint);
 }
@@ -176,6 +173,7 @@ int WiFiPage::Bars(int rssi)
 
 void WiFiPage::Update(float seconds)
 {
+    m_Password.Update(seconds);
     m_Dots = std::fmod(m_Dots + seconds, 1000.0f);
     const bool online = IsOnline();
     SetShown(m_OfflineHint, !online);
@@ -245,10 +243,7 @@ void WiFiPage::Update(float seconds)
             DekiWifi::SavedNetwork::Save({ .ssid = m_Joining, .password = *std::move(m_JoiningPassword) });
             m_Saved = m_Joining;
             m_JoiningPassword.reset();
-            if (m_Password)
-            {
-                m_Password->SetText("");
-            }
+            m_Password.SetText({});
         }
         else if (status == WiFiStatus::WrongPassword || status == WiFiStatus::NotFound ||
                  status == WiFiStatus::Failed)
@@ -347,20 +342,14 @@ void WiFiPage::Pick(size_t row)
         if (std::optional<DekiWifi::Network> saved = DekiWifi::SavedNetwork::Load();
             saved && saved->ssid == m_Picked.ssid && !(m_Picked.secured && saved->password.empty()))
         {
-            if (m_Password)
-            {
-                m_Password->SetText("");
-            }
+            m_Password.SetText({});
             Join(std::move(saved->password));
             return;
         }
     }
     if (!m_Picked.secured)
     {
-        if (m_Password)
-        {
-            m_Password->SetText("");
-        }
+        m_Password.SetText({});
         Join();
         return;
     }
@@ -369,7 +358,7 @@ void WiFiPage::Pick(size_t row)
 
 void WiFiPage::Join()
 {
-    Join(m_Password && m_Picked.secured ? m_Password->text : std::string());
+    Join(m_Picked.secured ? m_Password.Text() : std::string());
 }
 
 void WiFiPage::Join(std::string password)
@@ -432,13 +421,9 @@ void WiFiPage::LookForCode(float seconds)
         return;
     }
     m_Picked = { .ssid = network->ssid, .secured = !network->password.empty() };
-    if (m_Password)
-    {
-        // Where a typed one is, to be put right when it does not work
-        m_Password->SetText(network->password);
-        m_Password->password = true;
-        SetText(m_ShowText, "Show");
-    }
+    // Where a typed one is, to be put right when it does not work
+    m_Password.Start(network->password, kPassword);
+    SetText(m_ShowText, "Show");
     Join();
 }
 
@@ -461,16 +446,8 @@ void WiFiPage::ShowSide(Side side)
         SetText(m_JoinTitle, std::format("Password for {}", m_Picked.ssid));
         const bool wrong = m_ShownStatus == WiFiStatus::WrongPassword && m_Joining == m_Picked.ssid;
         SetText(m_Message, wrong ? "That password did not work. Check it and try again." : std::string());
-        if (m_Password && !wrong)
-        {
-            m_Password->SetText("");
-            m_Password->password = true;
-            SetText(m_ShowText, "Show");
-        }
-        if (m_Keys)
-        {
-            m_Keys->mode = Deki2D::KeyboardMode::Lower;
-        }
+        m_Password.Start(wrong ? m_Password.Text() : std::string(), kPassword);
+        SetText(m_ShowText, "Show");
     }
 }
 

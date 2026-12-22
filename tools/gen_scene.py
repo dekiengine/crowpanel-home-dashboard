@@ -195,6 +195,17 @@ def switch(name, cx, cy, order=0):
     return sw
 
 
+def key_icons(name, cx, cy, w, h, order, size, parent):
+    """Shift, in its three states, and the key that takes a character away: over the
+    keys the keyboard writes a letter on (TypeBox). Its third row of four starts
+    and ends with those, each one and a half of ten wide."""
+    side, y = 0.425 * w, cy + h / 8
+    for art, tint in (('shift', TEXT), ('shift_on', ACCENT), ('shift_lock', ACCENT)):
+        sprite('%s %s' % (name, art.replace('_', ' ')), cx - side, y, 'icon_' + art, size, size, tint=tint, order=order,
+               parent=parent).active = False
+    sprite(name + ' erase', cx + side, y, 'icon_erase', size, size, tint=TEXT, order=order, parent=parent)
+
+
 def chip(name, x0, y0, x1, y1, label, color=CHIP, text_color=TEXT, order=0, size=13, kind='medium',
          parent=None):
     """A rounded button with a label in the middle."""
@@ -449,6 +460,7 @@ def wifi_page():
     shape(obj('Press', 764, 350, keys), 40, 50, '#3BC3FFAA', radius=6, order=o + 1)
     for k in range(31):
         text('Key%d' % k, 744, 784, 350, '', 'medium', 16, align='Center', order=o + 2, parent=keys)
+    key_icons('Wifi keys', 764, 350, 440, 236, o + 3, 22, side)
     chip('Wifi cancel', 744, 500, 856, 548, 'Cancel', order=o, size=15, parent=side)
     chip('Wifi join', 868, 500, 984, 548, 'Join', ACCENT, DARK_TEXT, order=o, size=16, kind='semibold',
          parent=side)
@@ -630,6 +642,7 @@ def setup_page():
     shape(obj('Press', 512, 403, keys), 88, 76, '#3BC3FFAA', radius=10, order=o + 1)
     for k in range(31):
         text('Key%d' % k, 472, 552, 403, '', 'medium', 22, align='Center', order=o + 2, parent=keys)
+    key_icons('Setup keys', 512, 403, 944, 338, o + 3, 30, part)
     GROUP[0] = None
 
 
@@ -872,6 +885,29 @@ def rail_item():
     return scene
 
 
+def board_tile(name, x, cy, order, parent=None):
+    """One tile, which RoomBoard sizes and fills."""
+    tile = rect(name, x - 92, cy - 80, x + 92, cy + 80, CHIP, radius=16, order=order, parent=parent)
+    button(tile, 184, 160)
+    # A camera's (LiveStills)
+    sprite('Picture', x, cy, None, 184, 160, order=order + 1, parent=tile).active = False
+    # A room's (RoomArt)
+    sprite('Side', x + 40, cy - 24, None, ROOM_WIDE, ROOM_TALL, order=order + 1, parent=tile).active = False
+    frame = obj('Frame', x, cy, tile)
+    shape(frame, 184, 160, ACCENT, radius=16, line=3.0, order=order + 3)
+    frame.active = False
+    badge = obj('Badge', x - 60, cy - 48, tile)
+    shape(badge, 38, 38, '#283244FF', kind='Ellipse', order=order + 1)
+    button(badge, 56, 56)
+    sprite('Icon', x - 60, cy - 48, 'icon_bulb', 27, 27, order=order + 2, parent=badge)
+    text('Corner', x - 34, x + 78, cy - 48, '', 'medium', 15, DIM, align='Right', order=order + 2, parent=tile)
+    text('Name', x - 78, x + 80, cy + 42, 'Room', 'medium', 16, order=order + 2, parent=tile)
+    text('State', x - 78, x + 80, cy + 62, '', 'regular', 13, DIM, order=order + 2, parent=tile)
+    # Its corner, to make it larger and smaller, while the page is changed
+    sprite('Grip', x + 76, cy + 64, 'icon_grip', 24, 24, order=order + 3, parent=tile).active = False
+    return tile
+
+
 def room_row():
     """A row of tiles: eight, which RoomBoard sizes and fills, or hides."""
     top, ids = list(TOP), _next_id[0]
@@ -883,22 +919,7 @@ def room_row():
     body = obj('Row body', cx, cy, row)
     for i in range(8):
         x = cx + 194 * (i % 4 - 1.5)
-        tile = rect('Tile %d' % i, x - 92, cy - 80, x + 92, cy + 80, CHIP, radius=16, order=3, parent=body)
-        button(tile, 184, 160)
-        # A camera's (LiveStills)
-        sprite('Picture', x, cy, None, 184, 160, order=4, parent=tile).active = False
-        # A room's (RoomArt)
-        sprite('Side', x + 40, cy - 24, None, ROOM_WIDE, ROOM_TALL, order=4, parent=tile).active = False
-        frame = obj('Frame', x, cy, tile)
-        shape(frame, 184, 160, ACCENT, radius=16, line=3.0, order=6)
-        frame.active = False
-        badge = obj('Badge', x - 60, cy - 48, tile)
-        shape(badge, 38, 38, '#283244FF', kind='Ellipse', order=4)
-        button(badge, 56, 56)
-        sprite('Icon', x - 60, cy - 48, 'icon_bulb', 27, 27, order=5, parent=badge)
-        text('Corner', x - 34, x + 78, cy - 48, '', 'medium', 15, DIM, align='Right', order=5, parent=tile)
-        text('Name', x - 78, x + 80, cy + 42, 'Room', 'medium', 16, order=5, parent=tile)
-        text('State', x - 78, x + 80, cy + 62, '', 'regular', 13, DIM, order=5, parent=tile)
+        board_tile('Tile %d' % i, x, cy, 3, body)
     scene = {'formatVersion': 1, 'objects': [row.json()]}
     TOP[:] = top
     _next_id[0] = ids
@@ -1003,7 +1024,7 @@ def build():
     collider(card, 580, 470)
     text('Edit guide title', 254, 770, 136, 'How to change your panel', 'semibold', 24, order=42, parent=card)
     steps = (('pencil', 'Tap a pencil', 'Rename a page, give it another icon, or take it off'),
-             ('bulb', 'Tap a tile', 'Make it bigger, move it, or take it off'),
+             ('bulb', 'Drag a tile', 'It goes where you drop it. Pull its corner to make it bigger'),
              ('plus', 'Tap Show more', 'Put more on the panel: a device you have, a page, a button'),
              ('house', 'Tap the pencil on Home', 'Your rooms: their names, pictures and lights'))
     for i, (icon, head, line) in enumerate(steps):
@@ -1073,6 +1094,8 @@ def build():
     chip('Board all 1', 904, 84, RIGHT, 124, 'Close all', color=CLEAR, text_color=ACCENT, order=3, size=15)
     text('Board note', 130, 590, 294, 'No rooms yet', 'regular', 15, DIM,
          align='Center', order=3).active = False
+    # The one under a finger that moves it, over all the others
+    board_tile('Board held', 360, 294, 20).active = False
     # The rows of tiles scroll in it; each is a room-row.scene
     scroll = obj('Board scroll', 360, 294)
     scroll.add('DekiInput::InputCollider', width=m(520), height=m(416), consumeInput=False, paddingBottom=0.0,
@@ -1140,6 +1163,7 @@ def build():
     shape(obj('Press', 818, 342, keys), 32, 60, '#3BC3FFAA', radius=6, order=12)
     for k in range(31):
         text('Key%d' % k, 798, 838, 342, '', 'medium', 16, align='Center', order=13, parent=keys)
+    key_icons('Scene edit keys', 818, 342, 348, 300, 14, 22, typing)
     chip('Scene edit cancel', 644, 516, 780, 568, 'Cancel', order=11, size=15, parent=typing)
     chip('Scene edit use', 788, 516, 992, 568, 'Next', ACCENT, DARK_TEXT, order=11, size=16, kind='semibold',
          parent=typing)
@@ -1162,7 +1186,7 @@ def build():
     # ---- Under the tiles of somebody's own page, while it is changed (TileTools)
     tools = obj('Tile tools', 552, 552, page_home)
     tools.active = False
-    text('Tile tools hint', LEFT, RIGHT, 552, 'Tap a tile to make it larger, move it, replace it or remove it', 'regular', 16, DIM,
+    text('Tile tools hint', LEFT, RIGHT, 552, 'Drag a tile to move it, or its corner to resize it. Tap it for more', 'regular', 16, DIM,
          align='Center', order=1, parent=tools)
     row = obj('Tile tools buttons', 552, 552, tools)
     row.active = False

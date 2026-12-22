@@ -17,6 +17,18 @@
 namespace Home
 {
 
+// How large a tile is: one place, two side by side, or two by two.
+enum class TileSize : uint8_t
+{
+    Small,
+    Wide,
+    Big,
+};
+
+// What a tile of several lights as one is called where the tiles of a room are
+// kept: no device of the home can be
+inline constexpr std::string_view kAllLights = "all.lights";
+
 struct RoomPlan
 {
     // Home Assistant's area it is: its id there. Empty until the panel first
@@ -34,6 +46,11 @@ struct RoomPlan
     std::vector<std::string> devices{};
     // The one on its tile (RoomPicture.h); empty for the one by its name
     std::string picture{};
+    // Its own tile among the rooms, and inside it the order of the tiles and
+    // the size of those somebody changed
+    TileSize size = TileSize::Small;
+    std::vector<std::string> order{};
+    std::map<std::string, TileSize, std::less<>> sizes{};
 
     bool operator==(const RoomPlan&) const = default;
 };
@@ -76,15 +93,6 @@ struct ScenePlan
     std::vector<KeptState> kept{};
 
     bool operator==(const ScenePlan&) const = default;
-};
-
-// How large a device's tile is on a page of somebody's own: one place, two side
-// by side, or two by two.
-enum class TileSize : uint8_t
-{
-    Small,
-    Wide,
-    Big,
 };
 
 // A page of the menu down the panel's left side.
@@ -172,6 +180,7 @@ inline constexpr size_t kMaxBlinds = 24;
 inline constexpr size_t kMaxScenes = 4;
 inline constexpr size_t kMaxRoomLights = 12;
 inline constexpr size_t kMaxRoomDevices = 24;
+inline constexpr size_t kMaxRoomTiles = 64;
 inline constexpr size_t kMaxKept = 400;
 inline constexpr size_t kMaxHidden = 400;
 inline constexpr size_t kMaxLoose = 96;

@@ -289,7 +289,10 @@ void SmartHome::WireBoard(const Parts& parts)
                        }
                    },
                    .blinds = [this](bool open) { m_Live.MoveBlinds(open); },
-                   .edit = [this](const RoomBoard::Edited& edited) { EditTile(edited); } });
+                   .edit = [this](const RoomBoard::Edited& edited) { EditTile(edited); },
+                   // Not with the guide over the tile that is held
+                   .hold = [this] { SetEditing(true, false); },
+                   .arrange = [this](const std::vector<RoomBoard::Placed>& tiles) { Arrange(tiles); } });
     m_Menu.Build();
     m_Rail.Wire(parts, m_Art, m_Touch, m_Menu.Pages(),
                 { .picked = [this](int page) { ShowPage(page); },
@@ -384,30 +387,54 @@ void SmartHome::Refresh()
 // ---------------------------------------------------------------------------
 // Touch
 
+bool SmartHome::TilesFree() const
+{
+    return m_HasHome && !m_SetupPage.IsOpen() && !m_Pages.SetupWanted() && !m_Pages.WifiWanted() &&
+           !m_ArtScreen.IsUp() && !m_ArtScreen.IsDark() && !m_Edit.Guiding() && !m_SceneKeeper.IsOpen() &&
+           m_Menu[m_Page].kind != MenuPage::Kind::More;
+}
+
 // Any touch (or click, or key) wakes the panel, and a touch ripples where it
-// lands.
+// lands. The tiles see where it goes from there.
 void SmartHome::OnInput(const DekiInput::InputEvent& event)
 {
     using Type = DekiInput::InputEventType;
     const bool pointer = event.type == Type::TouchDown || event.type == Type::MouseButtonDown;
-    if (!pointer && event.type != Type::KeyDown)
+    const bool moves = event.type == Type::TouchMove || event.type == Type::MouseMove;
+    const bool lifts = event.type == Type::TouchUp || event.type == Type::MouseButtonUp;
+    if (lifts)
+    {
+        m_Board.TouchUp();
+        return;
+    }
+    if (moves && !m_Board.Holding())
     {
         return;
     }
+    if (!pointer && !moves && event.type != Type::KeyDown)
+    {
+        return;
+    }
+    const bool free = TilesFree();
     m_Idle = 0.0f;
     m_DarkNow = false;
     m_ArtScreen.Touched();
-    if (!pointer)
-    {
-        return;
-    }
-    if (m_Camera)
+    if ((pointer || moves) && m_Camera)
     {
         const Deki::Engine& engine = Deki::Engine::GetInstance();
         Point at;
         m_Camera->ScreenToWorld(static_cast<float>(event.x), static_cast<float>(event.y), engine.GetScreenWidth(),
                                 engine.GetScreenHeight(), at.x, at.y);
+        if (moves)
+        {
+            m_Board.TouchMove(at);
+            return;
+        }
         m_Touch.Ripple(at);
+        if (free)
+        {
+            m_Board.TouchDown(at);
+        }
     }
 }
 
@@ -471,13 +498,79 @@ void SmartHome::WireEdit(const Parts& parts)
                   .guided = [] { Store::Write(kGuideFile, "read"); } });
 }
 
-void SmartHome::SetEditing(bool on)
+void SmartHome::SetEditing(bool on, bool guide)
 {
-    m_Edit.Set(on);
+    m_Edit.Set(on, guide);
     m_SceneKeeper.Close();
     m_Scenes.ShowEdit(on);
     m_Rail.ShowEdit(on);
     ShowBoard();
+}
+
+void SmartHome::Arrange(const std::vector<RoomBoard::Placed>& tiles)
+{
+    const auto page = static_cast<size_t>(m_Page);
+    if (m_Room >= 0 || m_Menu[page].kind == MenuPage::Kind::Home)
+    {
+        HomeSetup next = m_Setup;
+        if (m_Room >= 0)
+        {
+            RoomPlan& room = next.rooms[static_cast<size_t>(m_Room)];
+            room.order.clear();
+            room.sizes.clear();
+            for (const RoomBoard::Placed& tile : tiles)
+            {
+                room.order.push_back(tile.key);
+                if (tile.size != TileSize::Small)
+                {
+                    room.sizes[tile.key] = tile.size;
+                }
+            }
+        }
+        else
+        {
+            std::vector<size_t> order;
+            for (const RoomBoard::Placed& tile : tiles)
+            {
+                order.push_back(static_cast<size_t>(tile.room));
+                next.rooms[order.back()].size = tile.size;
+            }
+            Reorder(next.rooms, std::move(order));
+        }
+        if (!ChangeSetup(next))
+        {
+            ShowBoard();
+        }
+        return;
+    }
+
+    const int was = m_Board.Picked();
+    const std::string picked = was >= 0 ? m_Live.Spots()[static_cast<size_t>(was)].ids.front() : std::string();
+    m_Menu.MakeOwn(page);
+    m_Menu.Change(page,
+                  [&tiles](MenuPage& own)
+                  {
+                      std::vector<size_t> order;
+                      for (const RoomBoard::Placed& tile : tiles)
+                      {
+                          const auto at = std::ranges::find(own.devices, tile.key);
+                          if (at == own.devices.end())
+                          {
+                              continue;
+                          }
+                          order.push_back(static_cast<size_t>(at - own.devices.begin()));
+                          // A camera is large there unless it is said not to be
+                          if (SizeOn(own, tile.key) != tile.size)
+                          {
+                              own.sizes[tile.key] = tile.size;
+                          }
+                      }
+                      Reorder(own.devices, std::move(order));
+                  });
+    ShowBoard();
+    const std::vector<Spot>& spots = m_Live.Spots();
+    const auto now = std::ranges::find_if(spots, [&](const Spot& spot) { return spot.ids.front() == picked; });
+    m_Board.Pick(picked.empty() || now == spots.end() ? -1 : static_cast<int>(now - spots.begin()));
 }
 
 void SmartHome::EditTile(const RoomBoard::Edited& edited)
@@ -602,6 +695,10 @@ void SmartHome::Update()
 void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
 {
     m_Side.Ask();
+    if (m_Board.Holding())
+    {
+        m_Idle = 0.0f;
+    }
     // Not while somebody is at it: three seconds after the last touch
     m_Watch.Update(seconds, news, m_SetupPage.IsOpen() || m_SceneKeeper.IsOpen() || m_Idle < 3.0f);
     m_Live.Update(seconds, news, m_Clock.Now());

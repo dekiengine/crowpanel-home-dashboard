@@ -128,7 +128,21 @@ std::vector<Spot> InRoom(const HomeSetup& setup, int room)
             add(blind.entity);
         }
     }
+    // As somebody put them; what is new since, after those
+    const auto placeOf = [&plan](const Spot& spot)
+    { return std::ranges::find(plan.order, KeyOf(spot)) - plan.order.begin(); };
+    std::ranges::stable_sort(out, {}, placeOf);
+    for (Spot& spot : out)
+    {
+        const auto size = plan.sizes.find(KeyOf(spot));
+        spot.size = size != plan.sizes.end() ? size->second : TileSize::Small;
+    }
     return out;
+}
+
+std::string_view KeyOf(const Spot& spot)
+{
+    return spot.ids.size() > 1 ? kAllLights : std::string_view(spot.ids.front());
 }
 
 std::vector<Spot> OfKind(const HomeSetup& setup, MenuPage::Kind kind, std::span<const int> rooms)
@@ -289,6 +303,39 @@ int CountOf(const HomeSetup& setup, MenuPage::Kind kind)
 bool HasKind(const HomeSetup& setup, MenuPage::Kind kind)
 {
     return CountOf(setup, kind) > 0;
+}
+
+size_t PlaceAt(std::span<const Cell> cells, size_t held, int row, int column)
+{
+    size_t after = 0;
+    for (size_t i = 0; i < cells.size(); ++i)
+    {
+        const Cell& cell = cells[i];
+        if (row >= cell.row && row < cell.row + cell.tall && column >= cell.column && column < cell.column + cell.wide)
+        {
+            return i;
+        }
+        // In a hole, or past the last: behind what is before it
+        if (i != held && (cell.row < row || (cell.row == row && cell.column < column)))
+        {
+            after = i < held ? i + 1 : i;
+        }
+    }
+    return std::min(after, cells.empty() ? 0 : cells.size() - 1);
+}
+
+TileSize Pulled(TileSize from, int wide, int tall)
+{
+    if (from == TileSize::Big)
+    {
+        return wide < 0 ? TileSize::Small : tall < 0 ? TileSize::Wide : TileSize::Big;
+    }
+    if (tall > 0)
+    {
+        return TileSize::Big;
+    }
+    return from == TileSize::Wide ? (wide < 0 ? TileSize::Small : TileSize::Wide)
+                                  : (wide > 0 ? TileSize::Wide : TileSize::Small);
 }
 
 std::vector<Cell> Pack(std::span<const TileSize> sizes, int across)

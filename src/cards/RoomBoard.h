@@ -72,6 +72,16 @@ public:
         std::string floor{};
     };
 
+    // A tile in its place, as somebody dragged them
+    struct Placed
+    {
+        // The room it is of; -1 for a device
+        int room = -1;
+        // KeyOf the device's
+        std::string key{};
+        TileSize size = TileSize::Small;
+    };
+
     struct Events
     {
         // The page is of these from now on (Sources::things)
@@ -90,6 +100,10 @@ public:
         std::function<void(const std::vector<int>& rooms)> lightsOff;
         std::function<void(bool open)> blinds;
         std::function<void(const Edited& edited)> edit;
+        // A tile was held down: the page is to be changed (Page::editing)
+        std::function<void()> hold;
+        // The tiles that show, in their new order and sizes
+        std::function<void(const std::vector<Placed>& tiles)> arrange;
     };
 
     struct Sources
@@ -147,6 +161,16 @@ public:
     void Pick(int tile);
     int Picked() const { return m_Picked; }
 
+    // Moving and sizing the tiles with a finger, in the scene: a tile that is
+    // held comes off its place and goes where the finger takes it, and the
+    // others make room; its corner makes it larger and smaller. These see
+    // every touch while nothing is over the page.
+    void TouchDown(Point at);
+    void TouchMove(Point at);
+    void TouchUp();
+    // A tile is under the finger, or on its way to its place
+    bool Holding() const { return m_Hold.kind != Hold::Kind::None; }
+
     // The pictures of the cameras it shows now
     void AddWants(std::vector<LiveStills::Want>& wants) const;
     void ShowPictures(const LiveStills& stills);
@@ -163,6 +187,9 @@ private:
         int room = -1;
         int thing = -1;
         Cell cell{};
+        TileSize size = TileSize::Small;
+        // How far off its place it still is, in pixels, right and down
+        Point off{};
         // How lit its tile is drawn, 0 to 1
         float shown = 0.0f;
 
@@ -179,6 +206,8 @@ private:
         Deki2D::SpriteComponent* picture = nullptr;
         // A room's, beside its button
         Deki2D::SpriteComponent* side = nullptr;
+        // The corner to pull, while the page is changed
+        Deki2D::SpriteComponent* grip = nullptr;
         // Round the picked one while the page is changed: a picture hides its colour
         Deki2D::ShapeComponent* frame = nullptr;
         Deki2D::TextComponent* corner = nullptr;
@@ -194,6 +223,44 @@ private:
         // Keeps the tiles on whole pixels while the slot moves between them
         Deki::Object* body = nullptr;
         std::array<Tile, kTiles> tiles{};
+        // Of the scroll
+        int index = -1;
+    };
+    // The finger on a tile, and what it does to it.
+    struct Hold
+    {
+        enum class Kind : uint8_t
+        {
+            None,
+            // Down, and not yet long enough or far enough for either
+            Waiting,
+            Moving,
+            Sizing,
+            // Let go: it glides onto its place
+            Landing,
+        };
+        Kind kind = Kind::None;
+        // Of m_Items
+        int item = -1;
+        // Its corner is what is held
+        bool corner = false;
+        // The page was to be changed already
+        bool editing = false;
+        Point down{};
+        Point now{};
+        float seconds = 0.0f;
+        // Where on the tile the finger is: -0.5 to 0.5
+        Point on{};
+        // The size it had, and a place's then, in pixels: with a larger tile the
+        // others can become less tall, and the finger would be elsewhere
+        TileSize from = TileSize::Small;
+        float placeWide = 0.0f;
+        float placeTall = 0.0f;
+        // The cell that was looked at last
+        int row = -1;
+        int column = -1;
+        // Something is in another place now, or another size
+        bool changed = false;
     };
     struct Floor
     {
@@ -215,9 +282,39 @@ private:
     TileLook LookOf(const Item& item) const;
     float LitOf(const Item& item) const;
     void Press(const Item& item, bool badge);
-    void ShowFloor(int floor);
+    void ShowFloor(int floor, bool fromTop = true);
     // The tiles of it: what they are of, and where they go.
     void Fill(bool fromTop);
+    void Lay(bool fromTop);
+    std::vector<TileSize> SizesNow() const;
+    TileGrid GridFor(std::vector<TileSize> sizes) const;
+    static Tile TileOf(Deki::Object* o);
+    void ShowRowOf(int item);
+
+    // Moving and sizing (RoomBoardHold.cpp)
+    int ItemAt(Point at, Point& on, bool& corner) const;
+    // The same tile, after the list was made anew
+    int SameItem(const Item& item, const std::string& key) const;
+    void PickUp();
+    void Take();
+    void UpdateHold(float seconds);
+    void Carry(float seconds);
+    void Pull();
+    void Land(float seconds);
+    void LetGo();
+    void DropHold();
+    // The tiles where they go now, on their way there from where they were.
+    void Reflow(const std::vector<Point>& were);
+    std::vector<Point> PlacesNow() const;
+    Point PlaceOf(const Item& item) const;
+    void PlaceHeld(Point middle);
+    bool Slide(float seconds);
+    bool IsHeld(const Item& item) const
+    {
+        return (m_Hold.kind == Hold::Kind::Moving || m_Hold.kind == Hold::Kind::Landing) && m_Hold.item >= 0 &&
+               &item == &m_Items[static_cast<size_t>(m_Hold.item)];
+    }
+    bool IsPicked(const Item& item) const;
     // What is over the tiles: the floors or a title, and the buttons for all.
     void ShowTop();
     void ShowFloors(float room);
@@ -282,6 +379,11 @@ private:
     std::vector<Spot> m_Spots;
     std::vector<Item> m_Items;
     int m_Picked = -1;
+    // The room somebody last moved or sized, by its name: it has the frame
+    std::string m_PickedRoom;
+    Hold m_Hold;
+    // What is under the finger, over all the others
+    Tile m_Held;
     bool m_HasCameras = false;
     bool m_Covered = false;
     // Covered or uncovered since the last frame: the tiles move next frame,

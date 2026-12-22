@@ -81,10 +81,12 @@ std::string HelpersMessage(int id);
 // How it is set up; "state" says whether it has started.
 std::string ConfigMessage(int id);
 // Renaming in Home Assistant (HomeRename.h): which device an entity is of,
-// and the new name for that device or for the entity alone
+// what else is on it, and the new name for that device or for the entity alone:
+// none for the one it comes with, empty for only the device's
 std::string WhichDeviceMessage(int id, std::string_view entity);
+std::string WhichDevicesMessage(int id, const std::vector<std::string>& entities);
 std::string NameDeviceMessage(int id, std::string_view device, std::string_view name);
-std::string NameEntityMessage(int id, std::string_view entity, std::string_view name);
+std::string NameEntityMessage(int id, std::string_view entity, std::optional<std::string_view> name);
 std::string EnergyChoice(const JsonView& prefs);
 // What the panel learned, kept in Home Assistant with the user it signed in
 // as, so that it outlives the panel

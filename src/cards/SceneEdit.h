@@ -5,17 +5,12 @@
 
 #include "common/Parts.h"
 #include "common/Style.h"
+#include "common/TypeBox.h"
 #include "ha/Kept.h"
 
 #include <array>
 #include <functional>
 #include <string>
-
-namespace Deki2D
-{
-class KeyboardComponent;
-class TextareaComponent;
-}
 
 namespace Home
 {
@@ -68,8 +63,6 @@ private:
     Events m_Events;
     bool m_Open = false;
     bool m_Naming = false;
-    // Typing a new name: its first letter alone is a capital
-    bool m_FirstLetter = false;
     int m_Button = 0;
     // It is on the button already
     bool m_Known = false;
@@ -88,8 +81,7 @@ private:
     Deki2D::TextComponent* m_Title = nullptr;
     Deki2D::TextComponent* m_Note = nullptr;
     Deki2D::TextComponent* m_EmptyText = nullptr;
-    Deki2D::TextareaComponent* m_Text = nullptr;
-    Deki2D::KeyboardComponent* m_Keys = nullptr;
+    TypeBox m_Typed;
     std::array<Row, kParts> m_Rows{};
 };
 

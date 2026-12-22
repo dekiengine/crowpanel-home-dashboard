@@ -104,12 +104,16 @@ private:
 
     void WireBoard(const Home::Parts& parts);
     void OnInput(const DekiInput::InputEvent& event);
+    // Nothing lies over the tiles, which can be held and dragged
+    bool TilesFree() const;
 
     // A page of the menu.
     void ShowPage(int page);
     // Changing the panel where it is: everything gets a pencil.
     void WireEdit(const Home::Parts& parts);
-    void SetEditing(bool on);
+    void SetEditing(bool on, bool guide = true);
+    // The tiles of the page shown, in their new order and sizes
+    void Arrange(const std::vector<Home::RoomBoard::Placed>& tiles);
     void EditTile(const Home::RoomBoard::Edited& edited);
     // Another device for that place on the page shown
     void ReplaceTile(int place);

@@ -424,16 +424,13 @@ void Inspector::ShowBars()
             // The slider's middle is its 50 percent
             bar.mark->SetLocalPosition((*shown.goal / 100.0f - 0.5f) * bar.slider->width, 0.0f);
         }
-        // Grey while it is off; a light's in the colour it shows
+        // Grey while it is off. It says how much, not which colour: that is on the tile
         const bool lit = shown.value > 0.0f;
-        const Deki::Color colour = m_Details.tint                     ? SwatchColour(*m_Details.tint)
-                                   : m_Details.tone.value_or(-1) >= 0 ? kToneChip[*m_Details.tone]
-                                                                      : kAccent;
         for (Deki2D::ShapeComponent* part : { bar.fill, bar.knob, bar.end })
         {
             if (part)
             {
-                part->color = lit ? colour : kGroove;
+                part->color = lit ? kAccent : kGroove;
             }
         }
         if (bar.dot)

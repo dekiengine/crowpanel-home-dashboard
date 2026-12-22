@@ -40,11 +40,16 @@ float TileGrid::FootOf(bool low)
 TileGrid TileGrid::Of(const Ask& ask)
 {
     TileGrid grid;
-    const auto count = static_cast<int>(ask.sizes.size());
+    // In places: a large tile takes more than one
+    int count = 0;
+    for (const TileSize size : ask.sizes)
+    {
+        count += size == TileSize::Small ? 1 : size == TileSize::Wide ? 2 : 4;
+    }
     // The rooms fill the page; everywhere else the tiles keep one size, so that
     // each finds its place
     grid.columns = ask.narrow ? 3 : !ask.rooms ? 4 : count <= 2 || count == 4 ? 2 : count <= 6 ? 3 : 4;
-    grid.bands = ask.own ? 2 : 1;
+    grid.bands = ask.own || std::ranges::contains(ask.sizes, TileSize::Big) ? 2 : 1;
     grid.cells = Pack(ask.sizes, grid.columns);
     for (const Cell& cell : grid.cells)
     {

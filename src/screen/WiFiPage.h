@@ -2,6 +2,7 @@
 
 #include "common/Style.h"
 #include "common/Parts.h"
+#include "common/TypeBox.h"
 #include "screen/CodeScan.h"
 
 #include <array>
@@ -9,11 +10,6 @@
 #include <string>
 #include <vector>
 
-namespace Deki2D
-{
-class KeyboardComponent;
-class TextareaComponent;
-}
 namespace DekiWifi
 {
 class IDekiWiFi;
@@ -135,8 +131,7 @@ private:
     float m_ScanFor = 0.0f;
     float m_ScanNoteFor = 0.0f;
     Deki2D::TextComponent* m_JoinTitle = nullptr;
-    Deki2D::TextareaComponent* m_Password = nullptr;
-    Deki2D::KeyboardComponent* m_Keys = nullptr;
+    TypeBox m_Password;
     Deki2D::TextComponent* m_ShowText = nullptr;
     Deki2D::TextComponent* m_Message = nullptr;
     Deki2D::TextComponent* m_Progress = nullptr;

@@ -40,12 +40,12 @@ void EditMode::Wire(const Parts& parts, const HomeSetup& setup, bool guided, Eve
     SetShown(m_Tip, false);
 }
 
-void EditMode::Set(bool on)
+void EditMode::Set(bool on, bool guide)
 {
     m_On = on;
     m_TipFor = 0.0f;
     // The first time, how it works
-    ShowGuide(on && !m_Guided);
+    ShowGuide(on && guide && !m_Guided);
     for (size_t c = 0; c < m_Covers.size(); ++c)
     {
         SetShown(m_Covers[c], on);

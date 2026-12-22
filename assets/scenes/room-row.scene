@@ -286,6 +286,36 @@
                     "x": 0.0625,
                     "y": -3.875
                   }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "1b3fbdd4-2216-fdfc-3db1-69e41688e991",
+                        "width": 1.5,
+                        "height": 1.5,
+                        "tintColor": "#FFFFFFFF",
+                        "sortingOrder": 6,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 12,
+                  "name": "Grip",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.5,
+                    "scaleY": 0.5,
+                    "x": 4.75,
+                    "y": -4.0
+                  }
                 }
               ],
               "components": [
@@ -357,7 +387,7 @@
                       }
                     }
                   ],
-                  "id": 13,
+                  "id": 14,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -387,7 +417,7 @@
                       }
                     }
                   ],
-                  "id": 14,
+                  "id": 15,
                   "name": "Side",
                   "transform": {
                     "rotation": 0.0,
@@ -416,7 +446,7 @@
                       }
                     }
                   ],
-                  "id": 15,
+                  "id": 16,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -449,7 +479,7 @@
                           }
                         }
                       ],
-                      "id": 17,
+                      "id": 18,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -490,13 +520,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 16,
+                        "inputCollider": 17,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 16,
+                  "id": 17,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -532,7 +562,7 @@
                       }
                     }
                   ],
-                  "id": 18,
+                  "id": 19,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -568,7 +598,7 @@
                       }
                     }
                   ],
-                  "id": 19,
+                  "id": 20,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -604,7 +634,7 @@
                       }
                     }
                   ],
-                  "id": 20,
+                  "id": 21,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -612,6 +642,36 @@
                     "scaleY": 1.0,
                     "x": 0.0625,
                     "y": -3.875
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "1b3fbdd4-2216-fdfc-3db1-69e41688e991",
+                        "width": 1.5,
+                        "height": 1.5,
+                        "tintColor": "#FFFFFFFF",
+                        "sortingOrder": 6,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 22,
+                  "name": "Grip",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.5,
+                    "scaleY": 0.5,
+                    "x": 4.75,
+                    "y": -4.0
                   }
                 }
               ],
@@ -645,13 +705,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 12,
+                    "inputCollider": 13,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 12,
+              "id": 13,
               "name": "Tile 1",
               "transform": {
                 "rotation": 0.0,
@@ -684,7 +744,7 @@
                       }
                     }
                   ],
-                  "id": 22,
+                  "id": 24,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -714,7 +774,7 @@
                       }
                     }
                   ],
-                  "id": 23,
+                  "id": 25,
                   "name": "Side",
                   "transform": {
                     "rotation": 0.0,
@@ -743,7 +803,7 @@
                       }
                     }
                   ],
-                  "id": 24,
+                  "id": 26,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -776,7 +836,7 @@
                           }
                         }
                       ],
-                      "id": 26,
+                      "id": 28,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -817,13 +877,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 25,
+                        "inputCollider": 27,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 25,
+                  "id": 27,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -859,7 +919,7 @@
                       }
                     }
                   ],
-                  "id": 27,
+                  "id": 29,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -895,7 +955,7 @@
                       }
                     }
                   ],
-                  "id": 28,
+                  "id": 30,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -931,7 +991,7 @@
                       }
                     }
                   ],
-                  "id": 29,
+                  "id": 31,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -939,6 +999,36 @@
                     "scaleY": 1.0,
                     "x": 0.0625,
                     "y": -3.875
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "1b3fbdd4-2216-fdfc-3db1-69e41688e991",
+                        "width": 1.5,
+                        "height": 1.5,
+                        "tintColor": "#FFFFFFFF",
+                        "sortingOrder": 6,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 32,
+                  "name": "Grip",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.5,
+                    "scaleY": 0.5,
+                    "x": 4.75,
+                    "y": -4.0
                   }
                 }
               ],
@@ -972,13 +1062,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 21,
+                    "inputCollider": 23,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 21,
+              "id": 23,
               "name": "Tile 2",
               "transform": {
                 "rotation": 0.0,
@@ -1011,7 +1101,7 @@
                       }
                     }
                   ],
-                  "id": 31,
+                  "id": 34,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -1041,7 +1131,7 @@
                       }
                     }
                   ],
-                  "id": 32,
+                  "id": 35,
                   "name": "Side",
                   "transform": {
                     "rotation": 0.0,
@@ -1070,7 +1160,7 @@
                       }
                     }
                   ],
-                  "id": 33,
+                  "id": 36,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -1103,7 +1193,7 @@
                           }
                         }
                       ],
-                      "id": 35,
+                      "id": 38,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -1144,13 +1234,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 34,
+                        "inputCollider": 37,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 34,
+                  "id": 37,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -1186,7 +1276,7 @@
                       }
                     }
                   ],
-                  "id": 36,
+                  "id": 39,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -1222,7 +1312,7 @@
                       }
                     }
                   ],
-                  "id": 37,
+                  "id": 40,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -1258,7 +1348,7 @@
                       }
                     }
                   ],
-                  "id": 38,
+                  "id": 41,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -1266,6 +1356,36 @@
                     "scaleY": 1.0,
                     "x": 0.0625,
                     "y": -3.875
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "1b3fbdd4-2216-fdfc-3db1-69e41688e991",
+                        "width": 1.5,
+                        "height": 1.5,
+                        "tintColor": "#FFFFFFFF",
+                        "sortingOrder": 6,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 42,
+                  "name": "Grip",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.5,
+                    "scaleY": 0.5,
+                    "x": 4.75,
+                    "y": -4.0
                   }
                 }
               ],
@@ -1299,13 +1419,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 30,
+                    "inputCollider": 33,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 30,
+              "id": 33,
               "name": "Tile 3",
               "transform": {
                 "rotation": 0.0,
@@ -1338,7 +1458,7 @@
                       }
                     }
                   ],
-                  "id": 40,
+                  "id": 44,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -1368,7 +1488,7 @@
                       }
                     }
                   ],
-                  "id": 41,
+                  "id": 45,
                   "name": "Side",
                   "transform": {
                     "rotation": 0.0,
@@ -1397,7 +1517,7 @@
                       }
                     }
                   ],
-                  "id": 42,
+                  "id": 46,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -1430,7 +1550,7 @@
                           }
                         }
                       ],
-                      "id": 44,
+                      "id": 48,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -1471,13 +1591,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 43,
+                        "inputCollider": 47,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 43,
+                  "id": 47,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -1513,7 +1633,7 @@
                       }
                     }
                   ],
-                  "id": 45,
+                  "id": 49,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -1549,7 +1669,7 @@
                       }
                     }
                   ],
-                  "id": 46,
+                  "id": 50,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -1585,7 +1705,7 @@
                       }
                     }
                   ],
-                  "id": 47,
+                  "id": 51,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -1593,6 +1713,36 @@
                     "scaleY": 1.0,
                     "x": 0.0625,
                     "y": -3.875
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "1b3fbdd4-2216-fdfc-3db1-69e41688e991",
+                        "width": 1.5,
+                        "height": 1.5,
+                        "tintColor": "#FFFFFFFF",
+                        "sortingOrder": 6,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 52,
+                  "name": "Grip",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.5,
+                    "scaleY": 0.5,
+                    "x": 4.75,
+                    "y": -4.0
                   }
                 }
               ],
@@ -1626,13 +1776,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 39,
+                    "inputCollider": 43,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 39,
+              "id": 43,
               "name": "Tile 4",
               "transform": {
                 "rotation": 0.0,
@@ -1665,7 +1815,7 @@
                       }
                     }
                   ],
-                  "id": 49,
+                  "id": 54,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -1695,7 +1845,7 @@
                       }
                     }
                   ],
-                  "id": 50,
+                  "id": 55,
                   "name": "Side",
                   "transform": {
                     "rotation": 0.0,
@@ -1724,7 +1874,7 @@
                       }
                     }
                   ],
-                  "id": 51,
+                  "id": 56,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -1757,7 +1907,7 @@
                           }
                         }
                       ],
-                      "id": 53,
+                      "id": 58,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -1798,13 +1948,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 52,
+                        "inputCollider": 57,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 52,
+                  "id": 57,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -1840,7 +1990,7 @@
                       }
                     }
                   ],
-                  "id": 54,
+                  "id": 59,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -1876,7 +2026,7 @@
                       }
                     }
                   ],
-                  "id": 55,
+                  "id": 60,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -1912,7 +2062,7 @@
                       }
                     }
                   ],
-                  "id": 56,
+                  "id": 61,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -1920,6 +2070,36 @@
                     "scaleY": 1.0,
                     "x": 0.0625,
                     "y": -3.875
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "1b3fbdd4-2216-fdfc-3db1-69e41688e991",
+                        "width": 1.5,
+                        "height": 1.5,
+                        "tintColor": "#FFFFFFFF",
+                        "sortingOrder": 6,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 62,
+                  "name": "Grip",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.5,
+                    "scaleY": 0.5,
+                    "x": 4.75,
+                    "y": -4.0
                   }
                 }
               ],
@@ -1953,13 +2133,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 48,
+                    "inputCollider": 53,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 48,
+              "id": 53,
               "name": "Tile 5",
               "transform": {
                 "rotation": 0.0,
@@ -1992,7 +2172,7 @@
                       }
                     }
                   ],
-                  "id": 58,
+                  "id": 64,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -2022,7 +2202,7 @@
                       }
                     }
                   ],
-                  "id": 59,
+                  "id": 65,
                   "name": "Side",
                   "transform": {
                     "rotation": 0.0,
@@ -2051,7 +2231,7 @@
                       }
                     }
                   ],
-                  "id": 60,
+                  "id": 66,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -2084,7 +2264,7 @@
                           }
                         }
                       ],
-                      "id": 62,
+                      "id": 68,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -2125,13 +2305,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 61,
+                        "inputCollider": 67,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 61,
+                  "id": 67,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -2167,7 +2347,7 @@
                       }
                     }
                   ],
-                  "id": 63,
+                  "id": 69,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -2203,7 +2383,7 @@
                       }
                     }
                   ],
-                  "id": 64,
+                  "id": 70,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -2239,7 +2419,7 @@
                       }
                     }
                   ],
-                  "id": 65,
+                  "id": 71,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -2247,6 +2427,36 @@
                     "scaleY": 1.0,
                     "x": 0.0625,
                     "y": -3.875
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "1b3fbdd4-2216-fdfc-3db1-69e41688e991",
+                        "width": 1.5,
+                        "height": 1.5,
+                        "tintColor": "#FFFFFFFF",
+                        "sortingOrder": 6,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 72,
+                  "name": "Grip",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.5,
+                    "scaleY": 0.5,
+                    "x": 4.75,
+                    "y": -4.0
                   }
                 }
               ],
@@ -2280,13 +2490,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 57,
+                    "inputCollider": 63,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 57,
+              "id": 63,
               "name": "Tile 6",
               "transform": {
                 "rotation": 0.0,
@@ -2319,7 +2529,7 @@
                       }
                     }
                   ],
-                  "id": 67,
+                  "id": 74,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -2349,7 +2559,7 @@
                       }
                     }
                   ],
-                  "id": 68,
+                  "id": 75,
                   "name": "Side",
                   "transform": {
                     "rotation": 0.0,
@@ -2378,7 +2588,7 @@
                       }
                     }
                   ],
-                  "id": 69,
+                  "id": 76,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -2411,7 +2621,7 @@
                           }
                         }
                       ],
-                      "id": 71,
+                      "id": 78,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -2452,13 +2662,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 70,
+                        "inputCollider": 77,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 70,
+                  "id": 77,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -2494,7 +2704,7 @@
                       }
                     }
                   ],
-                  "id": 72,
+                  "id": 79,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -2530,7 +2740,7 @@
                       }
                     }
                   ],
-                  "id": 73,
+                  "id": 80,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -2566,7 +2776,7 @@
                       }
                     }
                   ],
-                  "id": 74,
+                  "id": 81,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -2574,6 +2784,36 @@
                     "scaleY": 1.0,
                     "x": 0.0625,
                     "y": -3.875
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::SpriteComponent",
+                      "properties": {
+                        "sprite": "1b3fbdd4-2216-fdfc-3db1-69e41688e991",
+                        "width": 1.5,
+                        "height": 1.5,
+                        "tintColor": "#FFFFFFFF",
+                        "sortingOrder": 6,
+                        "renderMode": "Normal",
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "flipHorizontal": false,
+                        "flipVertical": false
+                      }
+                    }
+                  ],
+                  "id": 82,
+                  "name": "Grip",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 0.5,
+                    "scaleY": 0.5,
+                    "x": 4.75,
+                    "y": -4.0
                   }
                 }
               ],
@@ -2607,13 +2847,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 66,
+                    "inputCollider": 73,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 66,
+              "id": 73,
               "name": "Tile 7",
               "transform": {
                 "rotation": 0.0,
