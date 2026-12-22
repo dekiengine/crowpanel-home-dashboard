@@ -125,8 +125,7 @@ void DevicePicker::ShowMany(Many many, std::optional<Group> group)
                 {
                     // Those it does not show yet are first
                     const bool all = state->many.has(m_State.home.Devices()[state->order.front()].id);
-                    return all ? std::string("All of them are on the panel. A new one goes in Home Assistant first.")
-                               : state->many.note;
+                    return all ? std::string("All of them are on the panel") : state->many.note;
                 }
                 const size_t n = state->many.count();
                 return n >= state->many.most ? std::format("{} picked, and that is all that fit", n)
