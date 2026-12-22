@@ -92,7 +92,7 @@ std::optional<ServerTime> ReadServerTime(std::string_view text)
 }
 
 ServiceCall LightsOn(const std::vector<std::string>& lights, std::optional<int> percent, std::optional<int> kelvin,
-                     std::optional<HueColour> colour)
+                     std::optional<Swatch> colour)
 {
     ServiceCall call{ .domain = "light", .service = "turn_on", .entities = lights, .data = {} };
     if (percent)

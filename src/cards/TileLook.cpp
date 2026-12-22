@@ -43,10 +43,9 @@ std::string RoomSays(const House::Room& r)
     return !out.empty() ? out : r.others == 0 ? std::string() : std::string("All off");
 }
 
-Deki::Color SwatchColour(int swatch)
+Deki::Color SwatchColour(const Swatch& colour)
 {
-    const Swatch& of = kSwatches[std::clamp(swatch, 0, kSwatchCount - 1)];
-    return Soft(HueToColour(of.hue, of.saturation));
+    return Soft(HueToColour(colour.hue, colour.saturation));
 }
 
 TileLook LookOfNew(bool room)
@@ -63,7 +62,7 @@ TileLook LookOf(const House::Room& r)
                      : r.air == Air::Cooling ? "snow"
                      : r.hasClimate          ? "flame"
                                              : "house",
-             .colour = r.hasLight && r.swatch  ? SwatchColour(*r.swatch)
+             .colour = r.hasLight && r.tint    ? SwatchColour(*r.tint)
                        : r.hasLight            ? kToneChip[r.tone]
                        : r.air == Air::Cooling ? kCool
                        : r.hasClimate          ? kWarm
@@ -76,7 +75,7 @@ TileLook LookOf(const ThingState& thing)
              .says = thing.says,
              .corner = thing.corner,
              .icon = thing.cools && thing.icon == "flame" ? std::string_view("snow") : thing.icon,
-             .colour = thing.swatch                                                   ? SwatchColour(*thing.swatch)
+             .colour = thing.tint                                                     ? SwatchColour(*thing.tint)
                        : thing.tone                                                   ? kToneChip[*thing.tone]
                        : thing.cools                                                  ? kCool
                        : thing.warns || thing.icon == "bulb" || thing.icon == "flame" ? kWarm

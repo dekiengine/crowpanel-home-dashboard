@@ -5,6 +5,7 @@
 // (Details): its switch, its picture or a drawing of it, a thermostat's dial,
 // buttons, bars.
 
+#include "cards/ColourField.h"
 #include "cards/InspectorList.h"
 #include "cards/OpeningView.h"
 #include "common/IconArt.h"
@@ -46,8 +47,7 @@ public:
         // The finger let go of a bar
         std::function<void()> settle;
         std::function<void(int tone)> tone;
-        // One of kSwatches
-        std::function<void(int swatch)> swatch;
+        std::function<void(const Swatch& colour)> tint;
         std::function<void(float degrees)> target;
         std::function<void(const std::string& mode)> mode;
         std::function<void(Act act)> act;
@@ -168,6 +168,7 @@ private:
     std::array<Bar, kBars> m_Bars{};
     Deki::Object* m_TonePart = nullptr;
     std::array<Button, kTones> m_Tones{};
+    ColourField m_Colours;
     Deki::Object* m_SwatchPart = nullptr;
     std::array<Button, kSwatchCount> m_Swatches{};
     // Around the one it shows

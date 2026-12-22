@@ -46,8 +46,8 @@ public:
     std::optional<float> Goal(std::string_view id) const { return m_Travels.Goal(id); }
     // 0 warm, 1 neutral, 2 cool
     void SetTone(const std::vector<std::string>& ids, int tone);
-    // One of kSwatches, on the lights of `ids` that take a colour
-    void SetSwatch(const std::vector<std::string>& ids, int swatch);
+    // On the lights of `ids` that take a colour
+    void SetTint(const std::vector<std::string>& ids, const Swatch& colour);
     void SetTarget(const std::string& id, float degrees);
     void SetMode(const std::string& id, const std::string& mode);
     // All but a lock's, which can want a code (LiveLocks).

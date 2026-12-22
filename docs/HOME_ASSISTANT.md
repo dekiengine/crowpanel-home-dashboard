@@ -103,7 +103,9 @@ The gear has the rest: the pictures it shows while nobody uses it, and Wi-Fi.
   how bright a lamp is and how warm its white or which colour, the dial of a
   thermostat and
   whether it heats or cools, how far a blind is open, the speed of a fan, the
-  volume of a speaker. Blinds, curtains, windows, doors and gates have a drawing
+  volume of a speaker. A lamp with colours has a field of all of them: slide a
+  finger over it, paler colours are lower down. The dots under it are the ones
+  picked most. Blinds, curtains, windows, doors and gates have a drawing
   that opens and closes with the real one.
 - The round button on a tile switches that device at once.
 - More than fits? Slide the tiles up and down.

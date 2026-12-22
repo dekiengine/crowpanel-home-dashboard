@@ -3,6 +3,7 @@
 #include "art/ArtSettings.h"
 #include "screen/ScreenSettings.h"
 #include "art/Blend.h"
+#include "art/ColourPaint.h"
 #include "art/Glass.h"
 #include "art/OpeningArt.h"
 #include "art/Photo.h"
@@ -435,23 +436,41 @@ void TestColours()
     CHECK(e["light.red"].tints && Near(e["light.red"].hue, 358.5f) && Near(e["light.red"].saturation, 92.0f));
     CHECK(e["light.white"].tints && !e["light.plain"].tints && e["light.plain"].colours);
     const auto of = [&](std::vector<std::string> ids) { return DetailsOf({ .ids = std::move(ids) }, e); };
-    // The red one: its swatch, and no white picked
-    CHECK(of({ "light.red" }).swatch == 0 && of({ "light.red" }).tone == -1);
+    // The red one: its colour, and no white picked
+    CHECK(of({ "light.red" }).tint == Swatch{ .hue = 359, .saturation = 92 } && of({ "light.red" }).tone == -1);
     // A white shows the white, though Home Assistant gives its hue too
-    CHECK(of({ "light.white" }).swatch == -1 && of({ "light.white" }).tone == 0);
-    CHECK(!of({ "light.plain" }).swatch && of({ "light.plain" }).tone == 1);
+    CHECK(of({ "light.white" }).tints && !of({ "light.white" }).tint && of({ "light.white" }).tone == 0);
+    CHECK(!of({ "light.plain" }).tints && of({ "light.plain" }).tone == 1);
 
-    CHECK(SwatchOf(5.0f, 100.0f) == 0 && SwatchOf(355.0f, 100.0f) == 0 && SwatchOf(240.0f, 80.0f) == 5);
-    CHECK(SwatchOf(120.0f, 100.0f) == 3 && !SwatchOf(30.0f, 10.0f));
+    CHECK(SwatchOf({ 5, 100 }) == 0 && SwatchOf({ 355, 100 }) == 0 && SwatchOf({ 360, 92 }) == 0);
+    CHECK(SwatchOf({ 120, 100 }) == 3 && !SwatchOf({ 30, 10 }) && !SwatchOf({ 80, 100 }));
     for (int i = 0; i < kSwatchCount; ++i)
     {
-        CHECK(SwatchOf(static_cast<float>(kSwatches[i].hue), static_cast<float>(kSwatches[i].saturation)) == i);
+        CHECK(SwatchOf(kSwatches[i]) == i);
     }
+    // All colours to pick one from: the place under a finger and back
+    CHECK(ColourAt(0.5f, 0.0f) == Swatch{ .hue = 180, .saturation = 100 });
+    CHECK(ColourAt(-1.0f, 2.0f) == Swatch{ .hue = 0, .saturation = 0 });
+    for (const Swatch& colour : { Swatch{ 0, 100 }, Swatch{ 217, 40 }, Swatch{ 360, 0 } })
+    {
+        const ColourPlace place = PlaceOf(colour);
+        CHECK(ColourAt(place.across, place.down) == colour);
+    }
+    std::vector<uint8_t> field(324 * 158 * 3);
+    PaintColours(field.data(), 324, 158, 18.0f, 0.0f);
+    const auto pixel = [&field](int x, int y)
+    {
+        const uint8_t* at = field.data() + (y * 324 + x) * 3;
+        return std::pair{ at[0] | at[1] << 8, static_cast<int>(at[2]) };
+    };
+    // Green a third of the way, white at the bottom, nothing in the corner
+    CHECK((pixel(108, 0).first >> 5 & 63) == 63 && pixel(108, 0).first >> 11 <= 1 && pixel(108, 0).second == 255);
+    CHECK(pixel(108, 157).first == 0xFFFF && pixel(0, 0).second == 0);
     CHECK(IsTintMode("rgbww") && !IsTintMode("color_temp") && !IsTintMode(""));
 
     // Asked for: hs_color and not a white
     const std::string green =
-        CallMessage(3, LightsOn({ "light.red" }, {}, 2700, HueColour{ .hue = 120, .saturation = 100 }));
+        CallMessage(3, LightsOn({ "light.red" }, {}, 2700, Swatch{ .hue = 120, .saturation = 100 }));
     const JsonView v = JsonView::Parse(green);
     CHECK(v["service_data"]["hs_color"].Raw() == "[120,100]");
     CHECK(!v["service_data"]["color_temp_kelvin"].Valid());

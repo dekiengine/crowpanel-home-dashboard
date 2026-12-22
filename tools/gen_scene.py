@@ -789,7 +789,18 @@ def inspector(panel):
     text('Insp page', x0 + 50, x1 - 50, 400, '', 'regular', 13, DIM, align='Center', order=o, parent=pager)
     text('Insp list note', x0, x1, 400, '', 'regular', 15, DIM, align='Center', order=o, parent=part)
 
-    # A light's colours: a dot each, ringed when the light shows it. The code
+    # All colours to pick one from, drawn by the code (ColourField), and a ring
+    # around the one the light shows
+    part = obj('Insp colours', cx, 450)
+    collider(part, x1 - x0, 158)
+    sprite('Insp colours field', cx, 450, None, x1 - x0, 158, order=o, parent=part)
+    ring = obj('Insp colours ring', cx, 450, part)
+    # Its dark edge is what shows of it on white
+    shape(ring, 36, 36, '#0C101899', kind='Ellipse', order=o + 1)
+    shape(obj('Insp colours white', cx, 450, ring), 33, 33, WHITE, kind='Ellipse', order=o + 2)
+    shape(obj('Insp colours dot', cx, 450, ring), 26, 26, ACCENT, kind='Ellipse', order=o + 3)
+
+    # The colours picked most: a dot each, ringed when the light shows it. The code
     # paints the dots (kSwatches)
     part = obj('Insp swatches', cx, 560)
     rect('Insp swatches back', x0, 534, x1, 586, CHIP, radius=18, order=o, parent=part)

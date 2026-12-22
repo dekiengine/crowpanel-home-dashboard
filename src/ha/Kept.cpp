@@ -131,9 +131,8 @@ std::vector<ServiceCall> CallsFor(const std::vector<KeptState>& kept, const Enti
         const std::string_view domain = DomainOf(k.entity);
         if (domain == "light")
         {
-            const std::optional<HueColour> colour =
-                k.hue ? std::optional(HueColour{ .hue = *k.hue, .saturation = k.saturation.value_or(100) })
-                      : std::nullopt;
+            const std::optional<Swatch> colour =
+                k.hue ? std::optional(Swatch{ .hue = *k.hue, .saturation = k.saturation.value_or(100) }) : std::nullopt;
             Add(calls, k.on ? LightsOn({ k.entity }, k.percent, k.kelvin, colour) : LightsOff({ k.entity }));
         }
         else if (domain == "cover")

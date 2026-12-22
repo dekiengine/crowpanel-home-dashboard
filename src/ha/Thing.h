@@ -36,9 +36,9 @@ struct ThingState
     // It opens the house: one tap asks, the next does it
     bool asks = false;
     // Of a light: the white it shows (0 warm, 1 neutral, 2 cool), and the
-    // colour (kSwatches) of one that shows a colour now
+    // colour of one that shows a colour now
     std::optional<int> tone{};
-    std::optional<int> swatch{};
+    std::optional<Swatch> tint{};
 
     bool operator==(const ThingState&) const = default;
 };

@@ -171,9 +171,9 @@ void LiveHome::SetTone(int tile, int tone)
     Changed();
 }
 
-void LiveHome::SetSwatch(int tile, int swatch)
+void LiveHome::SetTint(int tile, const Swatch& colour)
 {
-    m_Things.SetSwatch(Spots()[static_cast<size_t>(tile)].ids, swatch);
+    m_Things.SetTint(Spots()[static_cast<size_t>(tile)].ids, colour);
     Changed();
 }
 

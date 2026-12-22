@@ -317,13 +317,8 @@ void LiveThings::SetTone(const std::vector<std::string>& ids, int tone)
     }
 }
 
-void LiveThings::SetSwatch(const std::vector<std::string>& ids, int swatch)
+void LiveThings::SetTint(const std::vector<std::string>& ids, const Swatch& colour)
 {
-    if (ids.empty() || swatch < 0 || swatch >= kSwatchCount)
-    {
-        return;
-    }
-    const Swatch& picked = kSwatches[swatch];
     std::vector<std::string> lights;
     std::ranges::copy_if(ids, std::back_inserter(lights),
                          [this](const std::string& one)
@@ -335,17 +330,17 @@ void LiveThings::SetSwatch(const std::vector<std::string>& ids, int swatch)
     {
         return;
     }
-    m_Link->Call(LightsOn(lights, std::nullopt, std::nullopt,
-                          HueColour{ .hue = picked.hue, .saturation = picked.saturation }));
+    // A finger on the field comes over many
+    Send(ids.front() + " colour", LightsOn(lights, std::nullopt, std::nullopt, colour));
     for (const std::string& one : lights)
     {
         Hold(one, false,
-             [picked](Entity& e)
+             [colour](Entity& e)
              {
                  e.state = "on";
                  e.colourMode = "hs";
-                 e.hue = static_cast<float>(picked.hue);
-                 e.saturation = static_cast<float>(picked.saturation);
+                 e.hue = static_cast<float>(colour.hue);
+                 e.saturation = static_cast<float>(colour.saturation);
              });
     }
 }

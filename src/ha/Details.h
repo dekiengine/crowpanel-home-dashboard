@@ -151,9 +151,10 @@ struct Details
     // The colour of its light: 0 warm, 1 neutral, 2 cool; nothing for one that
     // has the one, -1 for one that shows a colour now
     std::optional<int> tone{};
-    // The colour it shows, of kSwatches; nothing for one that has no colours,
-    // -1 for one that is off or white now
-    std::optional<int> swatch{};
+    // It can show any colour, and the one it shows; nothing for one that is
+    // off or white now
+    bool tints = false;
+    std::optional<Swatch> tint{};
     std::optional<Heat> heat{};
     std::optional<Choice> choice{};
     ListKind list = ListKind::None;

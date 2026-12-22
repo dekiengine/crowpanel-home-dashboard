@@ -73,7 +73,7 @@ public:
     // The finger let go of the bar
     void Settle(int tile);
     void SetTone(int tile, int tone);
-    void SetSwatch(int tile, int swatch);
+    void SetTint(int tile, const Swatch& colour);
     void SetTarget(int tile, float degrees);
     void SetMode(int tile, const std::string& mode);
     void Do(int tile, Act act);

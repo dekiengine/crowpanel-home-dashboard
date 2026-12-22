@@ -86,12 +86,10 @@ void TakeLight(const Spot& spot, const Entities& entities, Details& out)
     }
     if (lights.colours)
     {
-        out.tone = lights.swatch ? -1 : lights.tone;
+        out.tone = lights.tint ? -1 : lights.tone;
     }
-    if (lights.tints)
-    {
-        out.swatch = lights.on && lights.swatch ? *lights.swatch : -1;
-    }
+    out.tints = lights.tints;
+    out.tint = lights.tint;
 }
 
 void TakeHeat(const Entity& e, Details& out)

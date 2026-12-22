@@ -534,7 +534,7 @@ ThingState ThingOf(const Spot& spot, const Entities& entities, std::optional<dou
     if (light)
     {
         out.tone = lights.tone;
-        out.swatch = lights.swatch;
+        out.tint = lights.tint;
     }
     if (spot.ids.size() > 1)
     {

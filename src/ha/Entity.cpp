@@ -195,6 +195,9 @@ const Entity* Find(const Entities& entities, const std::string& id)
     return it != entities.end() && it->second.Available() ? &it->second : nullptr;
 }
 
+// Paler than this is a white
+constexpr float kLeastTint = 5.0f;
+
 void TakeLights(const RoomPlan& room, const Entities& entities, RoomState& out)
 {
     out.hasLight = !room.lights.empty();
@@ -218,9 +221,11 @@ void TakeLights(const RoomPlan& room, const Entities& entities, RoomState& out)
         }
         out.on = true;
         ++lit;
-        if (!out.swatch && IsTintMode(light->colourMode) && light->hue && light->saturation)
+        if (!out.tint && IsTintMode(light->colourMode) && light->hue && light->saturation &&
+            *light->saturation >= kLeastTint)
         {
-            out.swatch = SwatchOf(*light->hue, *light->saturation);
+            out.tint = Swatch{ .hue = static_cast<int>(std::lround(*light->hue)),
+                               .saturation = static_cast<int>(std::lround(*light->saturation)) };
         }
         // One that only switches is all on
         sum += light->brightness ? *light->brightness / 255.0f * 100.0f : 100.0f;
@@ -379,24 +384,20 @@ std::string ModeToStart(const Entity& climate, std::string_view last)
     return any != climate.modes.end() ? *any : std::string();
 }
 
-std::optional<int> SwatchOf(float hue, float saturation)
+std::optional<int> SwatchOf(const Swatch& colour)
 {
-    if (saturation < 25.0f)
-    {
-        return std::nullopt;
-    }
-    int best = 0;
-    float nearest = 360.0f;
+    // A lamp says a little other than it was asked
+    constexpr int kHueApart = 6;
+    constexpr int kSaturationApart = 12;
     for (int i = 0; i < kSwatchCount; ++i)
     {
-        const float apart = std::fabs(std::fmod(hue - static_cast<float>(kSwatches[i].hue) + 540.0f, 360.0f) - 180.0f);
-        if (apart < nearest)
+        const int apart = std::abs((colour.hue - kSwatches[i].hue + 540) % 360 - 180);
+        if (apart <= kHueApart && std::abs(colour.saturation - kSwatches[i].saturation) <= kSaturationApart)
         {
-            nearest = apart;
-            best = i;
+            return i;
         }
     }
-    return best;
+    return std::nullopt;
 }
 
 bool IsTintMode(std::string_view mode)

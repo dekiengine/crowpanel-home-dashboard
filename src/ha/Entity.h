@@ -141,6 +141,15 @@ enum class Air
     Cooling,
 };
 
+// A light's colour: hue 0 to 360, saturation 0 to 100.
+struct Swatch
+{
+    int hue = 0;
+    int saturation = 100;
+
+    bool operator==(const Swatch&) const = default;
+};
+
 // A room as its tile and the cards show it.
 struct RoomState
 {
@@ -155,9 +164,8 @@ struct RoomState
     bool tints = false;
     // 0 warm, 1 neutral, 2 cool
     int tone = 1;
-    // The swatch of its colour (kSwatches), when one that is on shows a
-    // colour rather than a white
-    std::optional<int> swatch{};
+    // Its colour, when one that is on shows a colour rather than a white
+    std::optional<Swatch> tint{};
 
     // The same for its thermostat
     bool hasClimate = false;
@@ -194,18 +202,13 @@ std::string ModeToStart(const Entity& climate, std::string_view last);
 inline constexpr int kToneKelvin[3] = { 2700, 4000, 6000 };
 int ToneOf(float kelvin);
 
-// The colours a light can be asked for, as hue and saturation.
-struct Swatch
-{
-    int hue = 0;
-    int saturation = 100;
-};
+// The colours that have a dot of their own to pick them with.
 inline constexpr int kSwatchCount = 7;
 inline constexpr Swatch kSwatches[kSwatchCount] = {
     { 0, 100 }, { 28, 100 }, { 52, 100 }, { 120, 100 }, { 185, 100 }, { 230, 100 }, { 290, 90 },
 };
-// The swatch nearest a colour; nothing for one so pale it is a white.
-std::optional<int> SwatchOf(float hue, float saturation);
+// The dot of a colour, or of one hardly different; nothing for the rest.
+std::optional<int> SwatchOf(const Swatch& colour);
 // A colour mode that is a colour, not a white: "hs", "rgb", "xy", "rgbw", "rgbww".
 bool IsTintMode(std::string_view mode);
 

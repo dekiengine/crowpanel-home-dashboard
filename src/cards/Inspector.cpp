@@ -220,14 +220,15 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
         m_Tones[t] = button(std::format("Insp tone {}", t), [this, t] { m_Events.tone(t); });
     }
     m_List.Wire(parts, art, [this](int at) { TapRow(at); });
+    m_Colours.Wire(parts, [this](const Swatch& colour) { m_Events.tint(colour); });
     m_SwatchPart = parts.Find("Insp swatches");
     for (int i = 0; i < kSwatchCount; ++i)
     {
-        m_Swatches[i] = button(std::format("Insp swatch {}", i), [this, i] { m_Events.swatch(i); });
+        m_Swatches[i] = button(std::format("Insp swatch {}", i), [this, i] { m_Events.tint(kSwatches[i]); });
         m_Rings[i] = parts.Get<Deki2D::ShapeComponent>(std::format("Insp swatch ring {}", i));
         if (m_Swatches[i].shape)
         {
-            m_Swatches[i].shape->color = SwatchColour(i);
+            m_Swatches[i].shape->color = SwatchColour(kSwatches[i]);
         }
     }
 }
@@ -336,7 +337,7 @@ void Inspector::Place()
     };
     const bool pills = d.choice && !ListsChoice();
     const bool list = ListsChoice() || d.list != ListKind::None;
-    std::array<Part, 12> parts{ {
+    std::array<Part, 13> parts{ {
         { m_OpeningPart, d.opening.has_value(), static_cast<float>(kOpeningTall) },
         { m_PicturePart, d.camera, 250.0f },
         { m_ValuePart, !d.value.empty(), 112.0f },
@@ -346,8 +347,9 @@ void Inspector::Place()
         { ObjectOf(m_Go.shape), go, 56.0f },
         { m_Bars[0].root, !d.bars.empty(), kBarTall },
         { m_Bars[1].root, d.bars.size() > 1, kBarTall },
+        { m_Colours.Part(), d.tints, static_cast<float>(ColourField::kMostTall) },
+        { m_SwatchPart, d.tints, 52.0f },
         { m_TonePart, d.tone.has_value(), 52.0f },
-        { m_SwatchPart, d.swatch.has_value(), 52.0f },
         { m_List.Part(), list, 0.0f },
     } };
     // The list takes what the others leave
@@ -361,18 +363,26 @@ void Inspector::Place()
         parts.back().height = std::max(left, InspectorList::kLeastTall);
         m_List.SetTall(parts.back().height);
     }
-    // The drawing takes what the others leave
-    Part& drawing = parts.front();
-    if (drawing.shown)
+    // The drawing takes what the others leave, and so do the colours
+    const auto fit = [&parts](Deki::Object* o)
     {
+        Part& fits = *std::ranges::find(parts, o, &Part::o);
         float left = kLast - kFirst;
-        for (const Part& part : std::span(parts).subspan(1))
+        for (const Part& part : parts)
         {
-            left -= part.shown ? part.height + kSpace : 0.0f;
+            left -= part.shown && &part != &fits ? part.height + kSpace : 0.0f;
         }
-        drawing.height = std::min(drawing.height, left);
-        drawing.shown = left >= kLeastDrawing;
-        m_Opening.SetTall(static_cast<int>(std::max(drawing.height, kLeastDrawing) * 0.5f) * 2);
+        fits.height = std::min(fits.height, left);
+        fits.shown = left >= kLeastDrawing;
+        return static_cast<int>(std::max(fits.height, kLeastDrawing) * 0.5f) * 2;
+    };
+    if (d.opening)
+    {
+        m_Opening.SetTall(fit(m_OpeningPart));
+    }
+    if (d.tints)
+    {
+        m_Colours.SetTall(fit(m_Colours.Part()));
     }
     const float px = OnePixel();
     float y = kFirst;
@@ -416,7 +426,7 @@ void Inspector::ShowBars()
         }
         // Grey while it is off; a light's in the colour it shows
         const bool lit = shown.value > 0.0f;
-        const Deki::Color colour = m_Details.swatch.value_or(-1) >= 0 ? SwatchColour(*m_Details.swatch)
+        const Deki::Color colour = m_Details.tint                     ? SwatchColour(*m_Details.tint)
                                    : m_Details.tone.value_or(-1) >= 0 ? kToneChip[*m_Details.tone]
                                                                       : kAccent;
         for (Deki2D::ShapeComponent* part : { bar.fill, bar.knob, bar.end })
@@ -667,15 +677,17 @@ void Inspector::ShowTones()
 
 void Inspector::ShowSwatches()
 {
-    if (!m_Details.swatch)
+    if (!m_Details.tints)
     {
         return;
     }
+    m_Colours.Show(m_Details.tint);
+    const std::optional<int> dot = m_Details.tint ? SwatchOf(*m_Details.tint) : std::nullopt;
     for (int i = 0; i < kSwatchCount; ++i)
     {
         if (m_Rings[i])
         {
-            m_Rings[i]->color = i == *m_Details.swatch ? kWhite : WithAlpha(kWhite, 0.0f);
+            m_Rings[i]->color = i == dot ? kWhite : WithAlpha(kWhite, 0.0f);
         }
     }
 }

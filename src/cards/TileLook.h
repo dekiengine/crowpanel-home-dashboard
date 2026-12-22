@@ -39,9 +39,9 @@ float LitOf(const ThingState& thing);
 // plugs and such, how many are on.
 std::string RoomSays(const House::Room& room);
 
-// One of kSwatches as the panel shows it: on a tile's button, a dot to pick,
-// a light's bar.
-Deki::Color SwatchColour(int swatch);
+// A light's colour as the panel shows it: on a tile's button, a dot to pick, a
+// light's bar.
+Deki::Color SwatchColour(const Swatch& colour);
 
 // From `a` to `b`, `t` of the way.
 Deki::Color Mix(const Deki::Color& a, const Deki::Color& b, float t);

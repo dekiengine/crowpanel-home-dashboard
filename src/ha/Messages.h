@@ -4,6 +4,7 @@
 // (contributors.home-assistant.io/core/internals/websocket-api), and the
 // answers it reads. Text in, text out, so tests/ can check them.
 
+#include "ha/Entity.h"
 #include "ha/HomeSetup.h"
 #include "net/Json.h"
 
@@ -31,19 +32,10 @@ struct ServiceCall
     bool operator==(const ServiceCall&) const = default;
 };
 
-// A light's colour as Home Assistant's hs_color: hue 0 to 360, saturation 0 to 100.
-struct HueColour
-{
-    int hue = 0;
-    int saturation = 100;
-
-    bool operator==(const HueColour&) const = default;
-};
-
 // Lights on; only what is given is changed. `percent` 1 to 100; a colour,
 // when given, in place of the white of `kelvin`.
 ServiceCall LightsOn(const std::vector<std::string>& lights, std::optional<int> percent, std::optional<int> kelvin,
-                     std::optional<HueColour> colour = std::nullopt);
+                     std::optional<Swatch> colour = std::nullopt);
 ServiceCall LightsOff(const std::vector<std::string>& lights);
 ServiceCall SetTemperature(const std::string& climate, float degrees);
 // What a thermostat does: "heat", "off"...
