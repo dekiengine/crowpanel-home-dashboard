@@ -9,6 +9,10 @@
 #include <thread>
 #include <utility>
 
+#ifdef ESP_PLATFORM
+#include <esp_heap_caps.h>
+#endif
+
 namespace Home
 {
 
@@ -135,9 +139,11 @@ bool HttpStream::Open(const std::string& host, uint16_t port, bool secure, const
     using Clock = std::chrono::steady_clock;
     m_Status = 0;
     m_Type.clear();
+    m_Length.reset();
     m_Early.clear();
     m_Socket = Socket::Connect(host, port, std::min(timeoutMs, secure ? 2 * kConnectMs : kConnectMs), secure);
-    const std::string request = Head("GET", path, host, port, secure) + "Authorization: Bearer " + bearer + "\r\n\r\n";
+    const std::string request = Head("GET", path, host, port, secure) +
+                                (bearer.empty() ? "" : "Authorization: Bearer " + bearer + "\r\n") + "\r\n";
     if (!m_Socket.IsOpen() || !m_Socket.Write(request, timeoutMs))
     {
         m_Socket.Close();
@@ -168,6 +174,14 @@ bool HttpStream::Open(const std::string& host, uint16_t port, bool secure, const
                 std::from_chars(number.data(), number.data() + number.size(), m_Status);
             }
             m_Type = std::string(HeaderOf(head, "content-type").value_or(""));
+            if (const std::optional<std::string_view> said = HeaderOf(head, "content-length"))
+            {
+                size_t length = 0;
+                if (std::from_chars(said->data(), said->data() + said->size(), length).ec == std::errc())
+                {
+                    m_Length = length;
+                }
+            }
             m_Early = in.substr(end + 4);
             return m_Status != 0;
         }
@@ -201,6 +215,65 @@ bool HttpStream::Read(std::string& into)
         into.append(chunk.data(), static_cast<size_t>(got));
     }
     return true;
+}
+
+int HttpFile(const HttpPlace& place, size_t most, std::string& into, const std::atomic<bool>& stop)
+{
+    using Clock = std::chrono::steady_clock;
+    constexpr int kTimeoutMs = 12000;
+    // One that does not say how long it is gets this much
+    constexpr size_t kUnknown = 4 * 1024 * 1024;
+    into.clear();
+    HttpStream stream;
+    if (!stream.Open(place.host, place.port, place.secure, place.path, place.bearer, kTimeoutMs, stop))
+    {
+        return 0;
+    }
+    if (stream.Status() != 200)
+    {
+        return stream.Status();
+    }
+    const size_t room = stream.Length().value_or(std::min(kUnknown, most));
+    // One read more than that may come before it is looked at
+    constexpr size_t kOver = 260 * 1024;
+#ifdef ESP_PLATFORM
+    const bool fits = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) > room + 2 * kOver;
+#else
+    const bool fits = true;
+#endif
+    if (room > most || !fits)
+    {
+        return 413;
+    }
+    into.reserve(room + kOver);
+    auto heard = Clock::now();
+    while (!stop && Clock::now() - heard < std::chrono::milliseconds(kTimeoutMs))
+    {
+        const size_t before = into.size();
+        const bool open = stream.Read(into);
+        if (stream.Length() ? into.size() >= room : !open)
+        {
+            into.resize(std::min(into.size(), stream.Length().value_or(into.size())));
+            return 200;
+        }
+        if (!open)
+        {
+            return 0;
+        }
+        if (into.size() > room)
+        {
+            return 413;
+        }
+        if (into.size() > before)
+        {
+            heard = Clock::now();
+        }
+        else
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    }
+    return 0;
 }
 
 MjpegReader::MjpegReader(std::string_view type)

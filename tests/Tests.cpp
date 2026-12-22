@@ -18,6 +18,7 @@
 #include "ha/HomeList.h"
 #include "ha/HomeSetup.h"
 #include "ha/Kept.h"
+#include "ha/MediaFolder.h"
 #include "ha/Messages.h"
 #include "ha/HomeRename.h"
 #include "ha/HomeSync.h"
@@ -32,6 +33,8 @@
 #include "live/LiveThings.h"
 
 #include <algorithm>
+#include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -668,7 +671,9 @@ void TestArt()
                      .mat = ArtSettings::Mat::Dark,
                      .light = ArtSettings::Light::Full,
                      .night = ArtSettings::Night::Off,
-                     .clock = true };
+                     .clock = true,
+                     .from = "media-source://media_source/local/Trips",
+                     .fromName = "Trips" };
     set.Flip("dunes");
     set.Flip("own:My \"best\" day.png");
     CHECK(!set.Shows("dunes") && set.Shows("ridges"));
@@ -1953,6 +1958,133 @@ void TestPhoto()
     CHECK(Rounded(25, 0, 50, 30, 12.0f) == 1.0f && Rounded(0, 15, 50, 30, 12.0f) == 1.0f);
 }
 
+// A photo for the wall: red and green over blue and white, 64 by 48, with the
+// marks some cameras put in between so that a broken part ends there.
+void TestWallPhoto()
+{
+    const std::string jpeg =
+        Bytes("ffd8ffe000104a46494600010100000100010000ffdb0043000d090a0b0a080d0b0a0b0e0e0d0f13201513121213271c"
+              "1e17202e2931302e292d2c333a4a3e333646372c2d405741464c4e525352323e5a615a50604a51524fffdb0043010e0e"
+              "0e131113261515264f352d354f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f4f"
+              "4f4f4f4f4f4f4f4f4f4f4f4f4f4fffc00011080030004003012200021101031101ffc400190001000301010000000000"
+              "000000000000000506070408ffc40014100100000000000000000000000000000000ffc4001901000301010100000000"
+              "00000000000000000507040608ffc4001c110100010501010000000000000000000000631516a1a2e162e2ffdd000400"
+              "03ffda000c03010002110311003f00af804ca48000b70050f3cbffd0ee01c7b82544410a45a736bf4addcd16dc4e8820"
+              "5a736bf42e68b6e3ffd1ee1a004f49f78e9050e4c759f8d00149f78e8a1c98ebce802c266fffd2a100a4b1bd16026cd8"
+              "0003ffd9");
+    // The note a camera leaves on how it was held, first in either byte order
+    const auto held = [&jpeg](int turn, bool small)
+    {
+        std::string note = small ? Bytes("ffe1002245786966000049492a00080000000100120103000100000000000000000000")
+                                 : Bytes("ffe10022457869660000"
+                                         "4d4d002a00000008000101120003000000010000000000000000");
+        note.resize(36);
+        note[small ? 28 : 29] = static_cast<char>(turn);
+        return jpeg.substr(0, 2) + note + jpeg.substr(2);
+    };
+    const std::atomic<bool> stop{ false };
+    const auto colour = [](uint16_t p)
+    {
+        const bool r = (p >> 11) > 24;
+        const bool g = ((p >> 5) & 63) > 48;
+        const bool b = (p & 31) > 24;
+        return r && g && b ? 'w' : r ? 'r' : g ? 'g' : b ? 'b' : '?';
+    };
+    // Its corners, from the top left one round with the clock
+    const auto corners = [&](const std::string& file, int width, int height) -> std::string
+    {
+        const std::optional<PhotoShape> shape = ShapeOf(file);
+        if (!shape)
+        {
+            return "none";
+        }
+        std::vector<uint16_t> out(static_cast<size_t>(width) * height);
+        if (!DrawPhoto(file, *shape, { width, height }, out.data(), stop))
+        {
+            return "broken";
+        }
+        const size_t w = static_cast<size_t>(width);
+        return { colour(out[0]), colour(out[w - 1]), colour(out.back()), colour(out[out.size() - w]) };
+    };
+    // As large as it is, each way of making it smaller, and a bit larger
+    for (const int part : { 1, 2, 4, 8 })
+    {
+        CHECK(corners(jpeg, 64 / part, 48 / part) == "rgwb");
+    }
+    CHECK(corners(jpeg, 80, 60) == "rgwb" && corners(jpeg, 21, 17) == "rgwb" && corners(jpeg, 60, 20) == "rgwb");
+    // All the ways a camera can be held
+    constexpr std::array<std::string_view, 8> kTurned{ "rgwb", "grbw", "wbrg", "bwgr", "rbwg", "brgw", "wgrb", "gwbr" };
+    for (int turn = 1; turn <= 8; ++turn)
+    {
+        for (const bool small : { true, false })
+        {
+            const std::string file = held(turn, small);
+            const std::optional<PhotoShape> shape = ShapeOf(file);
+            CHECK(shape && shape->turn == turn && shape->width == (turn > 4 ? 48 : 64));
+            CHECK(corners(file, turn > 4 ? 24 : 32, turn > 4 ? 32 : 24) == kTurned[static_cast<size_t>(turn - 1)]);
+        }
+    }
+    // Cut short, no picture, and nobody waits for it
+    CHECK(corners("<html>no</html>", 8, 8) == "none" && corners(jpeg.substr(0, 300), 32, 24) != "rgwb");
+    const std::atomic<bool> stopped{ true };
+    std::vector<uint16_t> out(64 * 48);
+    CHECK(!DrawPhoto(jpeg, *ShapeOf(jpeg), { 64, 48 }, out.data(), stopped));
+
+    // A wide one fills the wall, an upright one shows whole, a small one stays
+    const auto size = [](int width, int height)
+    {
+        const WallSize s = OnWall({ .width = width, .height = height }, 1024, 600);
+        return std::pair(s.width, s.height);
+    };
+    CHECK(size(4032, 3024) == std::pair(1024, 600) && size(4000, 2000) == std::pair(1024, 600));
+    CHECK(size(3024, 4032) == std::pair(450, 600) && size(2000, 2000) == std::pair(600, 600));
+    CHECK(size(400, 300) == std::pair(500, 375) && size(9000, 100) == std::pair(1024, 125));
+}
+
+void TestMediaFolder()
+{
+    const std::string text = MediaMessage(4, { .id = "media-source://media_source/local/A \"b\"" });
+    const JsonView ask = JsonView::Parse(text);
+    CHECK(ask["type"].Text() == "media_source/browse_media" && ask["id"].Number() == 4.0 &&
+          ask["media_content_id"].Text() == "media-source://media_source/local/A \"b\"");
+    CHECK(JsonView::Parse(MediaMessage(5, { .id = "x", .where = true }))["type"].Text() ==
+          "media_source/resolve_media");
+
+    const MediaAnswer list = ReadMedia(JsonView::Parse(R"({"title":"My media","children":[
+        {"title":"Radio Browser","media_class":"app","media_content_type":"","media_content_id":"media-source://radio_browser","can_expand":true},
+        {"title":"doorbell","media_class":"directory","media_content_type":"","media_content_id":"m/local/doorbell","can_expand":true},
+        {"title":"Fotos","media_class":"directory","media_content_type":"","media_content_id":"m/local/Fotos","can_expand":true},
+        {"title":"a.jpg","media_class":"image","media_content_type":"image/jpeg","media_content_id":"m/local/a.jpg","can_expand":false},
+        {"title":"b.heic","media_class":"image","media_content_type":"image/heic","media_content_id":"m/local/b.heic","can_expand":false},
+        {"title":"c","media_class":"image","media_content_type":"","media_content_id":"m/local/c","can_expand":false},
+        {"title":"song.mp3","media_class":"music","media_content_type":"audio/mpeg","media_content_id":"m/local/song.mp3","can_expand":false}]})"));
+    CHECK(list.title == "My media" && list.items.size() == 5);
+    CHECK(list.items[0].opens && !list.items[0].photo && list.items[2].photo && list.items[3].strange &&
+          !list.items[3].photo && list.items[4].photo);
+    const std::vector<MediaItem> file{ { .id = "x", .title = "Photos", .photo = true } };
+    const MediaItem* folder = PhotoFolder(list.items);
+    CHECK(folder && folder->title == "Fotos" && !PhotoFolder(file));
+    CHECK(ReadMedia(JsonView::Parse(R"({"url":"/media/local/a.jpg?authSig=x","mime_type":"image/jpeg"})")).url ==
+          "/media/local/a.jpg?authSig=x");
+
+    // The key goes to Home Assistant, and to nobody else
+    const std::string server = "http://192.168.1.5:8123";
+    const std::optional<HttpPlace> own = PlaceOf("/media/local/my day.jpg?authSig=x", server, "key");
+    CHECK(own && own->host == "192.168.1.5" && own->port == 8123 && !own->secure && own->bearer == "key" &&
+          own->path == "/media/local/my%20day.jpg?authSig=x");
+    const std::optional<HttpPlace> whole = PlaceOf("http://192.168.1.5:8123/api/x.jpg", server, "key");
+    CHECK(whole && whole->bearer == "key" && whole->path == "/api/x.jpg");
+    const std::optional<HttpPlace> other = PlaceOf("https://photos.example.com/x=h2160", server, "key");
+    CHECK(other && other->secure && other->port == 443 && other->bearer.empty() && other->host == "photos.example.com");
+    const std::optional<HttpPlace> port = PlaceOf("http://192.168.1.5:81/x.jpg", server, "key");
+    CHECK(port && port->port == 81 && port->bearer.empty());
+    for (const char* bad : { "", "x.jpg", "ftp://a/b", "https://a", "http://192.168.1.5:8123@evil.example/x",
+                             "/a\r\nX: y", "http://a:99999/x", "http:///x" })
+    {
+        CHECK(!PlaceOf(bad, server, "key"));
+    }
+}
+
 // A lock that wants a code, and what a camera and a cover are.
 void TestCodes()
 {
@@ -2762,6 +2894,8 @@ int main()
     TestArt();
     TestBlend();
     TestPhoto();
+    TestWallPhoto();
+    TestMediaFolder();
     TestCodes();
     TestPictures();
     TestClock();

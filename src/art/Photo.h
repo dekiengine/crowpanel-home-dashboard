@@ -4,9 +4,11 @@
 // panel can draw. Plain data with nothing of Deki in it, so tests/ can check
 // it.
 
+#include <atomic>
 #include <cstdint>
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -59,6 +61,35 @@ std::vector<uint16_t> Fill(const Photo& photo, int width, int height);
 // The same into `out`, which has room for them; false, and nothing written,
 // when there is no picture.
 bool FillInto(const Photo& photo, int width, int height, uint16_t* out);
+
+// A photo for the wall, which may be as large as phones make them: more than
+// there is room for at once. It is read a few rows at a time, already smaller,
+// and turned the way the phone was held.
+struct PhotoShape
+{
+    // As one looks at it
+    int width = 0;
+    int height = 0;
+    // How it lies in the file: 1 for as it is, to 8, as cameras write it
+    int turn = 1;
+};
+// Nothing when it is no JPEG or PNG.
+std::optional<PhotoShape> ShapeOf(std::string_view file);
+
+// How large it is on a wall of `width` by `height`: all of the wall, with its
+// edges cut, when it is wide enough for that; an upright or square one whole.
+// A small one is not blown up.
+struct WallSize
+{
+    int width = 0;
+    int height = 0;
+};
+WallSize OnWall(const PhotoShape& shape, int width, int height);
+
+// All of `size` filled with the middle of it, in RGB565, into `out`. False
+// when it cannot be read, or `stop` came.
+bool DrawPhoto(std::string_view file, const PhotoShape& shape, const WallSize& size, uint16_t* out,
+               const std::atomic<bool>& stop);
 
 // The last `rows` of it get dark towards the bottom, for what is written there.
 void Shade(std::vector<uint16_t>& pixels, int width, int height, int rows);

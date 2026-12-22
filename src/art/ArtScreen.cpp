@@ -13,6 +13,8 @@ namespace Home
 namespace
 {
 constexpr float kFadeSeconds = 0.8f;
+// So many photos of Home Assistant in a row that do not come: it is away
+constexpr int kAway = 3;
 // The name comes a little after its photo
 constexpr float kCreditAfter = 1.2f;
 constexpr float kCreditFade = 2.0f;
@@ -107,16 +109,18 @@ void ArtScreen::Close()
 }
 
 // Any of those picked but the last.
-void ArtScreen::AskNext(const ArtSettings& settings)
+void ArtScreen::AskNext(const ArtSettings& settings, const std::string& picture)
 {
-    if (m_Gallery->Ids().empty())
+    if (m_Gallery->Panel().empty())
     {
         m_Gallery->Look();
     }
+    // The panel's own hang in for Home Assistant's while it is away
+    const std::vector<std::string>& ids = m_Failed >= kAway ? m_Gallery->Panel() : m_Gallery->Ids();
     std::vector<const std::string*> choice;
-    for (const std::string& id : m_Gallery->Ids())
+    for (const std::string& id : ids)
     {
-        if (settings.Shows(id) && id != m_Last)
+        if (settings.Shows(id) && id != m_Last && (picture.empty() || id == picture))
         {
             choice.push_back(&id);
         }
@@ -126,6 +130,7 @@ void ArtScreen::AskNext(const ArtSettings& settings)
     {
         // The only one stays; with none there is nothing to show
         m_Seconds = 0.0f;
+        m_Failed = m_Up ? 0 : m_Failed;
         return;
     }
     if (!again)
@@ -134,6 +139,18 @@ void ArtScreen::AskNext(const ArtSettings& settings)
     }
     const bool mat = settings.mat != ArtSettings::Mat::None;
     m_Ticket = m_Gallery->Ask(m_Last, { .width = mat ? kMatWidth : kWidth, .height = mat ? kMatHeight : kHeight });
+}
+
+bool ArtScreen::Due(const ArtSettings& settings, std::string& picture)
+{
+    bool due = settings.everyMinutes > 0 && m_Seconds >= static_cast<float>(settings.everyMinutes) * 60.0f;
+    if (m_Seen != m_Gallery->Changes())
+    {
+        m_Seen = m_Gallery->Changes();
+        picture = m_Gallery->TakeNew();
+        due = due || !picture.empty() || !std::ranges::contains(m_Gallery->Ids(), m_ShownId);
+    }
+    return due;
 }
 
 void ArtScreen::Update(float seconds, float idle, const ArtSettings& settings, const std::string& time)
@@ -152,11 +169,21 @@ void ArtScreen::Update(float seconds, float idle, const ArtSettings& settings, c
         return;
     }
     m_Seconds += seconds;
-    const bool next = settings.everyMinutes > 0 && m_Seconds >= static_cast<float>(settings.everyMinutes) * 60.0f;
-    const int most = static_cast<int>(std::max<size_t>(1, m_Gallery->Ids().size()));
-    if (m_Ticket == 0 && !m_Next && (!m_Up || next) && m_Failed < most)
+    if (m_Ticket == 0 && !m_Next)
     {
-        AskNext(settings);
+        const int most = kAway + static_cast<int>(m_Gallery->Panel().size());
+        std::string picture;
+        if (!m_Up && m_Failed <= most)
+        {
+            // One that came since the last time goes first
+            m_Seen = m_Gallery->Changes();
+            picture = m_Gallery->TakeNew();
+            AskNext(settings, picture);
+        }
+        else if (m_Up && (Due(settings, picture) || m_Failed > 0))
+        {
+            AskNext(settings, picture);
+        }
     }
     if (m_Ticket != 0)
     {
@@ -164,6 +191,12 @@ void ArtScreen::Update(float seconds, float idle, const ArtSettings& settings, c
         {
             m_Ticket = 0;
             m_Failed = ready->sprite ? 0 : m_Failed + 1;
+            if (m_Up && m_Failed >= kAway)
+            {
+                // The one on the wall stays, until it is time again
+                m_Failed = 0;
+                m_Seconds = 0.0f;
+            }
             if (ready->sprite)
             {
                 m_Next = std::move(ready);

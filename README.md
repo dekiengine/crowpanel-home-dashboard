@@ -17,7 +17,8 @@ Made with [Deki Engine](https://dekiengine.com).
 - **Edit on the panel.** Arrange how it shows: move, resize, hide and show
   tiles, make pages and scene buttons, with a finger.
 - **Cameras** as moving video on a tile.
-- **Art on the wall.** While nobody uses it, the panel shows a photo. The first
+- **Art on the wall.** While nobody uses it, the panel shows a photo: yours from
+  Home Assistant, or one of those that come with it. The first
   touch brings it back.
 - **Set up on the panel:** Wi-Fi by QR code or password, sign-in from your phone.
   No computer and no cloud of ours. Your password stays with Home Assistant.

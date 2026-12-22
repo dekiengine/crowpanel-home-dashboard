@@ -9,6 +9,7 @@ namespace Home
 namespace
 {
 constexpr size_t kMaxHidden = 200;
+constexpr size_t kMaxFrom = 1000;
 
 template <typename T>
 T Choice(const JsonView& json, T usual, int count)
@@ -48,9 +49,10 @@ std::string InWords(int minutes)
 std::string ToJson(const ArtSettings& settings)
 {
     std::string out = std::format(
-        R"({{"on":{},"after":{},"every":{},"mat":{},"light":{},"night":{},"clock":{},"hidden":[)", settings.on,
-        settings.afterMinutes, settings.everyMinutes, static_cast<int>(settings.mat), static_cast<int>(settings.light),
-        static_cast<int>(settings.night), settings.clock);
+        R"({{"on":{},"after":{},"every":{},"mat":{},"light":{},"night":{},"clock":{},"from":{},"from_name":{},"hidden":[)",
+        settings.on, settings.afterMinutes, settings.everyMinutes, static_cast<int>(settings.mat),
+        static_cast<int>(settings.light), static_cast<int>(settings.night), settings.clock, JsonQuote(settings.from),
+        JsonQuote(settings.fromName));
     for (size_t i = 0; i < settings.hidden.size(); ++i)
     {
         out += (i > 0 ? "," : "") + JsonQuote(settings.hidden[i]);
@@ -68,6 +70,11 @@ ArtSettings ArtFromJson(const JsonView& json, const ArtSettings& usual)
     out.light = Choice(json["light"], usual.light, 3);
     out.night = Choice(json["night"], usual.night, 3);
     out.clock = json["clock"].Bool(usual.clock);
+    if (std::string from = json["from"].Text(); from.size() < kMaxFrom)
+    {
+        out.from = std::move(from);
+        out.fromName = json["from_name"].Text();
+    }
     json["hidden"].ForEachItem(
         [&out](const JsonView& id)
         {

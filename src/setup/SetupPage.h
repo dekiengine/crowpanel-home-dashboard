@@ -14,6 +14,7 @@
 #include "common/Parts.h"
 #include "ha/HomeLink.h"
 #include "ha/HomeSetup.h"
+#include "live/HomePhotos.h"
 #include "live/LiveLocks.h"
 #include "setup/ArtScreens.h"
 #include "setup/CardScreens.h"
@@ -65,7 +66,7 @@ public:
 
     // `setup`: what the panel runs on. It is read whenever the page opens.
     void Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, HomeLink& link, const HomeSetup& setup,
-              Gallery& gallery, ArtSettings& artSettings, Events events);
+              Gallery& gallery, ArtSettings& artSettings, HomePhotos& photos, Events events);
 
     // Where to open it: at one of the lists, or at the one thing somebody
     // tapped to change (EditMode), and then it closes after that.

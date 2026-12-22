@@ -37,10 +37,12 @@ const std::vector<std::string> kLights{ "Soft", "Medium", "Full" };
 const std::vector<std::string> kNights{ "As by day", "Dim", "Screen dark" };
 }
 
-void ArtScreens::Wire(const Parts& parts, Gallery& gallery, ArtSettings& settings, std::function<void()> showNow)
+void ArtScreens::Wire(const Parts& parts, Gallery& gallery, ArtSettings& settings, HomePhotos& photos,
+                      std::function<void()> showNow)
 {
     m_Gallery = &gallery;
     m_ArtSettings = &settings;
+    m_Photos = &photos;
     m_ShowNow = std::move(showNow);
     m_PicturePart = parts.Find("Setup pictures");
     for (size_t i = 0; i < m_Thumbs.size(); ++i)
@@ -83,6 +85,23 @@ void ArtScreens::Update()
     {
         UpdatePictures();
     }
+    if (m_Changes != m_Photos->Changes() && m_Screens.Depth() == m_Depth && m_Screens.Shown().title == m_Title)
+    {
+        m_Screens.Redraw();
+    }
+}
+
+void ArtScreens::Follow(const SetupView& view)
+{
+    m_Changes = m_Photos->Changes();
+    m_Depth = m_Screens.Depth();
+    m_Title = view.title;
+}
+
+void ArtScreens::SetFrom(std::string from, std::string name)
+{
+    m_ArtSettings->from = std::move(from);
+    m_ArtSettings->fromName = std::move(name);
 }
 
 void ArtScreens::ShowArt(SetupView& view)
@@ -92,7 +111,9 @@ void ArtScreens::ShowArt(SetupView& view)
     const std::vector<std::string>& ids = m_Gallery->Ids();
     const auto shown =
         static_cast<size_t>(std::ranges::count_if(ids, [&art](const std::string& id) { return art.Shows(id); }));
+    const bool fromHome = m_Gallery->FromHome();
     view.title = "Art";
+    Follow(view);
     view.warns = shown == 0;
     view.note = [shown]
     {
@@ -134,15 +155,28 @@ void ArtScreens::ShowArt(SetupView& view)
     ticked("picture", "Show art when nobody uses the panel", &ArtSettings::on);
     choice("person", "When it starts", std::move(after), PlaceOf(kArtAfter, art.afterMinutes),
            [this](size_t i) { m_ArtSettings->afterMinutes = kArtAfter[i]; });
-    lines.push_back({ .row = { .icon = "star",
-                               .name = "Pictures",
-                               .value = std::format("{} of {}", shown, ids.size()),
-                               .end = End::Open },
-                      .tap = [this](RowTap)
-                      {
-                          m_FirstPicture = 0;
-                          m_Screens.Push([this](SetupView& v) { ShowPictures(v); });
-                      } });
+    lines.push_back(
+        { .row = { .icon = "house",
+                   .name = "Photos from",
+                   .note = fromHome                 ? Counted(m_Photos->Count(), "photo", "photos") + " in Media, " +
+                                                          Drawable(m_Photos->Folder())
+                           : art.from == kFromPanel ? std::string()
+                                                    : std::string("None in Home Assistant yet: the panel's own show"),
+                   .value = art.from == kFromPanel ? "The panel" : "Home Assistant",
+                   .end = End::Open },
+          .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { ShowFrom(v); }); } });
+    if (!fromHome)
+    {
+        lines.push_back({ .row = { .icon = "star",
+                                   .name = "Pictures",
+                                   .value = std::format("{} of {}", shown, ids.size()),
+                                   .end = End::Open },
+                          .tap = [this](RowTap)
+                          {
+                              m_FirstPicture = 0;
+                              m_Screens.Push([this](SetupView& v) { ShowPictures(v); });
+                          } });
+    }
     choice("film", "A new picture", std::move(every), PlaceOf(kArtEvery, art.everyMinutes),
            [this](size_t i) { m_ArtSettings->everyMinutes = kArtEvery[i]; });
     choice("window", "Around the picture", kMats, static_cast<size_t>(art.mat),
@@ -152,6 +186,11 @@ void ArtScreens::ShowArt(SetupView& view)
     choice("moon", "At night, 22:00 to 6:00", kNights, static_cast<size_t>(art.night),
            [this](size_t i) { m_ArtSettings->night = static_cast<ArtSettings::Night>(i); });
     ticked("gauge", "Show the time on it", &ArtSettings::clock);
+    if (fromHome)
+    {
+        m_Screens.LinesOf(view, std::move(lines));
+        return;
+    }
     lines.push_back({ .row = { .icon = "camera",
                                .name = "Pictures of your own",
                                .note = "PNG files in a folder named pictures on an SD card. Tap to look again.",
@@ -162,6 +201,105 @@ void ArtScreens::ShowArt(SetupView& view)
                                .note = "Who took the photos that come with it",
                                .end = End::Open },
                       .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { ShowPhotographers(v); }); } });
+    m_Screens.LinesOf(view, std::move(lines));
+}
+
+void ArtScreens::ShowFrom(SetupView& view)
+{
+    const ArtSettings& art = *m_ArtSettings;
+    view.title = "Photos from";
+    view.note = [] { return std::string("Add photos in Home Assistant: Media, then My media."); };
+    Follow(view);
+    m_FromDepth = m_Depth;
+    m_Browsing = false;
+    using End = SetupRow::End;
+    const bool own = art.from.empty();
+    const bool folder = !own && art.from != kFromPanel;
+    const auto found = [this]
+    {
+        std::string text = m_Photos->Count() == 0
+                               ? std::string("No photos there yet")
+                               : Counted(m_Photos->Count(), "photo", "photos") + " in " + Drawable(m_Photos->Folder());
+        if (m_Photos->Strange() > 0)
+        {
+            text += std::format(", {} more not JPG or PNG", m_Photos->Strange());
+        }
+        return text;
+    };
+    std::vector<SetupLine> lines;
+    lines.push_back({ .row = { .icon = "house",
+                               .name = "Home Assistant",
+                               .note = own ? found() : std::string("The folder Photos in My media, or My media itself"),
+                               .end = End::Tick,
+                               .ticked = own },
+                      .tap = [this](RowTap)
+                      {
+                          SetFrom({}, {});
+                          m_Screens.Redraw();
+                      } });
+    lines.push_back(
+        { .row = { .icon = "star",
+                   .name = "Another folder in Home Assistant",
+                   .note = folder ? found() : std::string("Or an album, such as from Google Photos or Immich"),
+                   .value = folder ? Drawable(art.fromName) : std::string(),
+                   .end = End::Open },
+          .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { ShowFolders(v, { .title = "Media" }); }); } });
+    lines.push_back({ .row = { .icon = "picture",
+                               .name = "The panel",
+                               .note = "The photos that come with it, and an SD card's",
+                               .end = End::Tick,
+                               .ticked = art.from == kFromPanel },
+                      .tap = [this](RowTap)
+                      {
+                          SetFrom(std::string(kFromPanel), {});
+                          m_Screens.Redraw();
+                      } });
+    m_Screens.LinesOf(view, std::move(lines));
+}
+
+void ArtScreens::ShowFolders(SetupView& view, const MediaItem& folder)
+{
+    // Its answer makes the screen again: then it is there
+    if (m_Photos->Opened() != folder.id || !std::exchange(m_Browsing, true))
+    {
+        m_Photos->Open(folder.id);
+    }
+    using State = HomePhotos::Browse;
+    const std::vector<MediaItem>& items = m_Photos->Items();
+    const auto photos = static_cast<size_t>(std::ranges::count_if(items, &MediaItem::photo));
+    const auto folders = static_cast<size_t>(std::ranges::count_if(items, &MediaItem::opens));
+    const State state = m_Photos->State();
+    view.title = Drawable(folder.title);
+    view.warns = state == State::Failed;
+    view.note = [state, photos, folders]
+    {
+        return state == State::Waiting  ? std::string("One moment...")
+               : state == State::Failed ? std::string("Home Assistant did not open it.")
+               : photos > 0             ? Counted(photos, "photo", "photos") + " here. Those in its folders count too."
+               : folders > 0            ? std::string("Open the one with the photos.")
+                                        : std::string("Nothing here the panel can show.");
+    };
+    Follow(view);
+    // Not all there is: that would be every camera's too
+    if (!folder.id.empty() && state == State::Here && (photos > 0 || folders > 0))
+    {
+        view.actions[0] = { .text = "Use this one",
+                            .run = [this, folder, screens = m_FromDepth]
+                            {
+                                SetFrom(folder.id, folder.title);
+                                m_Screens.PopTo(screens);
+                            } };
+    }
+    std::vector<SetupLine> lines;
+    for (const MediaItem& item : items)
+    {
+        if (item.opens)
+        {
+            lines.push_back({ .row = { .icon = "star", .name = Drawable(item.title), .end = SetupRow::End::Open },
+                              .tap = [this, item](RowTap)
+                              { m_Screens.Push([this, item](SetupView& v) { ShowFolders(v, item); }); } });
+        }
+    }
     m_Screens.LinesOf(view, std::move(lines));
 }
 

@@ -29,6 +29,7 @@
 #include "common/HomeClock.h"
 #include "ha/PanelMenu.h"
 #include "home/House.h"
+#include "live/HomePhotos.h"
 #include "live/HomeWatch.h"
 #include "live/LiveHome.h"
 #include "screen/EditMode.h"
@@ -176,6 +177,7 @@ private:
     float m_JoinedFor = 0.0f;
     // Before those that use it
     Home::Gallery m_Gallery;
+    Home::HomePhotos m_Photos;
     Home::ArtSettings m_ArtSettings;
     // As they are kept
     Home::ArtSettings m_KeptArt;

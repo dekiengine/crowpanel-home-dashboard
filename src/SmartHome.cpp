@@ -92,6 +92,7 @@ void SmartHome::Start()
     if (m_HasHome)
     {
         m_Link.Change(m_Setup);
+        m_Photos.Start(m_Link, m_Gallery, m_Setup);
         m_Watch.Start(m_Link, m_Setup,
                       { .save =
                             [this](const HomeSetup& setup)
@@ -142,7 +143,7 @@ void SmartHome::Wire()
     m_Touch.Wire(parts);
     m_Camera = parts.Get<DekiRendering::CameraComponent>("Camera");
     m_ArtScreen.Wire(parts, m_Gallery);
-    m_SetupPage.Wire(parts, m_Art, m_Touch, m_Link, m_Setup, m_Gallery, m_ArtSettings,
+    m_SetupPage.Wire(parts, m_Art, m_Touch, m_Link, m_Setup, m_Gallery, m_ArtSettings, m_Photos,
                      { .save =
                            [this](const HomeSetup& setup)
                        {
@@ -549,6 +550,7 @@ void SmartHome::Update()
     {
         m_Clock.SetServer(*news->time);
     }
+    m_Photos.Update(seconds, news ? &*news : nullptr, m_ArtSettings, m_ArtScreen.IsUp() || m_SetupPage.IsOpen());
     m_SetupPage.Update(seconds, m_WifiPage.IsOnline());
     m_Edit.Update(seconds, m_HasHome && !m_Pages.SetupWanted() && !m_Pages.WifiWanted());
     if (std::exchange(m_Refresh, false) && m_RestartIn <= 0.0f)

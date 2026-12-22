@@ -34,6 +34,21 @@ HttpAnswer HttpPost(const std::string& host, uint16_t port, bool secure, const s
 HttpAnswer HttpGet(const std::string& host, uint16_t port, bool secure, const std::string& path,
                    const std::string& bearer, size_t most, int timeoutMs, const std::atomic<bool>& stop);
 
+// Where a file is, and the key to show there; none for a stranger.
+struct HttpPlace
+{
+    std::string host{};
+    uint16_t port = 80;
+    bool secure = false;
+    std::string path{};
+    std::string bearer{};
+};
+
+// A large file, such as a photo: its bytes into `into`, in one piece of memory
+// of its size. The answer's status; 0 when it did not come whole, 413 when it
+// is longer than `most` or than there is room for.
+int HttpFile(const HttpPlace& place, size_t most, std::string& into, const std::atomic<bool>& stop);
+
 // "host", or "host:port" when it is not the one the scheme has anyway.
 std::string HostHeader(const std::string& host, uint16_t port, bool secure);
 
@@ -50,6 +65,8 @@ public:
     int Status() const { return m_Status; }
     // Its Content-Type, such as "multipart/x-mixed-replace;boundary=frame"
     const std::string& Type() const { return m_Type; }
+    // How long it is, where it says so
+    std::optional<size_t> Length() const { return m_Length; }
     // What has come since, added to `into`. False once the connection ended.
     bool Read(std::string& into);
 
@@ -57,6 +74,7 @@ private:
     Socket m_Socket;
     int m_Status = 0;
     std::string m_Type;
+    std::optional<size_t> m_Length;
     // Of the body, what came with the head
     std::string m_Early;
 };

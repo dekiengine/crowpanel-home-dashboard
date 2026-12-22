@@ -45,6 +45,11 @@ struct ArtSettings
     Light light = Light::Medium;
     Night night = Night::Dim;
     bool clock = false;
+    // Where the pictures come from: empty for Home Assistant's photos when it
+    // has any, else the panel's; kFromPanel for those only; or a folder of
+    // Home Assistant's Media, by its id, with its name
+    std::string from{};
+    std::string fromName{};
     // The pictures left out, by id: a new one is in by itself
     std::vector<std::string> hidden{};
 
@@ -53,6 +58,8 @@ struct ArtSettings
 
     bool operator==(const ArtSettings&) const = default;
 };
+
+inline constexpr std::string_view kFromPanel = "panel";
 
 // What there is to choose from
 inline constexpr std::array kArtAfter{ 1, 2, 5, 10, 30, 60 };

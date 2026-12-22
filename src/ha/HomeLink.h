@@ -12,6 +12,7 @@
 #include "ha/FindHome.h"
 #include "ha/HomeSetup.h"
 #include "ha/Lists.h"
+#include "ha/MediaFolder.h"
 #include "ha/Messages.h"
 #include "ha/PhoneSignIn.h"
 #include "ha/SignIn.h"
@@ -113,6 +114,8 @@ public:
         std::vector<CallAnswer> answers{};
         // Of the list asked for (Look), each time it changes
         std::optional<ListAnswer> list{};
+        // What it was asked about its Media (Media)
+        std::vector<MediaAnswer> media{};
         // Home Assistant would not do something asked of it, that had no tag
         bool refused = false;
         // The home may have other devices than before: the link is new, or
@@ -152,6 +155,11 @@ public:
     // nothing to stop. One at a time.
     void Look(std::optional<ListAsk> ask);
 
+    // What is in a folder of its Media, or where a picture there is. The answer
+    // is in the news, also when the link goes first. False while not online:
+    // then none comes.
+    bool Media(MediaAsk ask);
+
 private:
     using Clock = std::chrono::steady_clock;
 
@@ -166,6 +174,7 @@ private:
     // The list wanted, asked anew when it changed or the link is new
     void SendLook();
     void ReadList(const JsonView& message, bool event);
+    void SendMedia();
     void AskEnergy();
     void ReadDay(const std::string& text);
     void Lost(LinkState state);
@@ -189,6 +198,8 @@ private:
     Entities m_Entities;
     // The calls with a tag still to be answered, by the id they went out with
     std::map<int, int> m_Tags;
+    // The same for what was asked of Media: its serial
+    std::map<int, int> m_MediaAsked;
     bool m_SignedIn = false;
     int m_NextId = 1;
     int m_EntitiesId = 0;
@@ -223,6 +234,7 @@ private:
     std::mutex m_Mutex;
     // Under m_Mutex
     std::vector<ServiceCall> m_Calls;
+    std::vector<MediaAsk> m_Media;
     std::optional<SetupJob> m_Job;
     std::optional<ListAsk> m_Look;
     bool m_LookChanged = false;

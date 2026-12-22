@@ -372,6 +372,7 @@ void HomeLink::Tend()
     {
         SendCalls();
         SendLook();
+        SendMedia();
         if (now >= m_EnergyAt)
         {
             m_EnergyAt = now + kEnergyEvery;
@@ -404,6 +405,15 @@ void HomeLink::Lost(LinkState state)
     m_TryAt = Clock::now() + std::chrono::seconds(wait);
     const std::lock_guard lock(m_Mutex);
     m_Calls.clear();
+    for (const auto& [id, serial] : std::exchange(m_MediaAsked, {}))
+    {
+        m_News.media.push_back({ .serial = serial, .lost = true });
+    }
+    for (const MediaAsk& ask : std::exchange(m_Media, {}))
+    {
+        m_News.media.push_back({ .serial = ask.serial, .lost = true });
+    }
+    m_HasNews = m_HasNews || !m_News.media.empty();
 }
 
 void HomeLink::SetOnline()
@@ -484,6 +494,31 @@ void HomeLink::ReadList(const JsonView& message, bool event)
     const std::lock_guard lock(m_Mutex);
     m_News.list = std::move(answer);
     m_HasNews = true;
+}
+
+bool HomeLink::Media(MediaAsk ask)
+{
+    if (m_State != LinkState::Online)
+    {
+        return false;
+    }
+    const std::lock_guard lock(m_Mutex);
+    m_Media.push_back(std::move(ask));
+    return true;
+}
+
+void HomeLink::SendMedia()
+{
+    std::vector<MediaAsk> asks;
+    {
+        const std::lock_guard lock(m_Mutex);
+        asks.swap(m_Media);
+    }
+    for (const MediaAsk& ask : asks)
+    {
+        m_MediaAsked[m_NextId] = ask.serial;
+        Say(MediaMessage(m_NextId++, ask));
+    }
 }
 
 void HomeLink::SendCalls()
@@ -618,6 +653,16 @@ void HomeLink::ReadMessage(const JsonView& message)
         return;
     }
     const bool done = message["success"].Bool();
+    if (const auto asked = m_MediaAsked.find(id); asked != m_MediaAsked.end())
+    {
+        MediaAnswer answer = done ? ReadMedia(message["result"]) : MediaAnswer{ .refused = true };
+        answer.serial = asked->second;
+        m_MediaAsked.erase(asked);
+        const std::lock_guard lock(m_Mutex);
+        m_News.media.push_back(std::move(answer));
+        m_HasNews = true;
+        return;
+    }
     if (id == m_TimeId)
     {
         // Without it there is no clock, and the rest goes on

@@ -13,7 +13,8 @@ namespace Home
 {
 
 void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, HomeLink& link,
-                     const HomeSetup& setup, Gallery& gallery, ArtSettings& artSettings, Events events)
+                     const HomeSetup& setup, Gallery& gallery, ArtSettings& artSettings, HomePhotos& photos,
+                     Events events)
 {
     m_Link = &link;
     m_Setup = &setup;
@@ -33,7 +34,7 @@ void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
                      .popped = [this] { m_SignIn.Popped(); },
                      .typed = [this] { m_Code.Touched(); } });
     m_SignIn.Wire(parts, link, [this] { m_Screens.Restart([this](SetupView& view) { ShowMain(view); }); });
-    m_Art.Wire(parts, gallery, artSettings, [this] { m_Events.art(); });
+    m_Art.Wire(parts, gallery, artSettings, photos, [this] { m_Events.art(); });
     m_Code.Wire(parts, [this] { Close(); });
 
     m_Status = parts.Get<Deki2D::TextComponent>("Home status");

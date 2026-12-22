@@ -41,7 +41,12 @@ private:
     };
 
     void Close();
-    void AskNext(const ArtSettings& settings);
+    // `picture`: that one, or any when it is empty.
+    void AskNext(const ArtSettings& settings, const std::string& picture);
+    // Whether it is time for another one: the time is up, a photo came to Home
+    // Assistant, or the one on the wall is gone from it. That new one, if any,
+    // in `picture`.
+    bool Due(const ArtSettings& settings, std::string& picture);
     void Put(Gallery::Ready next, const ArtSettings& settings);
     // `there`: how much of it has come up, 0 to 1.
     void Write(const Caption& caption, const Blend& blend, float there);
@@ -75,6 +80,8 @@ private:
     int m_Ticket = 0;
     std::string m_Last;
     std::string m_ShownId;
+    // What the gallery had when it was last looked at
+    int m_Seen = 0;
     // Those in a row that could not be read
     int m_Failed = 0;
     // How dark, 0 to 1
