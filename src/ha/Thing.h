@@ -48,6 +48,9 @@ std::string Nice(std::string_view state);
 // What a device is, in plain words, for somebody who does not know its id:
 // "Light", "Thermostat", "Door sensor". `cls`: its device class, if any.
 std::string_view KindWord(std::string_view id, std::string_view cls);
+// The icon of its kind (IconArt): "bulb", "blinds", "thermo". Its tile has the
+// same, but for one that says how it is, such as an open lock.
+std::string_view KindIcon(std::string_view id, std::string_view cls);
 // "1480 W", "21.4 °C", "0.52 kWh"
 std::string Measured(float value, const std::string& unit);
 // "18 Dec 10:00" of "2026-12-18 10:00:00" or "2026-12-18T10:00:00+01:00";

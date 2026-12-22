@@ -3,6 +3,7 @@
 #include "common/Style.h"
 #include "ha/Cards.h"
 #include "ha/Places.h"
+#include "ha/Thing.h"
 #include "ha/Words.h"
 
 #include <algorithm>
@@ -329,7 +330,7 @@ std::vector<SetupLine> SetupPage::NewLines(size_t screens, bool all)
             continue;
         }
         const std::string page = PageWith(m_State.draft, m_State.MenuNow(), id);
-        lines.push_back({ .row = { .icon = "star",
+        lines.push_back({ .row = { .icon = std::string(KindIcon(device->id, device->cls)),
                                    .name = m_State.NameOf(*device),
                                    .note = std::format("{} · {}", m_State.NoteOf(*device),
                                                        page.empty() ? "on no page yet" : "on the page " + page),

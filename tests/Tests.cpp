@@ -1448,6 +1448,22 @@ void TestWords()
     CHECK(KindWord("binary_sensor.front", "door") == "Door sensor" && KindWord("binary_sensor.x", "") == "Sensor");
     CHECK(KindWord("cover.garage", "garage") == "Garage door" && KindWord("cover.living", "shutter") == "Blind");
     CHECK(KindWord("media_player.tv", "tv") == "TV" && KindWord("thing.new", "") == "Device");
+    // The icon of its kind, as on its tile
+    CHECK(KindIcon("light.sofa", "") == "bulb" && KindIcon("switch.tv", "") == "plug");
+    CHECK(KindIcon("cover.living", "shutter") == "blinds" && KindIcon("cover.garage", "garage") == "door");
+    CHECK(KindIcon("media_player.tv", "tv") == "tv" && KindIcon("media_player.hall", "speaker") == "play");
+    CHECK(KindIcon("sensor.hall", "temperature") == "thermo" && KindIcon("sensor.meter", "power") == "bolt");
+    CHECK(KindIcon("binary_sensor.front", "window") == "window" && KindIcon("binary_sensor.x", "") == "gauge");
+    for (const auto& [id, cls] : { std::pair<std::string, std::string>{ "sensor.a", "humidity" },
+                                   { "binary_sensor.a", "motion" },
+                                   { "cover.a", "shutter" },
+                                   { "climate.a", "" } })
+    {
+        Entity e;
+        e.state = "on";
+        e.cls = cls;
+        CHECK(ThingOf(id, { { id, e } }, {}).icon == KindIcon(id, cls));
+    }
     CHECK(Nice("bed_light") == "Bed light");
 }
 

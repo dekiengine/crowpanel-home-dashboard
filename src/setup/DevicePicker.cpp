@@ -3,6 +3,7 @@
 #include "common/Style.h"
 #include "ha/Cards.h"
 #include "ha/Places.h"
+#include "ha/Thing.h"
 #include "ha/Words.h"
 
 #include <algorithm>
@@ -135,12 +136,14 @@ void DevicePicker::PickMany(Many many)
                 const ListedDevice& device = m_State.home.Devices()[state->order[static_cast<size_t>(i)]];
                 if (state->many.one)
                 {
-                    return SetupRow{ .name = m_State.NameOf(device),
+                    return SetupRow{ .icon = std::string(KindIcon(device.id, device.cls)),
+                                     .name = m_State.NameOf(device),
                                      .note = m_State.NoteOf(device),
                                      .value = state->many.has(device.id) ? "On the panel" : "",
                                      .end = SetupRow::End::Open };
                 }
-                return SetupRow{ .name = m_State.NameOf(device),
+                return SetupRow{ .icon = std::string(KindIcon(device.id, device.cls)),
+                                 .name = m_State.NameOf(device),
                                  .note = m_State.NoteOf(device),
                                  .end = SetupRow::End::Tick,
                                  .ticked = state->many.has(device.id) };
@@ -221,10 +224,11 @@ void DevicePicker::PickOne(std::string title, Use use, std::string now, std::str
             {
                 if (i == 0)
                 {
-                    return SetupRow{ .name = none, .end = SetupRow::End::Tick, .ticked = now.empty() };
+                    return SetupRow{ .icon = "close", .name = none, .end = SetupRow::End::Tick, .ticked = now.empty() };
                 }
                 const ListedDevice& device = m_State.home.Devices()[(*order)[static_cast<size_t>(i - 1)]];
-                return SetupRow{ .name = m_State.NameOf(device),
+                return SetupRow{ .icon = std::string(KindIcon(device.id, device.cls)),
+                                 .name = m_State.NameOf(device),
                                  .note = m_State.NoteOf(device),
                                  .end = SetupRow::End::Tick,
                                  .ticked = device.id == now };

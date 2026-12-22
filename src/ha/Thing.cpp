@@ -240,9 +240,9 @@ std::string_view SensorIcon(std::string_view cls)
 }
 
 // A cover that keeps people out, rather than the sun
-bool IsWayIn(const Entity& cover)
+bool IsWayIn(std::string_view cls)
 {
-    return OneOf(cover.cls, { "garage", "gate", "door" });
+    return OneOf(cls, { "garage", "gate", "door" });
 }
 
 bool IsClosed(const Entity& cover)
@@ -257,14 +257,14 @@ bool IsMoving(const Entity& e)
 }
 
 // Icons by the kind of device, for those with one whatever they do
-std::string_view IconOf(std::string_view domain, const Entity& e)
+std::string_view IconOf(std::string_view domain, std::string_view cls)
 {
     struct Pair
     {
         std::string_view domain;
         std::string_view icon;
     };
-    static constexpr std::array<Pair, 27> kIcons{ {
+    static constexpr std::array<Pair, 29> kIcons{ {
         { "update", "down" },
         { "automation", "spark" },
         { "calendar", "calendar" },
@@ -292,10 +292,16 @@ std::string_view IconOf(std::string_view domain, const Entity& e)
         { "person", "person" },
         { "weather", "cloud_sun" },
         { "siren", "bell" },
+        { "event", "bell" },
+        { "device_tracker", "person" },
     } };
     if (domain == "cover")
     {
-        return IsWayIn(e) ? "door" : "blinds";
+        return IsWayIn(cls) ? "door" : "blinds";
+    }
+    if (domain == "media_player" && cls == "tv")
+    {
+        return "tv";
     }
     const auto found = std::ranges::find(kIcons, domain, &Pair::domain);
     return found != kIcons.end() ? found->icon : std::string_view("gauge");
@@ -383,7 +389,7 @@ void TakeState(std::string_view domain, const Entity& e, std::optional<double> n
     else if (domain == "cover" || domain == "valve")
     {
         TakeOpening(e, out);
-        const bool wayIn = domain == "cover" && IsWayIn(e);
+        const bool wayIn = domain == "cover" && IsWayIn(e.cls);
         out.warns = wayIn && out.on;
         out.asks = wayIn && IsClosed(e) && !IsMoving(e);
     }
@@ -479,6 +485,21 @@ void TakeState(std::string_view domain, const Entity& e, std::optional<double> n
 }
 }
 
+std::string_view KindIcon(std::string_view id, std::string_view cls)
+{
+    const std::string_view domain = DomainOf(id);
+    if (domain == "sensor")
+    {
+        return SensorIcon(cls);
+    }
+    if (domain == "binary_sensor")
+    {
+        const auto sense = std::ranges::find(kSenses, cls, &Sense::cls);
+        return sense != kSenses.end() ? sense->icon : std::string_view("gauge");
+    }
+    return IconOf(domain, cls);
+}
+
 ThingState ThingOf(const std::string& id, const Entities& entities, std::optional<double> now)
 {
     const std::string_view domain = DomainOf(id);
@@ -486,7 +507,7 @@ ThingState ThingOf(const std::string& id, const Entities& entities, std::optiona
     const Entity e = it != entities.end() ? it->second : Entity{};
     ThingState out;
     out.name = e.name.empty() ? Nice(id.substr(domain.size() + 1)) : Drawable(e.name);
-    out.icon = IconOf(domain, e);
+    out.icon = IconOf(domain, e.cls);
     // Those have no state until they ran once
     const bool fresh = e.state == "unknown" && OneOf(domain, { "scene", "button", "input_button" });
     out.known = e.Available() || fresh;

@@ -3,6 +3,7 @@
 #include "common/Style.h"
 #include "ha/Cards.h"
 #include "ha/Places.h"
+#include "ha/Thing.h"
 #include "ha/Words.h"
 
 #include <algorithm>
@@ -168,7 +169,8 @@ void MenuScreens::ShowPageDevices(SetupView& view, size_t at)
         const std::vector<std::string>& devices = menu[at].devices;
         const std::string& id = devices[static_cast<size_t>(i)];
         const ListedDevice* device = m_State.home.Find(id);
-        return SetupRow{ .name = m_State.NameOf(id),
+        return SetupRow{ .icon = device ? std::string(KindIcon(id, device->cls)) : std::string(KindIcon(id, {})),
+                         .name = m_State.NameOf(id),
                          .note = device ? m_State.NoteOf(*device) : std::string(),
                          .end = SetupRow::End::Remove,
                          .up = i > 0,
