@@ -150,6 +150,48 @@ bool StartCamera(DekiCamera::IDekiCamera& camera)
 #endif
 }
 
+namespace
+{
+std::function<void(bool on)> s_Holder;
+// More than one can be at rest in one another
+int s_Resting = 0;
+std::atomic<bool> s_Rest{ false };
+}
+
+CameraRest::CameraRest()
+{
+    if (s_Resting++ > 0)
+    {
+        return;
+    }
+    if (s_Holder)
+    {
+        s_Holder(false);
+    }
+    // What measures the light sees this and gives the camera back
+    s_Rest = true;
+    CameraTurn().lock();
+}
+
+CameraRest::~CameraRest()
+{
+    if (--s_Resting > 0)
+    {
+        return;
+    }
+    CameraTurn().unlock();
+    s_Rest = false;
+    if (s_Holder)
+    {
+        s_Holder(true);
+    }
+}
+
+void CameraRest::SetHolder(std::function<void(bool on)> turn)
+{
+    s_Holder = std::move(turn);
+}
+
 RoomLight::~RoomLight()
 {
     {
@@ -240,7 +282,7 @@ void RoomLight::Measure()
     const auto end = std::chrono::steady_clock::now() + kLongest;
     std::optional<Exposure> set;
     int same = 0;
-    while (m_Wanted && std::chrono::steady_clock::now() < end)
+    while (m_Wanted && !s_Rest && std::chrono::steady_clock::now() < end)
     {
         std::this_thread::sleep_for(kLook);
         // Before the picture is taken, which may set it anew

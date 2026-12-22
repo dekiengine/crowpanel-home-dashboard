@@ -4,6 +4,7 @@
 #include <cctype>
 
 #ifdef ESP_PLATFORM
+#include "screen/RoomLight.h"
 #include <deki/providers/FileSystem.h>
 #include <dirent.h>
 #else
@@ -58,6 +59,7 @@ std::filesystem::path Folder()
 #ifdef ESP_PLATFORM
 std::string Read(std::string_view name)
 {
+    const CameraRest rest;
     const std::string path = PathOf(name);
     Deki::IFileSystem* fs = FilesFor(path.c_str());
     if (!fs || !fs->FileExists(path.c_str()))
@@ -77,6 +79,7 @@ std::string Read(std::string_view name)
 
 bool Write(std::string_view name, const std::string& text)
 {
+    const CameraRest rest;
     const std::string path = PathOf(name);
     Deki::IFileSystem* fs = FilesFor(path.c_str());
     const auto file = fs ? fs->OpenFile(path.c_str(), Deki::IFileSystem::OpenMode::WriteBinary) : nullptr;

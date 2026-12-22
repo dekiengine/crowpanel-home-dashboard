@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <condition_variable>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <thread>
@@ -31,6 +32,23 @@ void PrepareCameraMemory();
 // little internal memory is left, and the camera did not start. Call it with
 // CameraTurn held.
 bool StartCamera(DekiCamera::IDekiCamera& camera);
+
+// The camera is off for as long as this lives, on the main thread. When a
+// picture ends, its driver empties the cache of the one before, and while the
+// board's flash is written or read there is no cache: it waits for ever, and
+// the panel restarts. So whatever is kept is written and read with one of these.
+class CameraRest
+{
+public:
+    CameraRest();
+    ~CameraRest();
+    CameraRest(const CameraRest&) = delete;
+    CameraRest& operator=(const CameraRest&) = delete;
+
+    // The reader of QR codes, which has the camera on over many frames: how to
+    // turn it off and on. Nothing once it is done with it.
+    static void SetHolder(std::function<void(bool on)> turn);
+};
 
 class RoomLight
 {

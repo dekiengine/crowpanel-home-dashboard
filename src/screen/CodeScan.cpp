@@ -37,6 +37,7 @@ constexpr int kView = 300;
 CodeScan::~CodeScan()
 {
     // What shows the pictures may have gone before this
+    CameraRest::SetHolder(nullptr);
     TurnOff();
     {
         const std::scoped_lock lock(m_Mutex);
@@ -66,14 +67,22 @@ bool CodeScan::Start()
     {
         return m_On;
     }
-    // What measures the light with it gives it back within a few frames
-    CameraTurn().lock();
-    if (!StartCamera(*camera))
+    if (!TurnOn())
     {
-        CameraTurn().unlock();
         return false;
     }
-    m_On = true;
+    CameraRest::SetHolder(
+        [this](bool on)
+        {
+            if (on)
+            {
+                TurnOn();
+            }
+            else
+            {
+                TurnOff();
+            }
+        });
     {
         const std::scoped_lock lock(m_Mutex);
         m_Text.reset();
@@ -85,8 +94,21 @@ bool CodeScan::Start()
     return true;
 }
 
+bool CodeScan::TurnOn()
+{
+    // What measures the light with it gives it back within a few frames
+    CameraTurn().lock();
+    m_On = StartCamera(*DekiCamera::Camera::GetCurrent());
+    if (!m_On)
+    {
+        CameraTurn().unlock();
+    }
+    return m_On;
+}
+
 void CodeScan::Stop()
 {
+    CameraRest::SetHolder(nullptr);
     if (!m_On)
     {
         return;

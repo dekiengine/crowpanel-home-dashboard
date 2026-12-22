@@ -44,6 +44,7 @@ public:
     std::optional<std::string> Update();
 
 private:
+    bool TurnOn();
     void TurnOff();
     void Show(std::span<const uint16_t> picture);
     void StartThread();
