@@ -31,9 +31,7 @@ public:
     };
 
     // `setup`: what the panel runs on.
-    // `follows`: else it does not look.
-    void Start(HomeLink& link, const HomeSetup& setup, Events events, bool follows);
-    void SetFollows(bool follows) { m_Follows = follows; }
+    void Start(HomeLink& link, const HomeSetup& setup, Events events);
     // `busy`: somebody is setting the panel up, which reads the home itself,
     // or has a finger on it: nothing is taken from under them.
     void Update(float seconds, const HomeLink::News* news, bool busy);
@@ -62,7 +60,6 @@ private:
     // What that was worked out from, and the list it is of
     HomeSetup m_From;
     size_t m_FromSeen = 0;
-    bool m_Follows = true;
 };
 
 }

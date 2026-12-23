@@ -129,6 +129,13 @@ ServiceCall TickItem(const std::string& list, const ListItem& item, bool done)
     return call;
 }
 
+ServiceCall AddItem(const std::string& list, const std::string& text)
+{
+    ServiceCall call = Plain(list, "add_item");
+    call.data = "\"item\":" + JsonQuote(text);
+    return call;
+}
+
 ServiceCall PlayMusic(const std::string& player, const ListItem& item)
 {
     ServiceCall call = Plain(player, "play_media");

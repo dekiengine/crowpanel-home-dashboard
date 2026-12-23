@@ -466,6 +466,7 @@ Details DetailsOf(const Spot& spot, const Entities& entities)
     else if (domain == "todo")
     {
         out.list = ListKind::Items;
+        out.adds = Can(e, kCanAddItems);
     }
     else if (domain == "cover")
     {

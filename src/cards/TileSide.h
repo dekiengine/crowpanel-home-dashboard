@@ -42,6 +42,8 @@ public:
         std::function<void(int place)> replace;
         // Its entity, and the name it has
         std::function<void(std::string device, std::string name)> rename;
+        // Something more on that to-do list, by its entity and its name
+        std::function<void(std::string list, std::string name)> addItem;
     };
 
     explicit TileSide(Needs needs)

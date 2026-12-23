@@ -95,6 +95,8 @@ private:
     // anew only for another home or something else at the top. False when it could not be
     // kept.
     bool ChangeSetup(const Home::HomeSetup& setup);
+    // All that is set on the panel as it came
+    bool Reset(const Home::HomeSetup& setup);
     void Refresh();
     void ReadArt();
     void KeepArt();
@@ -167,6 +169,13 @@ private:
                              {
                                  m_SetupPage.Open({ .at = Home::SetupPage::At::Rename,
                                                     .device = std::move(device),
+                                                    .name = std::move(name) });
+                             },
+                             .addItem =
+                                 [this](std::string list, std::string name)
+                             {
+                                 m_SetupPage.Open({ .at = Home::SetupPage::At::Item,
+                                                    .device = std::move(list),
                                                     .name = std::move(name) });
                              } } };
     Home::WiFiPage m_WifiPage;

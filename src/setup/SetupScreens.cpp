@@ -1,5 +1,6 @@
 #include "setup/SetupScreens.h"
 
+#include "FocusSystem.h"
 #include "TextareaComponent.h"
 #include "common/Style.h"
 #include "ha/Words.h"
@@ -107,6 +108,23 @@ void SetupScreens::Wire(const Parts& parts, const IconArt& art, TouchFeedback& t
         m_RoomPictures[i] = parts.Get<Deki2D::ShapeComponent>(name);
     }
 
+    m_Ask = parts.Find("Setup ask");
+    m_AskTitle = parts.Get<Deki2D::TextComponent>("Setup ask title");
+    m_AskText = parts.Get<Deki2D::TextComponent>("Setup ask text");
+    m_AskYes = parts.Get<Deki2D::TextComponent>("Setup ask yes text");
+    parts.Button("Setup ask shade", [this] { EndConfirm(); });
+    parts.Button("Setup ask no", [this] { EndConfirm(); });
+    parts.Button("Setup ask yes",
+                 [this]
+                 {
+                     const std::function<void()> run = std::move(m_AskRun);
+                     EndConfirm();
+                     if (run)
+                     {
+                         run();
+                     }
+                 });
+
     m_Typed.Wire(parts, "Setup text", "Setup keys");
     m_ShowText = parts.Get<Deki2D::TextComponent>("Setup show text");
     m_NextText = parts.Get<Deki2D::TextComponent>("Setup next text");
@@ -199,8 +217,34 @@ void SetupScreens::RedrawFromTop()
     }
 }
 
+std::string SetupScreens::Typed() const
+{
+    return Trimmed(m_Typed.Text());
+}
+
+void SetupScreens::Confirm(const std::string& title, const std::string& text, const std::string& yes,
+                           std::function<void()> run)
+{
+    SetTextFit(m_AskTitle, title);
+    SetText(m_AskText, text);
+    SetText(m_AskYes, yes);
+    m_AskRun = std::move(run);
+    SetShown(m_Ask, true);
+    // A touch goes to all that is under the finger: not to what is behind this
+    Deki2D::FocusSystem::PopScope(m_Ask);
+    Deki2D::FocusSystem::PushScope(m_Ask, nullptr);
+}
+
+void SetupScreens::EndConfirm()
+{
+    m_AskRun = nullptr;
+    SetShown(m_Ask, false);
+    Deki2D::FocusSystem::PopScope(m_Ask);
+}
+
 void SetupScreens::Clear()
 {
+    EndConfirm();
     m_Steps.clear();
     m_Trouble.clear();
     m_Sure = -1;
@@ -288,7 +332,8 @@ void SetupScreens::Render()
             m_Typed.Start(typing.text, { .capitals = typing.capital,
                                          .numbers = typing.numbers,
                                          .secret = typing.secret,
-                                         .most = typing.secret    ? 128
+                                         .most = typing.most > 0  ? typing.most
+                                                 : typing.secret  ? 128
                                                  : typing.capital ? kMaxTyped
                                                                   : 80,
                                          .placeholder = typing.placeholder });
@@ -311,7 +356,7 @@ void SetupScreens::RefreshNote()
     SetText(m_Note, m_View.note ? Drawable(m_View.note()) : std::string());
     if (m_Note)
     {
-        m_Note->SetColor(m_View.warns ? kWarm : kDim);
+        m_Note->SetColor(m_View.warns || !m_Trouble.empty() ? kWarm : kDim);
     }
 }
 

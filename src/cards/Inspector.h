@@ -76,6 +76,7 @@ public:
     void ShowRows(std::vector<Row> rows, std::string note);
     // What it lists for the device shown
     ListKind ListOf() const { return m_Details.list; }
+    bool ListAdds() const { return m_Details.adds; }
 
 private:
     static constexpr int kActs = 3;

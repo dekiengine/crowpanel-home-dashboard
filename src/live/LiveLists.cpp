@@ -14,7 +14,7 @@ namespace
 constexpr float kWaitSeconds = 12.0f;
 }
 
-void LiveLists::Show(const std::string& entity, ListKind kind)
+void LiveLists::Show(const std::string& entity, ListKind kind, bool adds)
 {
     if (kind == ListKind::None)
     {
@@ -32,6 +32,7 @@ void LiveLists::Show(const std::string& entity, ListKind kind)
     }
     m_Entity = entity;
     m_Kind = kind;
+    m_Adds = adds;
     m_Path.clear();
     Ask();
 }
@@ -93,6 +94,12 @@ void LiveLists::MakeRows()
         const std::string up = m_Path.size() > 1 ? Drawable(m_Path[m_Path.size() - 2].title) : std::string();
         m_Rows.push_back({ .text = "Back", .side = up.empty() ? std::string("All music") : up });
     }
+    if (m_Adds && !m_Waiting && !m_Failed)
+    {
+        m_Rows.push_back({ .text = "Add to the list",
+                           .side = m_Items.empty() ? std::string("Empty") : std::string(),
+                           .adds = true });
+    }
     for (const ListItem& item : m_Items)
     {
         Row row{ .text = Drawable(item.text), .marked = item.done, .opens = item.opens };
@@ -110,8 +117,17 @@ void LiveLists::MakeRows()
                                           : "Nothing to play here";
 }
 
+bool LiveLists::AddsAt(int row) const
+{
+    return row >= 0 && row < static_cast<int>(m_Rows.size()) && m_Rows[static_cast<size_t>(row)].adds;
+}
+
 void LiveLists::Tap(int row)
 {
+    if (!m_Rows.empty() && m_Rows.front().adds)
+    {
+        --row;
+    }
     if (m_Kind == ListKind::Music && !m_Path.empty())
     {
         if (row == 0)

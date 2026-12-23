@@ -1,6 +1,6 @@
 #pragma once
 
-// Changing the panel where it is: a tap on "Edit" at the top puts a pencil on
+// Changing the panel where it is: the menu or a tile held down puts a pencil on
 // everything that can be changed, and a tap there opens the settings of that
 // one thing. The tiles, the menu and the scene buttons show their own pencils;
 // this has the line at the top, a cover over the card beside a room's tiles,
@@ -20,7 +20,8 @@ class EditMode
 public:
     struct Events
     {
-        std::function<void(bool on)> set;
+        // "Done"
+        std::function<void()> done;
         // More on the page that shows, and the list of all there is
         std::function<void()> add;
         std::function<void()> all;
@@ -43,7 +44,7 @@ public:
     void ShowPage(bool fills);
     // The picked room's cover, over the place of its card.
     void ShowRoom(bool show, const std::string& name);
-    // Something to say about the button, to somebody new here.
+    // How to get here, to somebody new.
     void ShowTip() { m_TipFor = kTipSeconds; }
     // `free`: no page is over the home.
     void Update(float seconds, bool free);
@@ -59,7 +60,6 @@ private:
     bool m_GuideOpen = false;
     Deki::Object* m_Guide = nullptr;
     float m_TipFor = 0.0f;
-    Deki::Object* m_Chip = nullptr;
     Deki::Object* m_Header = nullptr;
     Deki::Object* m_Bar = nullptr;
     Deki::Object* m_Tip = nullptr;

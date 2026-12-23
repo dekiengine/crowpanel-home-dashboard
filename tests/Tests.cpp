@@ -510,6 +510,7 @@ void TestMoreDevices()
         "calendar.day":{"s":"on","a":{"message":"Holiday","all_day":true,"start_time":"2026-12-18 00:00:00","end_time":"2026-12-19 00:00:00"}},
         "todo.shopping":{"s":"2","a":{"supported_features":15}},
         "todo.done":{"s":"0","a":{}},
+        "todo.fixed":{"s":"1","a":{"supported_features":4}},
         "siren.a":{"s":"on","a":{}},
         "media_player.picks":{"s":"playing","a":{"supported_features":131584}},
         "media_player.shows":{"s":"playing","a":{"supported_features":131072}}
@@ -573,6 +574,8 @@ void TestMoreDevices()
     CHECK(ShortWhen("2026-01-02T07:05:00+01:00", false) == "2 Jan 07:05" && ShortWhen("soon", false) == "soon");
     CHECK(of("todo.shopping").list == ListKind::Items && says("todo.shopping") == "2 to do" &&
           says("todo.done") == "All done");
+    // Not every list takes new items
+    CHECK(of("todo.shopping").adds && !of("todo.fixed").adds);
     CHECK(of("siren.a").acts == std::vector<Act>({ Act::Silence }));
     // Only a player that can be told what to play gets the list
     CHECK(of("media_player.picks").list == ListKind::Music && of("media_player.shows").list == ListKind::None);
@@ -612,6 +615,10 @@ void TestLists()
     CHECK(items.size() == 3 && items[0].text == "Bread" && items[0].allDay && !items[0].done);
     CHECK(items[1].text == "Eggs" && !items[1].allDay && items[2].text == "Milk" && items[2].done &&
           items[2].when.empty());
+    const ServiceCall more = AddItem("todo.shopping", "Tea \"Earl Grey\"");
+    CHECK(more.domain == "todo" && more.service == "add_item" &&
+          more.entities == std::vector<std::string>({ "todo.shopping" }) &&
+          more.data == R"("item":"Tea \"Earl Grey\"")");
     const ServiceCall tick = TickItem("todo.shopping", items[0], true);
     CHECK(tick.domain == "todo" && tick.service == "update_item" && tick.data == R"("item":"b","status":"completed")");
 
@@ -2945,6 +2952,13 @@ void TestFollow()
     const Home::HomeSetup suggested = Home::Suggest(list);
     CHECK(suggested.follows && suggested.rooms.size() == 3 && suggested.rooms[0].area == "living");
     CHECK(Home::Follow(suggested, list) == suggested);
+    // The panel as it comes, and as a reset has it: nothing of what somebody
+    // arranged, and the same home
+    const Home::HomeSetup came1st = Home::FirstSetup(list, "http://ha", "t");
+    CHECK(came1st.Configured() && came1st.server == "http://ha" && came1st.token == "t" && came1st.follows);
+    CHECK(came1st.rooms == suggested.rooms && came1st.hidden.empty() && Home::Follow(came1st, list) == came1st);
+    CHECK(std::ranges::all_of(came1st.rooms,
+                              [](const Home::RoomPlan& r) { return r.picture.empty() && r.order.empty(); }));
 
     // The shorter list has not all there is: nothing leaves for not being in it
     const Home::HomeList part("deki\n"

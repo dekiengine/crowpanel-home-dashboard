@@ -106,8 +106,8 @@ void InspectorList::Draw()
             slot.text->SetColor(row.marked && m_Items ? kDim : kText);
         }
         SetText(slot.side, row.side);
-        SetShown(ObjectOf(slot.icon), row.marked || row.opens);
-        m_Art->Put(slot.icon, row.marked ? "check" : "forward");
+        SetShown(ObjectOf(slot.icon), row.marked || row.opens || row.adds);
+        m_Art->Put(slot.icon, row.adds ? "plus" : row.marked ? "check" : "forward");
     }
     SetShown(m_Pager, pages);
     if (m_Pager)

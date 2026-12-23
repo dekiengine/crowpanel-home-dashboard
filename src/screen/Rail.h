@@ -3,7 +3,8 @@
 // The menu down the left side, with a page on each button. It stays put while
 // the pages change, and scrolls when there are more buttons than fit. While
 // the panel is changed each button has a pencil, for that page's settings,
-// they rock a little, and the last button adds a page.
+// they rock a little, and the last button adds a page. Held down, it has the
+// panel changed.
 
 #include "common/IconArt.h"
 #include "common/Parts.h"
@@ -35,6 +36,8 @@ public:
         std::function<void(int page)> edit;
         // The button after the pages, while the panel is changed
         std::function<void()> add;
+        // Held down, on that page's button; -1 beside them
+        std::function<void(int page)> hold;
     };
 
     void Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, const std::vector<MenuPage>& menu,
@@ -44,6 +47,13 @@ public:
     void Show(int page);
     void ShowEdit(bool edit);
     void Update(float seconds);
+
+    // A finger, in the scene, while no page is over the home.
+    void TouchDown(Point at);
+    void TouchMove(Point at);
+    void TouchUp() { m_Waiting = false; }
+    // One is down that may be there to hold it
+    bool Waiting() const { return m_Waiting; }
 
 private:
     // The scroll makes a few buttons and uses them over and over
@@ -65,6 +75,7 @@ private:
     Slot& SlotOf(Deki::Object* self);
     void Fill(Slot& slot);
     void Tapped(size_t slot, bool pencil);
+    void UpdateHold(float seconds);
     int Count() const;
     bool CanAdd() const;
 
@@ -75,6 +86,7 @@ private:
     std::vector<Slot> m_Slots;
     Deki2D::ScrollComponent* m_Scroll = nullptr;
     Deki2D::ClipComponent* m_Clip = nullptr;
+    DekiInput::InputCollider* m_Hit = nullptr;
     int m_Page = 0;
     // The icon of the page just picked grows a little and back, once:
     // the one that does, and for how long it has
@@ -83,6 +95,12 @@ private:
     // Its own size, to come back to
     float m_PopSize = 1.0f;
     bool m_Edit = false;
+    // A finger is down and has not moved: where, on which page's button, and
+    // for how many seconds
+    bool m_Waiting = false;
+    Point m_Down;
+    int m_HeldItem = -1;
+    float m_HeldFor = 0.0f;
 };
 
 }

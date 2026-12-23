@@ -175,6 +175,15 @@ void AddOverview(HomeSetup& setup, size_t at)
     setup.menu.insert(setup.menu.begin() + static_cast<std::ptrdiff_t>(at), std::move(page));
 }
 
+HomeSetup FirstSetup(const HomeList& home, const std::string& server, const std::string& token)
+{
+    HomeSetup setup = Suggest(home);
+    AddOverview(setup);
+    setup.server = server;
+    setup.token = token;
+    return setup;
+}
+
 std::vector<std::string> DevicesOn(const HomeSetup& setup, const MenuPage& page)
 {
     return page.kind == MenuPage::Kind::Own    ? page.devices

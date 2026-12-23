@@ -45,14 +45,16 @@ Delete it there and the panel is locked out.
 
 ## Change it
 
-**Edit** changes how the panel shows your home. What there is, its names and
+You can change how the panel shows your home. What there is, its names and
 its rooms are Home Assistant's (see
 [Home Assistant decides what there is](#home-assistant-decides-what-there-is)).
 One thing you can change there from here: the name of a device.
 
-Tap **Edit** at the top, or **hold a tile** for half a second: it comes off its
-place at once, and you can move it with the same finger. Everything you can
-change gets a pencil:
+**Hold the menu on the left** for half a second: the page whose button you hold
+opens, ready to be changed. Or **hold a tile**: it comes off its place at once,
+and you can move it with the same finger. The gear at the top has it too, as
+**Change the page you were on**. Everything you can change gets a pencil, and
+**Done** at the top ends it:
 
 - **Drag** a tile to where you want it. The others make room. Where there are
   more tiles than fit, hold it for a moment first, as a quick move up or down
@@ -99,14 +101,17 @@ On every list **Done** keeps what you changed. Only a new name for a
 device changes Home Assistant. Something new at home has to be in Home Assistant first, and
 then it is on the panel by itself.
 
-The gear has the rest: the pictures it shows while nobody uses it, and Wi-Fi.
+The gear has the rest: the pictures it shows while nobody uses it, the screen at
+night, and Wi-Fi. **Reset to default** there puts the pages, tiles and settings of
+the panel back as they came, after it has asked. Wi-Fi and your sign-in stay, and
+nothing changes in Home Assistant.
 
 ## Your rooms
 
 - **Home** has a tile for every room. Its bulb has the colour of the light while
   that is on. Tap the bulb to switch the room's lights.
-- The little picture on it goes by the room's name. Want another, or none? Tap
-  **Edit**, the room, and **Picture**.
+- The little picture on it goes by the room's name. Want another, or none? Hold
+  the menu, then tap the room and **Picture**.
 - Tap the tile to go into the room. All its devices are there: lamps, heating,
   blinds, plugs, the music. The arrow at the top goes back.
 - Tap a device and the right side of the screen has all there is to set on it:
@@ -131,7 +136,7 @@ Assistant's, always:
   nothing to switch or read in it is no room.
 - A device is in the room of its area. Move it to another area, rename it, or
   rename the area, and the panel follows in a few seconds, without anybody
-  opening **Edit**.
+  doing anything on it.
 - A lamp, plug, blind or other device you add shows by itself: in its room, and
   on **Lights** or the other page of its kind, also when you arranged that page
   yourself. One you delete is gone from the panel too.
@@ -144,7 +149,7 @@ Assistant's, always:
 
 What is yours on the panel is how it shows all that: the order of the rooms and
 their pictures, the pages and what is on them, the size of a tile, the buttons
-at the bottom. What you take off in **Edit** stays off, also when
+at the bottom. What you take off a page stays off, also when
 the home changes.
 
 While a blind moves, or a lamp is dimmed from somewhere else, the bars and
@@ -171,14 +176,14 @@ short. When you first set up the panel it also makes a page
 **Overview**, with your camera, the music, the energy and the like, as far as you
 have them. It is a page like any other: change it or remove it as you like.
 
-To arrange it as you like, tap **Edit**, then **Everything** and
-**Pages**. Holding one of its buttons down opens the same list.
+To arrange it as you like, hold it down, then tap **Everything** and
+**Pages**.
 
 - Tap a button in the list to rename it, give it another icon, or hide it. The
   arrows move it.
 - **Add a page** has **Lights**, **Blinds** and the like ready made, with all
   there is of that kind.
-- Every page but **Home** is yours to arrange. Open one and tap **Edit**: drag a
+- Every page but **Home** is yours to arrange. Hold its button in the menu: drag a
   tile to move it, pull its corner to resize it, tap it to take it off, or tap
   **Show more**. The
   first change makes a page of a kind your own, with the devices it has then;
@@ -191,13 +196,13 @@ To arrange it as you like, tap **Edit**, then **Everything** and
 
 Put what you like together on a page: the garden, the laundry, all your cameras.
 
-1. Tap **Edit**, **Everything**, **Pages**, **Add a page**. With
+1. Hold the menu and tap **Add page** at its end. With
    cameras at home there is also **Cameras**, ready made.
 2. Give it a name and an icon, and find the devices for it by name. Any of these
    can be on it: lamps, plugs, fans, heaters, blinds, garage doors, locks,
    cameras, scenes, buttons, music players, and sensors such as windows, leaks,
    the washing machine or the power it uses.
-3. To arrange the page, open it and tap **Edit**. Drag the tiles and pull their
+3. To arrange the page, hold its button in the menu. Drag the tiles and pull their
    corners, or tap one and choose below:
    **Small**, **Wide** or **Big**, the arrows to move it, **Replace** to put
    another device in its place, or **Remove**.
@@ -223,7 +228,7 @@ its code to arm or disarm it, if it has one.
 Tap a device for the rest it has: the mode of a water heater or a humidifier
 and how damp the air is to be, the value of a number or the choice of a list,
 an update to install or skip, an automation to run now, what is coming on a
-calendar, a to-do list to tick off, and for a music player, what to play from
+calendar, a to-do list to add to and tick off, and for a music player, what to play from
 its playlists and favourites.
 
 ### The buttons at the bottom
@@ -231,12 +236,12 @@ its playlists and favourites.
 They set many things at once, such as *Good night*. There is room for four.
 
 1. Set your home as you like it: lights, heating, blinds.
-2. Tap **Edit** and then one of the buttons, or tap **New scene**.
+2. Hold one of the buttons, or tap **New scene**.
 3. Pick what it is to set, and tap **Keep my home as it is now**.
 
 On that same card you can rename the button or remove it. A button can also run
-a scene or script of Home Assistant: pick it under **Edit**, **Everything**,
-**Scene buttons**. Lamps keep their colour too.
+a scene or script of Home Assistant: hold the menu and pick it
+under **Everything**, **Scene buttons**. Lamps keep their colour too.
 
 ### The front door
 

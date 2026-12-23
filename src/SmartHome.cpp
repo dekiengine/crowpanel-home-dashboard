@@ -95,14 +95,7 @@ void SmartHome::Start()
     {
         m_Link.Change(m_Setup);
         m_Photos.Start(m_Link, m_Gallery, m_Setup);
-        m_Watch.Start(m_Link, m_Setup,
-                      { .save =
-                            [this](const HomeSetup& setup)
-                        {
-                            // The way back, kept the first time
-                            return (m_Setup.follows || HomeStore::KeepBefore(m_Setup)) && ChangeSetup(setup);
-                        } },
-                      HomeStore::Follows());
+        m_Watch.Start(m_Link, m_Setup, { .save = [this](const HomeSetup& setup) { return ChangeSetup(setup); } });
         m_Live.SetWaiting(m_Watch.Waiting().size());
         const Return back = std::exchange(s_Return, std::nullopt).value_or(Return{});
         ShowPage(std::clamp(back.page, 0, static_cast<int>(m_Menu.Size()) - 1));
@@ -164,6 +157,7 @@ void SmartHome::Wire()
                            KeepArt();
                        },
                        .wifi = [this] { m_Pages.ShowWifi(true); },
+                       .change = [this] { SetEditing(true); },
                        .waiting = [this]() -> const std::vector<std::string>& { return m_Watch.Waiting(); },
                        .seen =
                            [this]
@@ -171,25 +165,7 @@ void SmartHome::Wire()
                            m_Watch.Forget();
                            m_Live.SetWaiting(0);
                        },
-                       .before = [this] { return m_Setup.follows && HomeStore::Before().Configured(); },
-                       .goBack =
-                           [this]
-                       {
-                           const HomeSetup before = HomeStore::Before();
-                           if (before.Configured())
-                           {
-                               HomeStore::SetFollows(false);
-                               ChangeSetup(before);
-                           }
-                       },
-                       .followsOff = [] { return !HomeStore::Follows(); },
-                       .followAgain =
-                           [this]
-                       {
-                           HomeStore::SetFollows(true);
-                           m_Watch.LookAgain();
-                           ChangeSetup(m_Setup);
-                       },
+                       .reset = [this](const HomeSetup& setup) { return Reset(setup); },
                        .art = [this] { m_ArtScreen.ShowNow(); },
                        .dark = [this] { m_DarkNow = true; } });
     m_HasHome ? WireHome(parts) : WireWelcome(parts);
@@ -294,7 +270,17 @@ void SmartHome::WireBoard(const Parts& parts)
                       }
                       m_SetupPage.Open({ .at = SetupPage::At::Page, .page = m_Menu[page] });
                   },
-                  .add = [this] { m_SetupPage.Open(SetupPage::At::NewPage); } });
+                  .add = [this] { m_SetupPage.Open(SetupPage::At::NewPage); },
+                  .hold =
+                      [this](int page)
+                  {
+                      // The page whose button it is, to be changed
+                      if (page >= 0 && page != m_Page)
+                      {
+                          ShowPage(page);
+                      }
+                      SetEditing(true);
+                  } });
 }
 
 void SmartHome::ReadArt()
@@ -339,6 +325,24 @@ bool SmartHome::ChangeSetup(const HomeSetup& setup)
     return kept;
 }
 
+// `setup`: the one the panel comes with. The art and the screen are kept when
+// the setup page closes.
+bool SmartHome::Reset(const HomeSetup& setup)
+{
+    // The one they are on may be gone
+    ShowPage(0);
+    if (!ChangeSetup(setup))
+    {
+        return false;
+    }
+    m_ArtSettings = ArtSettings{ .on = true };
+    m_ScreenSettings = ScreenSettings{};
+    m_Watch.Forget();
+    m_Live.SetWaiting(0);
+    m_Watch.LookAgain();
+    return true;
+}
+
 // The rooms, the menu and the devices as they are kept now, under the screen
 // as it is: at the same page, in the same room.
 void SmartHome::Refresh()
@@ -381,7 +385,6 @@ void SmartHome::Refresh()
     m_Rail.SetMenu(pages, m_Page);
     m_Board.Reload();
     m_Link.Refresh(m_Setup);
-    m_Watch.SetFollows(HomeStore::Follows());
     ShowBoard();
 }
 
@@ -405,9 +408,10 @@ void SmartHome::OnInput(const DekiInput::InputEvent& event)
     if (lifts)
     {
         m_Board.TouchUp();
+        m_Rail.TouchUp();
         return;
     }
-    if (moves && !m_Board.Holding())
+    if (moves && !m_Board.Holding() && !m_Rail.Waiting())
     {
         return;
     }
@@ -427,13 +431,21 @@ void SmartHome::OnInput(const DekiInput::InputEvent& event)
                                 engine.GetScreenHeight(), at.x, at.y);
         if (moves)
         {
-            m_Board.TouchMove(at);
+            if (m_Board.Holding())
+            {
+                m_Board.TouchMove(at);
+            }
+            if (m_Rail.Waiting())
+            {
+                m_Rail.TouchMove(at);
+            }
             return;
         }
         m_Touch.Ripple(at);
         if (free)
         {
             m_Board.TouchDown(at);
+            m_Rail.TouchDown(at);
         }
     }
 }
@@ -484,7 +496,7 @@ void SmartHome::ShowBoard()
 void SmartHome::WireEdit(const Parts& parts)
 {
     m_Edit.Wire(parts, !Store::Read(kGuideFile).empty(),
-                { .set = [this](bool on) { SetEditing(on); },
+                { .done = [this] { SetEditing(false); },
                   .add = [this] { m_SetupPage.Open({ .at = SetupPage::At::Add, .page = m_Menu[m_Page] }); },
                   .all = [this] { m_SetupPage.Open(SetupPage::At::Main); },
                   .room = [this] { m_SetupPage.Open({ .at = SetupPage::At::Room, .index = m_Room }); },
@@ -625,6 +637,10 @@ void SmartHome::Update()
     else if (news && news->setup)
     {
         m_SetupPage.Take(*std::move(news->setup));
+    }
+    if (news)
+    {
+        m_SetupPage.Take(news->answers);
     }
     if (news && news->time)
     {

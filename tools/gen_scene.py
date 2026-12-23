@@ -502,6 +502,22 @@ def setup_page():
     wait.active = False
     sprite('Setup message icon', 512, 340, 'icon_house', 48, 48, tint=DIM, order=o, parent=wait)
 
+    # A question before something that can't be undone, over all the rest
+    # (SetupScreens::Confirm). The shade takes the taps, and one there is no.
+    # The card is in it, not beside it: both would have a tap on the card
+    ask = obj('Setup ask', SW / 2, SH / 2, page)
+    ask.active = False
+    shade = rect('Setup ask shade', 0, 0, SW, SH, '#05080DD0', order=SETUP + 14, parent=ask)
+    button(shade, SW, SH)
+    card = rect('Setup ask card', 222, 164, 802, 436, '#141C2AFF', radius=24, order=SETUP + 15, parent=shade)
+    collider(card, 580, 272)
+    text('Setup ask title', 254, 770, 204, '', 'semibold', 24, order=SETUP + 16, parent=card)
+    text('Setup ask text', 254, 770, 286, '', 'regular', 16, '#AEB9CBFF', order=SETUP + 16, parent=card, h=112,
+         valign='Top')
+    chip('Setup ask no', 254, 360, 504, 412, 'Cancel', order=SETUP + 16, size=16, parent=card)
+    chip('Setup ask yes', 520, 360, 770, 412, '', AMBER, DARK_TEXT, order=SETUP + 16, size=16, kind='semibold',
+         parent=card)
+
     # The icons a page can have, as IconArt counts them; the last ones are not among them
     part = obj('Setup icons', 512, 368, page)
     part.active = False
@@ -932,12 +948,6 @@ def build():
     sprite('Robot chip icon', 464, 44, 'icon_vacuum', 22, 22, tint=ACCENT, order=2, parent=robo)
     text('Robot text', 484, 600, 44, '', 'medium', 14, parent=robo, order=2)
 
-    # Changing the panel: a pencil on all there is (EditMode)
-    edit = rect('Edit chip', 596, 24, 688, 64, '#FFFFFF1C', radius=20, order=1)
-    button(edit, 92, 52)
-    sprite('Edit chip icon', 620, 44, 'icon_pencil', 20, 20, tint=TEXT, order=2, parent=edit)
-    text('Edit chip text', 636, 686, 44, 'Edit', 'semibold', 15, order=2, parent=edit)
-
     gear = obj('Settings chip', 714, 44)
     shape(gear, 40, 40, CLEAR, kind='Ellipse')
     button(gear, 48, 48)
@@ -986,7 +996,9 @@ def build():
     button(shade, SW, SH)
     card = rect('Edit guide card', 222, 96, 802, 566, '#141C2AFF', radius=24, order=41, parent=guide)
     collider(card, 580, 470)
-    text('Edit guide title', 254, 770, 136, 'How to change your panel', 'semibold', 24, order=42, parent=card)
+    text('Edit guide title', 254, 770, 128, 'How to change your panel', 'semibold', 24, order=42, parent=card)
+    text('Edit guide again', 254, 770, 156, 'Hold the menu on the left, or a tile, to get here again', 'regular', 14, DIM,
+         order=42, parent=card)
     steps = (('pencil', 'Tap a pencil', 'Rename a page, give it another icon, or take it off'),
              ('bulb', 'Drag a tile', 'It goes where you drop it. Pull its corner to make it bigger'),
              ('plus', 'Tap Show more', 'Lights, cameras, music, energy: tick what this page shows'),
@@ -1004,9 +1016,9 @@ def build():
          parent=card)
 
     # Once, for somebody new here
-    tip = rect('Edit tip', 340, 26, 598, 62, ACCENT, radius=18, order=32)
+    tip = rect('Edit tip', 322, 26, 682, 62, ACCENT, radius=18, order=32)
     tip.active = False
-    text('Edit tip text', 344, 594, 44, 'Tap Edit to change what you see', 'semibold', 14, DARK_TEXT, align='Center',
+    text('Edit tip text', 326, 678, 44, 'Hold the menu on the left to change what you see', 'semibold', 14, DARK_TEXT, align='Center',
          order=34, parent=tip)
 
     # ---- The icons that are picked while it runs, for the menu and the tiles:

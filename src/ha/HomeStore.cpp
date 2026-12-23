@@ -13,8 +13,8 @@ constexpr std::string_view kName = "home-assistant.json";
 // The same once more, written first: a panel that loses its power while it
 // writes one of them has the other
 constexpr std::string_view kCopyName = "home-assistant.copy.json";
+// Only on a panel from before it followed the home: the setup it had then
 constexpr std::string_view kBeforeName = "home-assistant.before.json";
-constexpr std::string_view kFollowName = "follow-home";
 }
 
 HomeSetup Load()
@@ -51,27 +51,6 @@ bool Forget()
     Store::Write(kBeforeName, {});
     Store::Write(kCopyName, {});
     return Store::Write(kName, {});
-}
-
-bool KeepBefore(const HomeSetup& setup)
-{
-    return !Store::Read(kBeforeName).empty() || Store::Write(kBeforeName, ToJson(setup));
-}
-
-HomeSetup Before()
-{
-    const std::string text = Store::Read(kBeforeName);
-    return FromJson(JsonView::Parse(text));
-}
-
-bool Follows()
-{
-    return Store::Read(kFollowName) != "off";
-}
-
-void SetFollows(bool follows)
-{
-    Store::Write(kFollowName, follows ? "on" : "off");
 }
 
 }

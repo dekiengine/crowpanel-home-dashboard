@@ -53,9 +53,8 @@ std::string Joined(const std::vector<std::string>& lines)
 }
 }
 
-void HomeWatch::Start(HomeLink& link, const HomeSetup& setup, Events events, bool follows)
+void HomeWatch::Start(HomeLink& link, const HomeSetup& setup, Events events)
 {
-    m_Follows = follows;
     m_Link = &link;
     m_Setup = &setup;
     m_Events = std::move(events);
@@ -73,7 +72,7 @@ void HomeWatch::Update(float seconds, const HomeLink::News* news, bool busy)
     {
         m_LookIn = kLookSeconds;
     }
-    if (busy || !m_Follows)
+    if (busy)
     {
         return;
     }

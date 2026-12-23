@@ -15,8 +15,7 @@ namespace Home
 void CardScreens::ShowScenes(SetupView& view)
 {
     view.title = "Scene buttons";
-    view.note = []
-    { return std::string("Under your rooms. To make one of your own, tap Edit and then a button there."); };
+    view.note = [] { return std::string("Under your rooms. To make one of your own, hold one of the buttons there."); };
     std::vector<SetupLine> lines;
     for (size_t i = 0; i < std::min(m_State.draft.scenes.size() + 1, kMaxScenes); ++i)
     {

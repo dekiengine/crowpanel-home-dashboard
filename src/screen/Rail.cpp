@@ -24,6 +24,10 @@ constexpr float kPopSeconds = 0.24f;
 // its exact size about its middle, and does not shake as it grows (Bounce.cpp)
 constexpr float kNoTurn = 1e-30f;
 constexpr float kPi = 3.14159265f;
+// Held this long the panel is to be changed, as a tile is (RoomBoard)
+constexpr float kHoldSeconds = 0.5f;
+// In pixels: further is to scroll
+constexpr float kSlop = 10.0f;
 
 void Grow(Deki::Object* icon, float size, float by)
 {
@@ -45,6 +49,7 @@ void Rail::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, co
     {
         return;
     }
+    m_Hit = m_Scroll->GetOwner()->GetComponent<DekiInput::InputCollider>();
     m_Scroll->SetOnBindItem(
         [this](Deki::Object* self, int32_t item)
         {
@@ -214,8 +219,61 @@ void Rail::ShowEdit(bool edit)
     }
 }
 
+void Rail::TouchDown(Point at)
+{
+    m_Waiting = !m_Edit && m_Hit && m_Hit->GetOwner()->IsActiveInHierarchy() && m_Hit->HitTest(at.x, at.y);
+    if (!m_Waiting)
+    {
+        return;
+    }
+    m_Down = at;
+    m_HeldFor = 0.0f;
+    m_HeldItem = -1;
+    for (const Slot& slot : m_Slots)
+    {
+        if (slot.self && slot.self->IsActive() && slot.hit && slot.item >= 0 && slot.item < Count() &&
+            slot.hit->HitTest(at.x, at.y))
+        {
+            m_HeldItem = slot.item;
+        }
+    }
+}
+
+void Rail::TouchMove(Point at)
+{
+    if (std::hypot(at.x - m_Down.x, at.y - m_Down.y) > kSlop * OnePixel())
+    {
+        m_Waiting = false;
+    }
+}
+
+void Rail::UpdateHold(float seconds)
+{
+    if (!m_Waiting)
+    {
+        return;
+    }
+    m_HeldFor += seconds;
+    if (m_HeldFor < kHoldSeconds)
+    {
+        return;
+    }
+    m_Waiting = false;
+    // The finger's lifting is no tap
+    for (const Slot& slot : m_Slots)
+    {
+        if (slot.hit)
+        {
+            slot.hit->CancelInput();
+        }
+    }
+    m_Hit->CancelInput();
+    m_Events.hold(m_HeldItem);
+}
+
 void Rail::Update(float seconds)
 {
+    UpdateHold(seconds);
     if (m_Popped)
     {
         m_Pop += seconds;

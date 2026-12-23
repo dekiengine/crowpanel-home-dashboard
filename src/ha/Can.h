@@ -51,6 +51,8 @@ inline constexpr uint32_t kCanSkip = 32;
 // that can be told what to play (play_media): both make a list to pick from
 inline constexpr uint32_t kCanBrowse = 131072;
 inline constexpr uint32_t kCanPlayMedia = 512;
+// A to-do list that takes new items
+inline constexpr uint32_t kCanAddItems = 1;
 // A water heater's own switch
 inline constexpr uint32_t kCanWaterOnOff = 8;
 // Pause, stop or play: any of them

@@ -19,10 +19,13 @@ public:
     void Start(HomeLink& link) { m_Link = &link; }
 
     // The device the inspector shows, each frame; ListKind::None for none.
-    void Show(const std::string& entity, ListKind kind);
+    // `adds`: the first row is to add one.
+    void Show(const std::string& entity, ListKind kind, bool adds);
     void Take(const HomeLink::News& news);
     void Update(float seconds);
     void Tap(int row);
+    // That row is the one to add one
+    bool AddsAt(int row) const;
 
     const std::vector<Row>& Rows() const { return m_Rows; }
     // In place of rows: "One moment...", "Nothing coming"
@@ -43,6 +46,7 @@ private:
     HomeLink* m_Link = nullptr;
     std::string m_Entity;
     ListKind m_Kind = ListKind::None;
+    bool m_Adds = false;
     int m_Serial = 0;
     bool m_Waiting = false;
     float m_Waited = 0.0f;

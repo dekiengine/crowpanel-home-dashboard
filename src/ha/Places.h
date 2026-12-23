@@ -4,6 +4,7 @@
 // together from what somebody set up. A tile is of one device, or of a room's
 // lights as one.
 
+#include "ha/HomeList.h"
 #include "ha/HomeSetup.h"
 
 #include <algorithm>
@@ -44,6 +45,8 @@ TileSize SizeToStart(const HomeSetup& setup, std::string_view id);
 // sees, the music, the energy. An ordinary page, to arrange or take off; none
 // when there is nothing for it. `at`: its place in the menu.
 void AddOverview(HomeSetup& setup, size_t at = kMaxPages);
+// The panel as it comes, for that home: its rooms, and one page beside them.
+HomeSetup FirstSetup(const HomeList& home, const std::string& server, const std::string& token);
 // The devices on a page now. One of a kind has every one of that kind.
 std::vector<std::string> DevicesOn(const HomeSetup& setup, const MenuPage& page);
 // Puts a device on that page of the setup's menu, last, or takes it off. A page

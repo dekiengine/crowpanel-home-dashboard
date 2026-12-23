@@ -267,12 +267,7 @@ void SignInScreens::TakeSignIn(SetupAnswer& answer)
             m_State.Read(std::move(answer.list));
             if (m_State.draft.rooms.empty())
             {
-                HomeSetup first = Suggest(m_State.home);
-                // Beside the rooms, one page to begin with
-                AddOverview(first);
-                first.server = m_State.draft.server;
-                first.token = m_State.draft.token;
-                m_State.draft = std::move(first);
+                m_State.draft = FirstSetup(m_State.home, m_State.draft.server, m_State.draft.token);
             }
         }
         m_SignedIn();

@@ -254,7 +254,8 @@ void RoomBoard::ShowFloor(int floor, bool fromTop)
 void RoomBoard::ShowNote()
 {
     SetShown(ObjectOf(m_Note), m_Items.empty());
-    SetText(m_Note, m_Page.view == View::Own        ? "Nothing here yet. Tap Edit, then Show more."
+    SetText(m_Note, m_Page.view == View::Own ? m_Page.editing ? "Nothing here yet. Tap Show more."
+                                                              : "Nothing here yet. Hold the menu, then tap Show more."
                     : m_Page.view == View::Room     ? "Everything in this room is hidden"
                     : m_House->Count() == 0         ? "No rooms yet. They come from the areas in Home Assistant."
                     : m_Page.view == View::Lights   ? "No lights on this floor"

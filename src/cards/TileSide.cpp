@@ -22,7 +22,17 @@ void TileSide::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch
           .target = on([&live](int tile, float degrees) { live.SetTarget(tile, degrees); }),
           .mode = on([&live](int tile, const std::string& mode) { live.SetMode(tile, mode); }),
           .act = on([&live](int tile, Act act) { live.Do(tile, act); }),
-          .row = [&live](int row) { live.Lists().Tap(row); },
+          .row = on(
+              [this, &live](int tile, int row)
+              {
+                  if (live.Lists().AddsAt(row))
+                  {
+                      const size_t at = static_cast<size_t>(tile);
+                      m_Needs.addItem(live.Spots()[at].ids.front(), live.Tiles()[at].name);
+                      return;
+                  }
+                  live.Lists().Tap(row);
+              }),
           .large = on([this](int tile) { Watch(tile); }),
           .close = [this] { m_Needs.board.Pick(-1); } });
     m_CameraView.Wire(parts,
@@ -202,7 +212,7 @@ void TileSide::ShowList()
         tile >= 0 && m_Panel && m_Panel->IsActiveInHierarchy() && !m_Needs.sceneEditing() && !m_Needs.editing();
     LiveLists& lists = m_Needs.live.Lists();
     lists.Show(shown ? m_Needs.live.Spots()[tile].ids.front() : std::string(),
-               shown ? m_Inspector.ListOf() : ListKind::None);
+               shown ? m_Inspector.ListOf() : ListKind::None, m_Inspector.ListAdds());
     if (shown && m_Inspector.ListOf() != ListKind::None)
     {
         m_Inspector.ShowRows(lists.Rows(), lists.Note());

@@ -42,6 +42,8 @@ struct SetupTyping
     bool numbers = false;
     // Nothing typed is an answer too
     bool mayBeEmpty = false;
+    // How many characters at most; 0 for what suits the kind
+    int most = 0;
     std::string next = "Next";
     std::function<void(const std::string&)> done{};
     // What to say under the box for what is typed so far, at every letter;
@@ -184,6 +186,11 @@ public:
     void LinesOf(SetupView& view, std::vector<SetupLine> lines);
     // The keyboard. What `typing` does with the text moves on from it
     void Type(std::string title, std::string note, SetupTyping typing);
+    // What is in the box of the keyboard now, without blanks around it
+    std::string Typed() const;
+    // A question over the screen, before something that can't be undone:
+    // `yes` is what the button for it says, and `run` what it does
+    void Confirm(const std::string& title, const std::string& text, const std::string& yes, std::function<void()> run);
     // A message, while the link does something
     void Wait(std::string title, std::string note);
     // One of a few, by place in the list
@@ -198,6 +205,7 @@ public:
 private:
     void Render();
     void TakeTyped();
+    void EndConfirm();
 
     struct Step
     {
@@ -228,6 +236,11 @@ private:
     Deki::Object* m_IconPart = nullptr;
     Deki::Object* m_TypingPart = nullptr;
     TypeBox m_Typed;
+    Deki::Object* m_Ask = nullptr;
+    Deki2D::TextComponent* m_AskTitle = nullptr;
+    Deki2D::TextComponent* m_AskText = nullptr;
+    Deki2D::TextComponent* m_AskYes = nullptr;
+    std::function<void()> m_AskRun;
     Deki::Object* m_ShowSecret = nullptr;
     Deki2D::TextComponent* m_ShowText = nullptr;
     Deki2D::TextComponent* m_NextText = nullptr;

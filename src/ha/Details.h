@@ -65,6 +65,8 @@ struct Row
     bool marked = false;
     // It opens more rows
     bool opens = false;
+    // It adds one to the list
+    bool adds = false;
 
     bool operator==(const Row&) const = default;
 };
@@ -158,6 +160,8 @@ struct Details
     std::optional<Heat> heat{};
     std::optional<Choice> choice{};
     ListKind list = ListKind::None;
+    // A list somebody can add to
+    bool adds = false;
     // Up to three
     std::vector<Act> acts{};
     // Written large, with something under it

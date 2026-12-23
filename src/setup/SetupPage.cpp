@@ -37,6 +37,7 @@ void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
     m_Art.Wire(parts, gallery, artSettings, photos, [this] { m_Events.art(); });
     m_Screen.Wire(screen, [this] { m_Events.dark(); });
     m_Code.Wire(parts, [this] { Close(); });
+    m_Item.Wire(link, [this] { Close(); });
 
     m_Status = parts.Get<Deki2D::TextComponent>("Home status");
     m_OpenText = parts.Get<Deki2D::TextComponent>("Home open text");
@@ -96,7 +97,11 @@ void SetupPage::Open(Where where)
     Begin();
     if (m_State.draft.Configured())
     {
-        m_SignIn.ReadHome();
+        // That needs nothing but the list itself
+        if (where.at != At::Item)
+        {
+            m_SignIn.ReadHome();
+        }
     }
     else if (where.at != At::Settings)
     {
@@ -141,6 +146,7 @@ void SetupPage::GoTo(const Where& where)
         case At::Blind: m_Screens.Push([this, index](SetupView& view) { m_Cards.ShowBlind(view, index); }); break;
         case At::ReplaceDevice: m_Menu.ReplaceDevice(m_State.PlaceInMenu(where.page), index); break;
         case At::Rename: m_State.rename(where.device, where.name); break;
+        case At::Item: m_Item.Start(where.device, where.name); break;
     }
 }
 
@@ -152,6 +158,7 @@ void SetupPage::Close()
     }
     m_SignIn.Stop();
     m_Code.Forget();
+    m_Item.Forget();
     m_Screens.Clear();
     m_State.Clear();
     m_Events.show(false);
@@ -201,6 +208,14 @@ void SetupPage::Take(SetupAnswer answer)
     }
 }
 
+void SetupPage::Take(const std::vector<CallAnswer>& answers)
+{
+    if (m_Open)
+    {
+        m_Item.Take(answers);
+    }
+}
+
 void SetupPage::Update(float seconds, bool network)
 {
     ShowStatus();
@@ -231,7 +246,7 @@ void SetupPage::ShowMain(SetupView& view)
     view.note = [this, isNew]
     {
         return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
-               : isNew           ? std::string("Tap Done to see it. Later, Edit at the top changes anything you see.")
+               : isNew ? std::string("Tap Done to see it. Later, hold the menu on the left to change what you see.")
                : m_SignIn.Busy() ? std::string("Getting your devices...")
                                  : std::string("What the panel shows. Only a new name changes Home Assistant.");
     };
@@ -351,7 +366,9 @@ void SetupPage::ShowSettings(SetupView& view)
     view.leaves = !m_State.Changed();
     view.note = [this]
     {
-        return std::string(m_State.Changed() ? "Tap Done to keep what you changed." : "What would you like to change?");
+        return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
+                                            : std::string(m_State.Changed() ? "Tap Done to keep what you changed."
+                                                                            : "What would you like to change?");
     };
     if (m_State.Changed())
     {
@@ -366,6 +383,20 @@ void SetupPage::ShowSettings(SetupView& view)
                                    .note = "Rooms, pages, scene buttons",
                                    .end = End::Open },
                           .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { ShowMain(v); }); } });
+        // Not while there is something to keep first
+        if (!m_State.Changed())
+        {
+            lines.push_back({ .row = { .icon = "pencil",
+                                       .name = "Change the page you were on",
+                                       .note = "Holding the menu on the left does the same",
+                                       .end = End::Open },
+                              .tap = [this](RowTap)
+                              {
+                                  const auto change = m_Events.change;
+                                  Close();
+                                  change();
+                              } });
+        }
     }
     else if (m_SignIn.Network())
     {
@@ -387,35 +418,6 @@ void SetupPage::ShowSettings(SetupView& view)
                                .value = m_Screen.Summary(),
                                .end = End::Open },
                       .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { m_Screen.Show(v); }); } });
-    // The way back from following the home, and the way there again
-    if (m_Events.before && m_Events.before())
-    {
-        lines.push_back({ .row = { .icon = "house",
-                                   .name = "Rooms as before",
-                                   .note = "As you had set them up by hand, before the panel followed Home Assistant" },
-                          .tap =
-                              [this](RowTap)
-                          {
-                              const auto back = m_Events.goBack;
-                              Close();
-                              back();
-                          },
-                          .sure = "Tap again to go back" });
-    }
-    else if (m_Events.followsOff && m_Events.followsOff())
-    {
-        lines.push_back({ .row = { .icon = "house",
-                                   .name = "Follow Home Assistant",
-                                   .note = "Rooms, names and devices as Home Assistant has them" },
-                          .tap =
-                              [this](RowTap)
-                          {
-                              const auto follow = m_Events.followAgain;
-                              Close();
-                              follow();
-                          },
-                          .sure = "Tap again to follow it" });
-    }
     lines.push_back({ .row = { .icon = "wifi", .name = "Wi-Fi", .end = End::Open },
                       .tap = [this](RowTap)
                       {
@@ -423,7 +425,39 @@ void SetupPage::ShowSettings(SetupView& view)
                           Close();
                           wifi();
                       } });
+    if (m_State.draft.Configured())
+    {
+        // It is made of what the home has, all of it
+        const bool ready = !m_State.home.Empty() && m_State.home.IsWhole();
+        lines.push_back({ .row = { .icon = "back",
+                                   .name = "Reset to default",
+                                   .note = ready ? "Pages, tiles and settings of the panel as on the first day"
+                                                 : "As soon as Home Assistant has answered" },
+                          .tap = [this, ready](RowTap)
+                          {
+                              if (ready)
+                              {
+                                  m_Screens.Confirm("Reset the panel to default?",
+                                                    "Your pages, tile sizes and order, room pictures, hidden devices, "
+                                                    "scene buttons, Art and screen settings go back to how they came. "
+                                                    "This can't be undone.\nWi-Fi and your sign-in stay, and nothing "
+                                                    "changes in Home Assistant.",
+                                                    "Reset", [this] { Reset(); });
+                              }
+                          } });
+    }
     m_Screens.LinesOf(view, std::move(lines));
+}
+
+void SetupPage::Reset()
+{
+    if (!m_Events.reset(FirstSetup(m_State.home, m_State.kept.server, m_State.kept.token)))
+    {
+        m_Screens.Trouble() = "That could not be kept on the panel. Try again.";
+        m_Screens.RefreshNote();
+        return;
+    }
+    Close();
 }
 
 void SetupPage::ShowStatus()

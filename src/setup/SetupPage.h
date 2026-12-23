@@ -20,6 +20,7 @@
 #include "setup/ScreenScreens.h"
 #include "setup/CardScreens.h"
 #include "setup/DevicePicker.h"
+#include "setup/ItemScreen.h"
 #include "setup/LockCodeScreen.h"
 #include "setup/MenuScreens.h"
 #include "setup/PlaceScreens.h"
@@ -50,17 +51,15 @@ public:
         std::function<void(bool)> show;
         // The same for the Wi-Fi page
         std::function<void()> wifi;
+        // The page that shows is to be changed where it is (EditMode)
+        std::function<void()> change;
         // New devices the panel has no room for (HomeWatch): their ids
         std::function<const std::vector<std::string>&()> waiting;
         // Somebody saw those, and placed the ones they wanted
         std::function<void()> seen;
-        // Whether there is a setup from before the panel followed the home
-        // to go back to, and going back to it
-        std::function<bool()> before;
-        std::function<void()> goBack;
-        // Whether somebody went back, and following the home again
-        std::function<bool()> followsOff;
-        std::function<void()> followAgain;
+        // Keep this setup, and all that is set on the panel as it came. False
+        // when it could not be kept.
+        std::function<bool(const HomeSetup&)> reset;
         // The picture, at once
         std::function<void()> art;
         // The screen off, until a touch
@@ -95,6 +94,8 @@ public:
         ReplaceDevice,
         // Another name for a device, in Home Assistant; nothing else
         Rename,
+        // Something more on a to-do list; nothing else
+        Item,
         // What came to the home since somebody last looked
         New,
     };
@@ -105,7 +106,7 @@ public:
         int index = 0;
         // The page, as the menu shows it
         MenuPage page{};
-        // For another name: the entity, and the name it has
+        // For another name, and for a to-do list: the entity, and the name it has
         std::string device{};
         std::string name{};
     };
@@ -122,6 +123,7 @@ public:
 
     // An answer to what it asked of the link.
     void Take(SetupAnswer answer);
+    void Take(const std::vector<CallAnswer>& answers);
     // Each frame. `network`: this device is in one.
     void Update(float seconds, bool network);
 
@@ -139,6 +141,8 @@ private:
     // The new devices, each to choose where it shows
     std::vector<SetupLine> NewLines();
     void ShowSettings(SetupView& view);
+    // The panel as on its first day, with the same Wi-Fi and home
+    void Reset();
     // How the link is, under the button that opens this
     void ShowStatus();
 
@@ -159,6 +163,7 @@ private:
     ArtScreens m_Art{ m_Screens };
     ScreenScreens m_Screen{ m_Screens };
     LockCodeScreen m_Code{ m_Screens };
+    ItemScreen m_Item{ m_Screens };
 
     Deki2D::TextComponent* m_Status = nullptr;
     Deki2D::TextComponent* m_OpenText = nullptr;
