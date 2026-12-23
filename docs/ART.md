@@ -3,7 +3,7 @@
 While nobody uses the panel it can be a picture on the wall. The first touch
 brings the panel back, and does nothing else: it never switches a light.
 
-Tap the gear at the top and then **Art**.
+Tap the gear at the top, then **Screen**, then **Art**.
 
 - **Show art when nobody uses the panel**: on or off. It is on once the panel is
   connected to your home.
@@ -48,7 +48,7 @@ says.
 
 ## Screen and night
 
-Tap the gear at the top and then **Screen and night**.
+Tap the gear at the top and then **Screen**.
 
 - **Brightness**: full, medium, soft, or **By the light in the room**. For that
   the panel's camera looks for two seconds, three times a minute. Each picture

@@ -23,9 +23,8 @@ public:
     // `darkNow`: the screen off, until a touch.
     void Wire(ScreenSettings& settings, std::function<void()> darkNow);
 
-    void Show(SetupView& view);
-    // "Off from 22:00 to 6:00"
-    std::string Summary() const;
+    // `art`: the line that leads to the art, which is of the screen too
+    void Show(SetupView& view, SetupLine art);
 
 private:
     SetupScreens& m_Screens;

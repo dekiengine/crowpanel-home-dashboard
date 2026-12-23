@@ -29,7 +29,6 @@ void EditMode::Wire(const Parts& parts, bool guided, Events events)
     parts.Button("Edit done", [this] { m_Events.done(); });
     m_Add = ObjectOf(parts.Button("Edit add", [this] { m_Events.add(); }));
     m_Hint = parts.Get<Deki2D::TextComponent>("Edit hint");
-    parts.Button("Edit all", [this] { m_Events.all(); });
     m_RoomCover = ObjectOf(parts.Button("Edit card 0", [this] { m_Events.room(); }));
     SetShown(m_RoomCover, false);
     m_RoomDot = parts.Find("Edit card 0 dot");

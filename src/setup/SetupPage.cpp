@@ -20,9 +20,8 @@ void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
     m_Setup = &setup;
     m_Events = std::move(events);
     m_Screens.Wire(parts, art, touch,
-                   { .close = [this] { Close(); },
+                   { .close = [this] { m_State.draft.Configured() ? Save() : Close(); },
                      .save = [this] { Save(); },
-                     .configured = [this] { return m_State.draft.Configured(); },
                      .dress = [this](SetupView& view) { Dress(view); },
                      .shows =
                          [this](SetupView::Kind kind)
@@ -40,8 +39,7 @@ void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
     m_Item.Wire(link, [this] { Close(); });
 
     m_Status = parts.Get<Deki2D::TextComponent>("Home status");
-    m_OpenText = parts.Get<Deki2D::TextComponent>("Home open text");
-    parts.Button("Home open", [this] { Open(At::Main); });
+    m_OpenButton = ObjectOf(parts.Button("Home open", [this] { Open(At::Main); }));
 }
 
 void SetupPage::Begin()
@@ -103,7 +101,7 @@ void SetupPage::Open(Where where)
             m_SignIn.ReadHome();
         }
     }
-    else if (where.at != At::Settings)
+    else if (where.at != At::Settings && where.at != At::Connection)
     {
         m_SignIn.Find();
         return;
@@ -130,6 +128,13 @@ void SetupPage::GoTo(const Where& where)
     {
         case At::Main: m_Screens.Push([this](SetupView& view) { ShowMain(view); }); break;
         case At::Settings: m_Screens.Push([this](SetupView& view) { ShowSettings(view); }); break;
+        case At::Connection:
+        case At::Help:
+            // The settings are behind it
+            m_Screens.Push([this](SetupView& view) { ShowSettings(view); });
+            m_Screens.Push([this, at = where.at](SetupView& view)
+                           { at == At::Help ? ShowHelp(view) : ShowConnection(view); });
+            break;
         case At::Menu: m_Screens.Push([this](SetupView& view) { m_Menu.ShowMenu(view); }); break;
         case At::Page:
             // The menu is behind it, to put its buttons in another order
@@ -230,7 +235,9 @@ void SetupPage::Update(float seconds, bool network)
         m_Code.Update(seconds);
         return;
     }
-    if (changed && m_Screens.AtFirst())
+    const LinkState link = m_Link->State();
+    const bool linked = std::exchange(m_LinkWas, link) != link;
+    if ((changed && m_Screens.AtFirst()) || ((changed || linked) && m_Screens.Shown().live))
     {
         m_Screens.Redraw();
     }
@@ -241,7 +248,7 @@ void SetupPage::Update(float seconds, bool network)
 void SetupPage::ShowMain(SetupView& view)
 {
     const bool isNew = !m_State.kept.Configured();
-    view.title = isNew ? "Your home is connected" : "Everything on the panel";
+    view.title = isNew ? "Your home is connected" : "Pages and rooms";
     view.warns = !m_Screens.Trouble().empty();
     view.note = [this, isNew]
     {
@@ -253,56 +260,39 @@ void SetupPage::ShowMain(SetupView& view)
     CloseButtons(view);
     using End = SetupRow::End;
     std::vector<SetupLine> lines;
-    const auto open = [&lines](std::string icon, std::string name, std::string value, std::function<void()> run)
+    const auto open =
+        [&lines](std::string icon, std::string name, std::string note, std::string value, std::function<void()> run)
     {
-        lines.push_back(
-            { .row = { .icon = std::move(icon), .name = std::move(name), .value = std::move(value), .end = End::Open },
-              .tap = [run = std::move(run)](RowTap) { run(); } });
+        lines.push_back({ .row = { .icon = std::move(icon),
+                                   .name = std::move(name),
+                                   .note = std::move(note),
+                                   .value = std::move(value),
+                                   .end = End::Open },
+                          .tap = [run = std::move(run)](RowTap) { run(); } });
     };
     if (!m_Screens.Trouble().empty())
     {
-        open("person", "Sign in again", "", [this] { m_SignIn.SignInTo(m_State.draft.server); });
+        lines.push_back(SignInLine());
     }
-    open("house", "Rooms", std::format("{}", m_State.draft.rooms.size()),
-         [this] { m_Screens.Push([this](SetupView& v) { m_Rooms.ShowRooms(v); }); });
-    open("dots", "Pages", std::format("{}", m_State.MenuNow().size()),
+    open("dots", "Pages", "The buttons on the left", std::format("{}", m_State.MenuNow().size()),
          [this] { m_Screens.Push([this](SetupView& v) { m_Menu.ShowMenu(v); }); });
-    open("spark", "Scene buttons", std::format("{}", m_State.draft.scenes.size()),
+    open("house", "Rooms", "How each looks, and their order", std::format("{}", m_State.draft.rooms.size()),
+         [this] { m_Screens.Push([this](SetupView& v) { m_Rooms.ShowRooms(v); }); });
+    open("spark", "Scene buttons", "Under your rooms", std::format("{}", m_State.draft.scenes.size()),
          [this] { m_Screens.Push([this](SetupView& v) { m_Cards.ShowScenes(v); }); });
-    open("blinds", "Blinds", std::format("{}", m_State.draft.blinds.size()), [this] { m_Cards.PickBlinds(); });
-    lines.push_back(m_Cards.SingleLine("cloud_sun", "Weather at the top", Use::Weather, &HomeSetup::weather));
-    lines.push_back(m_Cards.SingleLine("lock", "Lock at the top", Use::Lock, &HomeSetup::lock));
-    lines.push_back(m_Cards.SingleLine("vacuum", "Vacuum at the top", Use::Vacuum, &HomeSetup::vacuum));
-    open("bolt", "Energy meters", "Grid, solar, power now",
+    open("cloud_sun", "Top of the screen", "Weather, lock and vacuum", {},
+         [this] { m_Screens.Push([this](SetupView& v) { m_Cards.ShowTop(v); }); });
+    open("blinds", "Blinds", "Which ones show", std::format("{}", m_State.draft.blinds.size()),
+         [this] { m_Cards.PickBlinds(); });
+    open("bolt", "Energy", "Which meters count", {},
          [this] { m_Screens.Push([this](SetupView& v) { m_Cards.ShowEnergy(v); }); });
-    if (!m_State.home.Empty())
-    {
-        lines.push_back({ .row = { .icon = "star",
-                                   .name = "Fill in rooms and devices again",
-                                   .note = "As Home Assistant has them now. Your menu and scene buttons stay." },
-                          .tap =
-                              [this](RowTap)
-                          {
-                              HomeSetup again = Suggest(m_State.home);
-                              again.server = m_State.draft.server;
-                              again.token = m_State.draft.token;
-                              again.menu = m_State.draft.menu;
-                              again.scenes = m_State.draft.scenes.empty() ? again.scenes : m_State.draft.scenes;
-                              m_State.draft = std::move(again);
-                              m_Screens.Redraw();
-                          },
-                          .sure = "Tap again to replace your rooms" });
-    }
-    lines.push_back(
-        { .row = { .icon = "close", .name = "Disconnect from Home Assistant", .note = m_State.draft.server },
-          .tap =
-              [this](RowTap)
-          {
-              m_Events.save({});
-              Close();
-          },
-          .sure = "Tap again to disconnect and forget all this" });
     m_Screens.LinesOf(view, std::move(lines));
+}
+
+SetupLine SetupPage::SignInLine()
+{
+    return { .row = { .icon = "person", .name = "Sign in again", .end = SetupRow::End::Open },
+             .tap = [this](RowTap) { m_SignIn.SignInTo(m_State.draft.server); } };
 }
 
 void SetupPage::CloseButtons(SetupView& view)
@@ -374,78 +364,133 @@ void SetupPage::ShowSettings(SetupView& view)
     {
         CloseButtons(view);
     }
+    std::vector<SetupLine> lines;
+    const auto part =
+        [this, &lines](std::string icon, std::string name, std::string note, void (SetupPage::*show)(SetupView&))
+    {
+        lines.push_back(
+            { .row = { .icon = std::move(icon),
+                       .name = std::move(name),
+                       .note = std::move(note),
+                       .end = SetupRow::End::Open },
+              .tap = [this, show](RowTap) { m_Screens.Push([this, show](SetupView& v) { (this->*show)(v); }); } });
+    };
+    const bool home = m_State.draft.Configured();
+    if (home)
+    {
+        part("house", "Pages and rooms", "Also scene buttons, weather, blinds and energy", &SetupPage::ShowMain);
+    }
+    part("sun", "Screen", "Brightness, night and art", &SetupPage::ShowScreen);
+    part("wifi", "Connection", "Wi-Fi and Home Assistant", &SetupPage::ShowConnection);
+    if (home)
+    {
+        part("star", "Help and reset", "A short guide, and back to how it came", &SetupPage::ShowHelp);
+    }
+    m_Screens.LinesOf(view, std::move(lines));
+}
+
+void SetupPage::ShowScreen(SetupView& view)
+{
+    m_Screen.Show(view, { .row = { .icon = "picture",
+                                   .name = "Art",
+                                   .note = "A picture on the wall while nobody uses the panel",
+                                   .value = m_Art.Summary(),
+                                   .end = SetupRow::End::Open },
+                          .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { m_Art.ShowArt(v); }); } });
+}
+
+// Out of the settings to something else on the panel; not while there is
+// something to keep first.
+void SetupPage::GoOn(std::function<void()> to)
+{
+    if (m_State.Changed())
+    {
+        m_Screens.Trouble() = "Tap Done first, to keep what you changed.";
+        m_Screens.RefreshNote();
+        return;
+    }
+    Close();
+    to();
+}
+
+void SetupPage::ShowConnection(SetupView& view)
+{
+    view.title = "Connection";
+    view.live = true;
+    view.note = [this]
+    { return !m_Screens.Trouble().empty() ? m_Screens.Trouble() : std::string("Wi-Fi and Home Assistant"); };
     using End = SetupRow::End;
     std::vector<SetupLine> lines;
-    if (m_State.draft.Configured())
+    lines.push_back({ .row = { .icon = "wifi",
+                               .name = "Wi-Fi",
+                               .value = m_SignIn.Network() ? "Connected" : "Not connected",
+                               .end = End::Open },
+                      .tap = [this](RowTap) { GoOn(m_Events.wifi); } });
+    if (!m_State.draft.Configured())
     {
-        lines.push_back({ .row = { .icon = "house",
-                                   .name = "Everything on the panel",
-                                   .note = "Rooms, pages, scene buttons",
-                                   .end = End::Open },
-                          .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { ShowMain(v); }); } });
-        // Not while there is something to keep first
-        if (!m_State.Changed())
+        if (m_SignIn.Network())
         {
-            lines.push_back({ .row = { .icon = "pencil",
-                                       .name = "How to change your panel",
-                                       .note = "A short guide",
+            lines.push_back({ .row = { .icon = "house",
+                                       .name = "Connect your home",
+                                       .note = "Sign in to your Home Assistant",
                                        .end = End::Open },
-                              .tap = [this](RowTap)
-                              {
-                                  const auto guide = m_Events.guide;
-                                  Close();
-                                  guide();
-                              } });
+                              .tap = [this](RowTap) { m_SignIn.Find(); } });
         }
+        m_Screens.LinesOf(view, std::move(lines));
+        return;
     }
-    else if (m_SignIn.Network())
+    const LinkState state = m_Link->State();
+    lines.push_back({ .row = { .icon = "house",
+                               .name = "Home Assistant",
+                               .note = m_State.draft.server,
+                               .value = state == LinkState::Online     ? "Connected"
+                                        : state == LinkState::BadToken ? "Sign in again"
+                                                                       : "Does not answer" } });
+    if (state == LinkState::BadToken)
     {
-        lines.push_back({ .row = { .icon = "house",
-                                   .name = "Connect your home",
-                                   .note = "Sign in to your Home Assistant",
-                                   .end = End::Open },
-                          .tap = [this](RowTap) { m_SignIn.Find(); } });
+        lines.push_back(SignInLine());
     }
-    lines.push_back({ .row = { .icon = "picture",
-                               .name = "Art",
-                               .note = "A picture on the wall while nobody uses the panel",
-                               .value = m_Art.Summary(),
-                               .end = End::Open },
-                      .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { m_Art.ShowArt(v); }); } });
-    lines.push_back({ .row = { .icon = "moon",
-                               .name = "Screen and night",
-                               .note = "How bright it is, and when it dims or goes off",
-                               .value = m_Screen.Summary(),
-                               .end = End::Open },
-                      .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { m_Screen.Show(v); }); } });
-    lines.push_back({ .row = { .icon = "wifi", .name = "Wi-Fi", .end = End::Open },
-                      .tap = [this](RowTap)
+    lines.push_back({ .row = { .icon = "close",
+                               .name = "Disconnect from Home Assistant",
+                               .note = "The panel forgets your home, and starts anew" },
+                      .tap =
+                          [this](RowTap)
                       {
-                          const auto wifi = m_Events.wifi;
+                          m_Events.save({});
                           Close();
-                          wifi();
-                      } });
-    if (m_State.draft.Configured())
-    {
-        // It is made of what the home has, all of it
-        const bool ready = !m_State.home.Empty() && m_State.home.IsWhole();
-        lines.push_back({ .row = { .icon = "back",
-                                   .name = "Reset to default",
-                                   .note = ready ? "Pages, tiles and settings of the panel as on the first day"
-                                                 : "As soon as Home Assistant has answered" },
-                          .tap = [this, ready](RowTap)
+                      },
+                      .sure = "Tap again to disconnect and forget all this" });
+    m_Screens.LinesOf(view, std::move(lines));
+}
+
+void SetupPage::ShowHelp(SetupView& view)
+{
+    view.title = "Help and reset";
+    view.note = [this] { return m_Screens.Trouble(); };
+    std::vector<SetupLine> lines;
+    lines.push_back({ .row = { .icon = "pencil",
+                               .name = "How to change your panel",
+                               .note = "A short guide",
+                               .end = SetupRow::End::Open },
+                      .tap = [this](RowTap) { GoOn(m_Events.guide); } });
+    // It is made of what the home has, all of it
+    const bool ready = !m_State.home.Empty() && m_State.home.IsWhole();
+    lines.push_back({ .row = { .icon = "back",
+                               .name = "Reset to default",
+                               .note = ready ? "Pages, tiles and settings of the panel as on the first day"
+                                             : "As soon as Home Assistant has answered" },
+                      .tap = [this, ready](RowTap)
+                      {
+                          if (ready)
                           {
-                              if (ready)
-                              {
-                                  m_Screens.Confirm("Reset the panel to default?",
-                                                    "Your pages, tile sizes and order, room pictures, hidden devices, "
-                                                    "scene buttons, Art and screen settings go back to how they came. "
-                                                    "This can't be undone.\nWi-Fi and your sign-in stay, and nothing "
-                                                    "changes in Home Assistant.",
-                                                    "Reset", [this] { Reset(); });
-                              }
-                          } });
-    }
+                              m_Screens.Confirm("Reset the panel to default?",
+                                                "Your pages, tile sizes and order, room pictures, hidden devices, "
+                                                "scene buttons, Art and screen settings go back to how they came. "
+                                                "This can't be undone.\nWi-Fi and your sign-in stay, and nothing "
+                                                "changes in Home Assistant.",
+                                                "Reset", [this] { Reset(); });
+                          }
+                      } });
     m_Screens.LinesOf(view, std::move(lines));
 }
 
@@ -490,7 +535,8 @@ void SetupPage::ShowStatus()
     }
     SetText(m_Status, text);
     m_Status->SetColor(colour);
-    SetText(m_OpenText, m_Setup->Configured() ? "Change what it shows" : "Connect your home");
+    // What it shows is in the settings
+    SetShown(m_OpenButton, !m_Setup->Configured());
 }
 
 }

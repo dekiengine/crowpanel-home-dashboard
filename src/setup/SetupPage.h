@@ -49,7 +49,7 @@ public:
         std::function<bool(const HomeSetup&)> save;
         // Show the page, or put it away
         std::function<void(bool)> show;
-        // The same for the Wi-Fi page
+        // The Wi-Fi page; the settings open again after it
         std::function<void()> wifi;
         // How to change the panel, to read; the settings open again after it
         std::function<void()> guide;
@@ -76,8 +76,10 @@ public:
     {
         // Connecting, or all the panel shows
         Main,
-        // All there is to set
+        // All there is to set, and two parts of it
         Settings,
+        Connection,
+        Help,
         // What is on the menu, one page of it, and a new one
         Menu,
         Page,
@@ -140,7 +142,13 @@ private:
     void ShowNew(SetupView& view);
     // The new devices, each to choose where it shows
     std::vector<SetupLine> NewLines();
+    // All there is to set, in four parts
     void ShowSettings(SetupView& view);
+    void ShowScreen(SetupView& view);
+    void ShowConnection(SetupView& view);
+    void ShowHelp(SetupView& view);
+    SetupLine SignInLine();
+    void GoOn(std::function<void()> to);
     // The panel as on its first day, with the same Wi-Fi and home
     void Reset();
     // How the link is, under the button that opens this
@@ -150,6 +158,8 @@ private:
     const HomeSetup* m_Setup = nullptr;
     HomeLink* m_Link = nullptr;
     bool m_Open = false;
+    // How the link was last frame
+    LinkState m_LinkWas = LinkState::Off;
 
     SetupScreens m_Screens;
     SetupState m_State;
@@ -166,7 +176,7 @@ private:
     ItemScreen m_Item{ m_Screens };
 
     Deki2D::TextComponent* m_Status = nullptr;
-    Deki2D::TextComponent* m_OpenText = nullptr;
+    Deki::Object* m_OpenButton = nullptr;
 };
 
 }

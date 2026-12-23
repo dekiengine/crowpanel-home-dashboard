@@ -85,8 +85,10 @@ struct SetupView
     std::function<std::string()> note{};
     // The note says what went wrong
     bool warns = false;
-    // An arrow back on the first screen too, where there is nothing to keep
+    // There is nothing to keep: no "Done"
     bool leaves = false;
+    // It says how the Wi-Fi and the link are: drawn anew when that changes
+    bool live = false;
     // The first is the main one
     std::array<SetupAction, 2> actions{};
     // "Done" is among them
@@ -137,12 +139,10 @@ public:
     // What the rest of the setup does when the screens ask.
     struct Hooks
     {
-        // The arrow back on the first screen
+        // The arrow back on the first screen: what was changed is kept
         std::function<void()> close;
         // Keep what was changed, and close
         std::function<void()> save;
-        // Whether a home is set up: its lists have "Done" at the top
-        std::function<bool()> configured;
         // The buttons at the top right of a list, before it shows
         std::function<void(SetupView&)> dress;
         // A screen of this kind shows now, or none of it (the setup's own parts)
@@ -223,11 +223,8 @@ private:
     float m_SureFor = 0.0f;
 
     Deki2D::TextComponent* m_Title = nullptr;
-    // How far the title is from the edge, beside the arrow back
-    float m_TitleX = 0.0f;
     Deki2D::TextComponent* m_Note = nullptr;
     std::array<Deki2D::TextComponent*, 2> m_ActionTexts{};
-    Deki::Object* m_Back = nullptr;
     Deki::Object* m_Search = nullptr;
     Deki::Object* m_SearchClear = nullptr;
     Deki2D::TextComponent* m_SearchText = nullptr;

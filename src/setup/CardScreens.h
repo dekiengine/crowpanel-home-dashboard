@@ -25,6 +25,8 @@ public:
     void ShowScenes(SetupView& view);
     void PickBlinds();
     void ShowBlind(SetupView& view, size_t blind);
+    // Beside the clock: the weather, the lock and the vacuum
+    void ShowTop(SetupView& view);
     void ShowEnergy(SetupView& view);
     // The one device of the setup's `field`
     void PickSingle(std::string title, Use use, std::string HomeSetup::* field);

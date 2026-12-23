@@ -54,7 +54,7 @@ One thing you can change there from here: the name of a device.
 opens, ready to be changed. Or **hold a tile**: it comes off its place at once,
 and you can move it with the same finger. Everything you can change gets a
 pencil, and **Done** at the top ends it. A short guide shows the first time; the
-gear at the top has it too, as **How to change your panel**:
+gear at the top has it too, under **Help and reset**:
 
 - **Drag** a tile to where you want it. The others make room. Where there are
   more tiles than fit, hold it for a moment first, as a quick move up or down
@@ -81,14 +81,10 @@ the pencils show, a tap only opens settings. **Done** at the top ends it.
 **Home** fills itself with the rooms of Home Assistant: there you only choose
 how they look and their order. What is on every other page is up to you.
 
-Two more buttons are at the top then:
-
-- **Show more** is for the page you are on, and has the same on every page but
-  **Home**: all that is in Home Assistant, by kind. Tick what you want to see on
-  that page, or take the tick away. What came to Home Assistant lately is at the
-  top. A new device is not added here but in Home Assistant.
-- **Everything** is the list of all there is, also the weather and the order of
-  your rooms.
+**Show more** at the top is for the page you are on, and has the same on every
+page but **Home**: all that is in Home Assistant, by kind. Tick what you want to
+see on that page, or take the tick away. What came to Home Assistant lately is at
+the top. A new device is not added here but in Home Assistant.
 
 A long list of devices opens with the kinds there are, such as **Lights** or
 **Cameras**, and how many of each. Tap one to see only those.
@@ -98,14 +94,22 @@ or of a room: the line under the box says at every letter how many fit, and
 which. Capitals and accents do not matter, so "lampara" finds "Lámpara".
 **Show** gives the list of those, and the cross all of them again.
 
-On every list **Done** keeps what you changed. Only a new name for a
+The arrow at the top left always takes you one step back. **Done**, or the arrow
+on the first page, keeps what you changed. Only a new name for a
 device changes Home Assistant. Something new at home has to be in Home Assistant first, and
 then it is on the panel by itself.
 
-The gear has the rest: the pictures it shows while nobody uses it, the screen at
-night, and Wi-Fi. **Reset to default** there puts the pages, tiles and settings of
-the panel back as they came, after it has asked. Wi-Fi and your sign-in stay, and
-nothing changes in Home Assistant.
+The gear at the top has all the settings, in four parts:
+
+- **Pages and rooms**: the rooms, the pages of the menu, the scene buttons, the
+  weather, lock and vacuum at the top of the screen, the blinds, and the meters
+  that count for the energy.
+- **Screen**: how bright it is, what it does at night, and the art it shows while
+  nobody uses it.
+- **Connection**: Wi-Fi and Home Assistant.
+- **Help and reset**: the short guide, and **Reset to default**. That puts the
+  pages, tiles and settings of the panel back as they came, after it has asked.
+  Wi-Fi and your sign-in stay, and nothing changes in Home Assistant.
 
 ## Your rooms
 
@@ -177,8 +181,7 @@ short. When you first set up the panel it also makes a page
 **Overview**, with your camera, the music, the energy and the like, as far as you
 have them. It is a page like any other: change it or remove it as you like.
 
-To arrange it as you like, hold it down, then tap **Everything** and
-**Pages**.
+To arrange it as you like, tap the gear, then **Pages and rooms** and **Pages**.
 
 - Tap a button in the list to rename it, give it another icon, or hide it. The
   arrows move it.
@@ -212,8 +215,8 @@ Some show more on a larger tile:
 - A **music player** has the cover, the title and its buttons, and on a big tile
   how far the song is.
 - **Energy today** has a bar for every hour, from the grid and from your solar
-  panels. It is there once the meters are picked under **Everything**, **Energy
-  meters**.
+  panels. It is there once the meters are picked under **Pages and rooms**,
+  **Energy**.
 - The **power** you use now has a line of the last minutes.
 
 Up to four music players on a page show their cover; more than that have a plain
@@ -240,8 +243,8 @@ They set many things at once, such as *Good night*. There is room for four.
 3. Pick what it is to set, and tap **Keep my home as it is now**.
 
 On that same card you can rename the button or remove it. A button can also run
-a scene or script of Home Assistant: hold the menu and pick it
-under **Everything**, **Scene buttons**. Lamps keep their colour too.
+a scene or script of Home Assistant: tap the gear and pick it
+under **Pages and rooms**, **Scene buttons**. Lamps keep their colour too.
 
 ### The front door
 
@@ -269,5 +272,5 @@ the door then.
 - Unlocking the front door takes two taps, so nobody does it by accident.
 - With an `http://` address the link is not encrypted, and neither is signing
   in: use it in a network you trust. With an `https://` address both are.
-- **Disconnect from Home Assistant**, at the end of **Everything**, forgets the
+- **Disconnect from Home Assistant**, under **Connection**, forgets the
   address, the key and your rooms. The panel starts again with its two steps.

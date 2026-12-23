@@ -41,8 +41,7 @@ void SetupScreens::Wire(const Parts& parts, const IconArt& art, TouchFeedback& t
     m_List.Wire(parts, art, touch);
     m_Title = parts.Get<Deki2D::TextComponent>("Setup title");
     m_Note = parts.Get<Deki2D::TextComponent>("Setup note");
-    m_TitleX = m_Title ? m_Title->GetOwner()->GetX() : 0.0f;
-    m_Back = ObjectOf(parts.Button("Setup back", [this] { AtFirst() ? m_Hooks.close() : Pop(); }));
+    parts.Button("Setup back", [this] { AtFirst() ? m_Hooks.close() : Pop(); });
     for (size_t a = 0; a < m_ActionTexts.size(); ++a)
     {
         const std::string name = std::format("Setup action {}", a);
@@ -275,16 +274,6 @@ void SetupScreens::Render()
 
     SetTextFit(m_Title, Drawable(m_View.title));
     RefreshNote();
-    // At the bottom of a set-up home there are "Done" and "Cancel" instead
-    const bool back = m_Steps.size() > 1 || m_View.leaves || !m_Hooks.configured();
-    SetShown(m_Back, back);
-    for (Deki::Object* o : { ObjectOf(m_Title), ObjectOf(m_Note) })
-    {
-        if (o)
-        {
-            o->SetLocalPosition(m_TitleX - (back ? 0.0f : 52.0f * OnePixel()), o->GetY());
-        }
-    }
     for (size_t a = 0; a < m_ActionTexts.size(); ++a)
     {
         Deki::Object* label = ObjectOf(m_ActionTexts[a]);

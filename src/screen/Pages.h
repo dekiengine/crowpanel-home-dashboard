@@ -8,6 +8,7 @@
 #include "common/Style.h"
 
 #include <functional>
+#include <utility>
 
 namespace Home
 {
@@ -20,7 +21,17 @@ public:
     void Wire(const Parts& parts, bool home, std::function<void()> wifiOpened);
     void Update(float seconds);
 
-    void ShowWifi(bool show) { Show(m_Wifi, show); }
+    void ShowWifi(bool show)
+    {
+        m_AfterWifi = nullptr;
+        Show(m_Wifi, show);
+    }
+    // The arrow on it leads back to where it was opened from
+    void OpenWifi(std::function<void()> back)
+    {
+        ShowWifi(true);
+        m_AfterWifi = std::move(back);
+    }
     bool WifiWanted() const { return m_Wifi.want; }
     void ShowSetup(bool show) { Show(m_Setup, show); }
     bool SetupWanted() const { return m_Setup.want; }
@@ -49,6 +60,7 @@ private:
     Sheet m_Setup;
     Deki::Object* m_Rail = nullptr;
     std::function<void()> m_WifiOpened;
+    std::function<void()> m_AfterWifi;
 };
 
 }

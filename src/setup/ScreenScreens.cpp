@@ -30,18 +30,9 @@ void ScreenScreens::Wire(ScreenSettings& settings, std::function<void()> darkNow
     m_DarkNow = std::move(darkNow);
 }
 
-std::string ScreenScreens::Summary() const
+void ScreenScreens::Show(SetupView& view, SetupLine art)
 {
-    using Night = ScreenSettings::Night;
-    const std::string_view what = m_Settings->night == Night::Off ? "Off" : "Dim";
-    return m_Settings->night == Night::Same
-               ? std::string()
-               : std::format("{} from {} to {}", what, HourInWords(m_Settings->from), HourInWords(m_Settings->until));
-}
-
-void ScreenScreens::Show(SetupView& view)
-{
-    view.title = "Screen and night";
+    view.title = "Screen";
     view.note = [] { return std::string("At night it waits a minute after the last touch. A touch brings it back."); };
     view.actions[0] = { .text = "Screen off now", .run = [this] { m_DarkNow(); } };
 
@@ -80,6 +71,7 @@ void ScreenScreens::Show(SetupView& view)
         choice("gauge", "The night ends", {}, Hours(kNightUntil), place(kNightUntil, m_Settings->until),
                [this](size_t i) { m_Settings->until = kNightUntil[i]; });
     }
+    lines.push_back(std::move(art));
     m_Screens.LinesOf(view, std::move(lines));
 }
 

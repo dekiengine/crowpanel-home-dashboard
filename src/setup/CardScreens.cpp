@@ -137,6 +137,15 @@ SetupLine CardScreens::SingleLine(std::string icon, std::string name, Use use, s
              .tap = [this, name, use, field](RowTap) { PickSingle(name, use, field); } };
 }
 
+void CardScreens::ShowTop(SetupView& view)
+{
+    view.title = "Top of the screen";
+    view.note = [] { return std::string("Beside the clock, on every page. Tap one to pick yours."); };
+    m_Screens.LinesOf(view, { SingleLine("cloud_sun", "Weather", Use::Weather, &HomeSetup::weather),
+                              SingleLine("lock", "Lock", Use::Lock, &HomeSetup::lock),
+                              SingleLine("vacuum", "Vacuum", Use::Vacuum, &HomeSetup::vacuum) });
+}
+
 void CardScreens::ShowEnergy(SetupView& view)
 {
     view.title = "Energy";

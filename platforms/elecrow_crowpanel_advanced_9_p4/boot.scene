@@ -64,7 +64,7 @@
                 "hBackPorch": 160,
                 "hFrontPorch": 160,
                 "hsyncPulse": 70,
-                "initSequence": "# EK79007, as Espressif's esp_lcd_ek79007 driver starts it (the one Elecrow's examples use)\n01; delay 20            # software reset (the panel's reset pin is not wired)\nB2 10                   # pad control: two DSI lanes\n80 8B; 81 78; 82 84; 83 88; 84 A8; 85 E3; 86 88   # the panel module's own settings\n11; delay 120           # sleep out\n",
+                "initSequence": "# EK79007, as Espressif's esp_lcd_ek79007 driver starts it (the one Elecrow's examples use)\n28; delay 50            # display off, then sleep: the glass gives off what is left from before\n10; delay 120\n01; delay 20            # software reset (the panel's reset pin is not wired)\nB2 10                   # pad control: two DSI lanes\n80 8B; 81 78; 82 84; 83 88; 84 A8; 85 E3; 86 88   # the panel module's own settings\n11; delay 120           # sleep out\n",
                 "laneMbps": 900,
                 "panelHeight": 600,
                 "panelWidth": 1024,

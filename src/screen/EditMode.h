@@ -22,9 +22,8 @@ public:
     {
         // "Done"
         std::function<void()> done;
-        // More on the page that shows, and the list of all there is
+        // More on the page that shows
         std::function<void()> add;
-        std::function<void()> all;
         // The room they are in
         std::function<void()> room;
         // The guide was read: it does not open by itself again

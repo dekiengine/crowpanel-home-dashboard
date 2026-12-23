@@ -30,7 +30,16 @@ void Pages::Wire(const Parts& parts, bool home, std::function<void()> wifiOpened
     const float height = camera ? camera->GetVisibleHeight(engine.GetScreenWidth(), engine.GetScreenHeight()) : 0.0f;
     Place(m_Wifi, parts.Find("Page wifi"), height);
     Place(m_Setup, parts.Find("Page setup"), height);
-    parts.Button("Wifi done", [this] { ShowWifi(false); });
+    parts.Button("Wifi back",
+                 [this]
+                 {
+                     const auto back = std::exchange(m_AfterWifi, nullptr);
+                     ShowWifi(false);
+                     if (back)
+                     {
+                         back();
+                     }
+                 });
 }
 
 // The sheet waits off screen, switched off, until it is shown.

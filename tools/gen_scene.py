@@ -351,9 +351,12 @@ def wifi_page():
     GROUP[0] = page
 
     # The networks nearby, on the left.
-    text('Wifi title', 44, 300, 120, 'Wi-Fi', 'semibold', 26, order=o)
-    chip('Wifi done', 400, 102, 500, 138, 'Done', order=o)
-    text('Wifi status', 44, 500, 152, 'Not connected. Pick a network to join.', 'regular', 14, DIM, order=o)
+    # The arrow back is where the settings have it
+    back = rect('Wifi back', 32, 98, 80, 146, CHIP, radius=24, order=o)
+    button(back, 56, 56)
+    sprite('Wifi back icon', 55, 122, 'icon_back', 26, 26, order=o + 1, parent=back)
+    text('Wifi title', 96, 300, 112, 'Wi-Fi', 'semibold', 22, order=o)
+    text('Wifi status', 96, 500, 141, 'Not connected. Pick a network to join.', 'regular', 14, DIM, order=o)
     text('Wifi list title', 44, 240, 186, 'Networks nearby', 'medium', 13, DIM, order=o)
     text('Wifi searching', 300, 500, 186, '', 'regular', 12, DIM, align='Right', order=o)
     for i in range(6):
@@ -980,12 +983,11 @@ def build():
     bar = obj('Edit bar', SW / 2, 44)
     bar.active = False
     text('Edit title', 28, 510, 36, 'Change your panel', 'semibold', 26, parent=bar)
-    text('Edit hint', 28, 590, 63, 'Tap a pencil to change that part', 'regular', 15, DIM, parent=bar)
-    add = rect('Edit add', 604, 24, 740, 64, CHIP, radius=20, order=1, parent=bar)
+    text('Edit hint', 28, 720, 63, 'Tap a pencil to change that part', 'regular', 15, DIM, parent=bar)
+    add = rect('Edit add', 734, 24, 870, 64, CHIP, radius=20, order=1, parent=bar)
     button(add, 140, 52)
-    sprite('Edit add icon', 630, 44, 'icon_plus', 22, 22, order=2, parent=add)
-    text('Edit add text', 648, 738, 44, 'Show more', 'medium', 15, order=2, parent=add)
-    chip('Edit all', 750, 24, 870, 64, 'Everything', order=1, size=15, parent=bar)
+    sprite('Edit add icon', 760, 44, 'icon_plus', 22, 22, order=2, parent=add)
+    text('Edit add text', 778, 868, 44, 'Show more', 'medium', 15, order=2, parent=add)
     chip('Edit done', 880, 24, 1000, 64, 'Done', ACCENT, DARK_TEXT, order=1, size=15, kind='semibold', parent=bar)
     # How to change the panel: the first time, and from the settings. The shade
     # behind it takes the taps, and one there closes it too; the card is in it,

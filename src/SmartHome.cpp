@@ -156,7 +156,7 @@ void SmartHome::Wire()
                            m_Pages.ShowSetup(show);
                            KeepArt();
                        },
-                       .wifi = [this] { m_Pages.ShowWifi(true); },
+                       .wifi = [this] { m_Pages.OpenWifi([this] { m_SetupPage.Open(SetupPage::At::Connection); }); },
                        .guide = [this] { m_Edit.ReadGuide(); },
                        .waiting = [this]() -> const std::vector<std::string>& { return m_Watch.Waiting(); },
                        .seen =
@@ -498,10 +498,9 @@ void SmartHome::WireEdit(const Parts& parts)
     m_Edit.Wire(parts, !Store::Read(kGuideFile).empty(),
                 { .done = [this] { SetEditing(false); },
                   .add = [this] { m_SetupPage.Open({ .at = SetupPage::At::Add, .page = m_Menu[m_Page] }); },
-                  .all = [this] { m_SetupPage.Open(SetupPage::At::Main); },
                   .room = [this] { m_SetupPage.Open({ .at = SetupPage::At::Room, .index = m_Room }); },
                   .guided = [] { Store::Write(kGuideFile, "read"); },
-                  .read = [this] { m_SetupPage.Open(SetupPage::At::Settings); } });
+                  .read = [this] { m_SetupPage.Open(SetupPage::At::Help); } });
 }
 
 void SmartHome::SetEditing(bool on, bool guide)
