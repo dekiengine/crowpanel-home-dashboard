@@ -7,7 +7,7 @@
 //
 //   home/    the house itself: its rooms (House)
 //   cards/   what shows and controls them: the tiles, the inspector beside them with
-//            all there is to set on the picked one, the scenes, and the second page's cards
+//            all there is to set on the picked one, the scenes, and what large tiles show
 //   screen/  the side menu, the header, the pages, the welcome and Wi-Fi pages, touch
 //            feedback and the screen's brightness
 //   art/     the picture it is while nobody uses it
@@ -18,9 +18,6 @@
 
 #include <deki/Engine.h>
 
-#include "cards/EnergyCard.h"
-#include "cards/MediaCard.h"
-#include "cards/PowerCard.h"
 #include "cards/RoomBoard.h"
 #include "cards/SceneBar.h"
 #include "cards/SceneKeeper.h"
@@ -34,7 +31,6 @@
 #include "live/LiveHome.h"
 #include "screen/EditMode.h"
 #include "screen/Header.h"
-#include "screen/MorePage.h"
 #include "screen/Pages.h"
 #include "screen/Rail.h"
 #include "screen/RoomLight.h"
@@ -61,11 +57,12 @@ class CameraComponent;
 }
 
 DEKI_CATEGORY("App")
-DEKI_DESCRIPTION("The smart home panel, for Home Assistant: a tile for each room, and scenes; inside a room a tile "
-                 "for each device, with all there is to set on the picked one beside them; pages of all the lights, "
-                 "heating, blinds and plugs, and of somebody's own; and one with the door camera, the music player, "
-                 "the robot vacuum and the energy. A new one shows how to join the Wi-Fi and sign in. Finds its "
-                 "objects by name in the scene.")
+DEKI_DESCRIPTION(
+    "The smart home panel, for Home Assistant: a tile for each room, and scenes; inside a room a tile "
+    "for each device, with all there is to set on the picked one beside them; pages of all the lights, "
+    "heating, blinds and plugs, and of somebody's own, where a tile can be large and show a camera, the "
+    "music that plays or the energy of today. A new one shows how to join the Wi-Fi and sign in. Finds its "
+    "objects by name in the scene.")
 class SmartHome : public Deki::Component
 {
 public:
@@ -95,7 +92,7 @@ private:
     void UpdateHome(float seconds, const Home::HomeLink::News* news);
     void UpdateWelcome(float seconds);
     // Keeps what was set up, or forgets it, and shows it: the screen starts
-    // anew only for another home or other cards. False when it could not be
+    // anew only for another home or something else at the top. False when it could not be
     // kept.
     bool ChangeSetup(const Home::HomeSetup& setup);
     void Refresh();
@@ -117,7 +114,6 @@ private:
     void EditTile(const Home::RoomBoard::Edited& edited);
     // Another device for that place on the page shown
     void ReplaceTile(int place);
-    void EditCard(Home::Card card);
     // The page as it is now, with what is beside and under its tiles.
     void ShowBoard();
     float ScreenTarget() const;
@@ -144,15 +140,11 @@ private:
     Home::RoomBoard m_Board;
     Home::SceneBar m_Scenes;
     Home::SceneKeeper m_SceneKeeper;
-    Home::PowerCard m_Power;
-    Home::MediaCard m_Media;
-    Home::EnergyCard m_Energy;
 
     // The screen.
     Home::HomeClock m_Clock;
     Home::Header m_Header;
     Home::Pages m_Pages;
-    Home::MorePage m_More;
     Home::Rail m_Rail;
     Home::IconArt m_Art;
     Home::RoomArt m_RoomArt;

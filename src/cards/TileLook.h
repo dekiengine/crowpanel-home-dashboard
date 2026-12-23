@@ -26,8 +26,8 @@ struct TileLook
 // How lit a room with its light at its lowest is drawn
 inline constexpr float kLitLeast = 0.3f;
 
-// The tile to add something: a room on the page of rooms, else a device.
-TileLook LookOfNew(bool room);
+// The last tile while a page is changed: for more on it.
+TileLook LookOfNew();
 TileLook LookOf(const House::Room& room);
 TileLook LookOf(const ThingState& thing);
 

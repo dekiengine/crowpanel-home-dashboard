@@ -4,7 +4,7 @@
 #include "DekiInput.h"
 #include "common/Parts.h"
 #include "common/Store.h"
-#include "ha/Cards.h"
+#include "ha/Places.h"
 #include "ha/HomeStore.h"
 #include "ha/HomeSync.h"
 #include "ha/Words.h"
@@ -137,8 +137,6 @@ void SmartHome::Wire()
     m_Header.Wire(parts, { .wifiChip = [this] { m_Pages.ShowWifi(!m_Pages.WifiWanted()); },
                            .settings = [this] { m_SetupPage.Open(SetupPage::At::Settings); },
                            .notice = [this] { m_SetupPage.Open(SetupPage::At::New); } });
-    // Before its covers are buttons, which keep the size they have then
-    m_More.Wire(parts, m_HasHome ? m_Setup : HomeSetup{});
     WireEdit(parts);
     m_Pages.Wire(parts, m_HasHome, [this] { m_WifiPage.Opened(); });
     m_WifiPage.Wire(parts);
@@ -205,15 +203,7 @@ void SmartHome::WireWelcome(const Parts& parts)
 
 void SmartHome::WireHome(const Parts& parts)
 {
-    // What is on the cards rests while somebody changes the panel: the covers
-    // are over it, and take the touches
-    const Parts cards(
-        GetOwner()->GetOwnerScene(), [this](Deki2D::ButtonComponent* button, Deki2D::ShapeComponent* shape)
-        { m_Touch.AddPress(button, shape); }, m_Edit.Flag());
     m_Scenes.Wire(parts, [this](int button) { m_Live.RunScene(button); });
-    m_Power.Wire(parts);
-    m_Media.Wire(cards);
-    m_Energy.Wire(parts);
     m_InspectorCard = parts.Find("Group inspector");
     m_SceneButtons = parts.Find("Group scenes");
     // Before the scenes are put on their buttons
@@ -224,15 +214,7 @@ void SmartHome::WireHome(const Parts& parts)
                            SetShown(m_InspectorCard, !open);
                            ShowBoard();
                        });
-    m_Live.Start(cards,
-                 { .house = m_House,
-                   .scenes = m_Scenes,
-                   .power = m_Power,
-                   .media = m_Media,
-                   .energy = m_Energy,
-                   .header = m_Header,
-                   .more = m_More },
-                 m_Link, m_Setup,
+    m_Live.Start(parts, { .house = m_House, .scenes = m_Scenes, .header = m_Header }, m_Link, m_Setup,
                  { .ask = [this](LiveLocks::Pad::Ask ask) { m_SetupPage.AskLockCode(std::move(ask)); },
                    .again = [this](std::string_view why) { m_SetupPage.CodeWrong(why); },
                    .done = [this] { m_SetupPage.CodeRight(); } },
@@ -251,7 +233,12 @@ void SmartHome::WireBoard(const Parts& parts)
             m_Side.Refresh();
         });
     m_Board.Wire(parts,
-                 { .house = m_House, .setup = m_Setup, .things = m_Live.Tiles(), .art = m_Art, .rooms = m_RoomArt },
+                 { .house = m_House,
+                   .setup = m_Setup,
+                   .things = m_Live.Tiles(),
+                   .art = m_Art,
+                   .rooms = m_RoomArt,
+                   .faces = m_Live.Faces() },
                  m_Touch,
                  { .shows = [this](std::vector<Spot> spots) { m_Live.ShowTiles(std::move(spots)); },
                    .enter =
@@ -341,7 +328,7 @@ bool SmartHome::ChangeSetup(const HomeSetup& setup)
     const bool kept = setup.Configured() ? HomeStore::Save(setup) : HomeStore::Forget();
     if (kept)
     {
-        m_Refresh = m_HasHome && SameCards(m_Setup, setup);
+        m_Refresh = m_HasHome && SameTop(m_Setup, setup);
         if (!m_Refresh)
         {
             // Once the page is away
@@ -358,6 +345,7 @@ void SmartHome::Refresh()
 {
     const MenuPage page = m_Menu[m_Page];
     const RoomPlan room = m_Room >= 0 ? m_Setup.rooms[static_cast<size_t>(m_Room)] : RoomPlan{};
+    const std::vector<MenuPage> before = m_Menu.Pages();
     m_Setup = HomeStore::Load();
     m_Live.Change(m_Setup);
     m_Menu.Build();
@@ -367,6 +355,22 @@ void SmartHome::Refresh()
     // One of a kind that somebody just made their own, or gave a name
     m_Page = at != pages.end() ? static_cast<int>(at - pages.begin())
                                : std::clamp(m_Page, 0, static_cast<int>(pages.size()) - 1);
+    if (m_Edit.On() && pages.size() > before.size())
+    {
+        // One somebody just made: they want to see it
+        const auto made =
+            std::ranges::find_if(pages,
+                                 [&](const MenuPage& p)
+                                 {
+                                     return std::ranges::none_of(before, [&](const MenuPage& b)
+                                                                 { return b.kind == p.kind && b.name == p.name; });
+                                 });
+        if (made != pages.end())
+        {
+            m_Page = static_cast<int>(made - pages.begin());
+            m_Room = -1;
+        }
+    }
     if (m_Room >= 0)
     {
         const auto same =
@@ -378,10 +382,7 @@ void SmartHome::Refresh()
     m_Board.Reload();
     m_Link.Refresh(m_Setup);
     m_Watch.SetFollows(HomeStore::Follows());
-    if (m_Menu[m_Page].kind != MenuPage::Kind::More)
-    {
-        ShowBoard();
-    }
+    ShowBoard();
 }
 
 // ---------------------------------------------------------------------------
@@ -390,8 +391,7 @@ void SmartHome::Refresh()
 bool SmartHome::TilesFree() const
 {
     return m_HasHome && !m_SetupPage.IsOpen() && !m_Pages.SetupWanted() && !m_Pages.WifiWanted() &&
-           !m_ArtScreen.IsUp() && !m_ArtScreen.IsDark() && !m_Edit.Guiding() && !m_SceneKeeper.IsOpen() &&
-           m_Menu[m_Page].kind != MenuPage::Kind::More;
+           !m_ArtScreen.IsUp() && !m_ArtScreen.IsDark() && !m_Edit.Guiding() && !m_SceneKeeper.IsOpen();
 }
 
 // Any touch (or click, or key) wakes the panel, and a touch ripples where it
@@ -443,20 +443,13 @@ void SmartHome::OnInput(const DekiInput::InputEvent& event)
 
 void SmartHome::ShowPage(int page)
 {
-    const MenuPage& shown = m_Menu[page];
-    // Its cards settle in from below when it is further down the menu than
+    // Its tiles settle in from below when it is further down the menu than
     // the page shown, and from above when it is further up
     const int from = page < m_Page ? -1 : 1;
     m_Page = page;
     m_Room = -1;
     m_SceneKeeper.Close();
     m_Rail.Show(page);
-    m_Pages.ShowMore(shown.kind == MenuPage::Kind::More);
-    if (shown.kind == MenuPage::Kind::More)
-    {
-        m_More.SettleIn(from);
-        return;
-    }
     m_Board.SettleIn(from);
     ShowBoard();
 }
@@ -481,6 +474,7 @@ void SmartHome::ShowBoard()
                    .low = view == View::Home || (arranges && editing),
                    .editing = editing });
     SetShown(m_SceneButtons, view == View::Home);
+    m_Edit.ShowPage(arranges);
     m_Edit.ShowRoom(view == View::Room && editing, view == View::Room ? m_House[m_Room].name : std::string());
 }
 
@@ -489,12 +483,11 @@ void SmartHome::ShowBoard()
 
 void SmartHome::WireEdit(const Parts& parts)
 {
-    m_Edit.Wire(parts, m_Setup, !Store::Read(kGuideFile).empty(),
+    m_Edit.Wire(parts, !Store::Read(kGuideFile).empty(),
                 { .set = [this](bool on) { SetEditing(on); },
-                  .add = [this] { m_SetupPage.Open(SetupPage::At::Add); },
+                  .add = [this] { m_SetupPage.Open({ .at = SetupPage::At::Add, .page = m_Menu[m_Page] }); },
                   .all = [this] { m_SetupPage.Open(SetupPage::At::Main); },
                   .room = [this] { m_SetupPage.Open({ .at = SetupPage::At::Room, .index = m_Room }); },
-                  .card = [this](Card card) { EditCard(card); },
                   .guided = [] { Store::Write(kGuideFile, "read"); } });
 }
 
@@ -588,33 +581,13 @@ void SmartHome::EditTile(const RoomBoard::Edited& edited)
         m_SetupPage.Open({ .at = At::Room, .index = edited.room >= 0 ? edited.room : m_Room });
         return;
     }
-    // The tile to add one: to this page, which becomes somebody's own
-    if (edited.view != View::Home)
-    {
-        m_Menu.MakeOwn(static_cast<size_t>(m_Page));
-        m_SetupPage.Open({ .at = At::PageDevices, .page = m_Menu[m_Page] });
-        return;
-    }
-    // A room is an area of Home Assistant: what the panel can add is here
-    m_SetupPage.Open(At::Add);
+    // The last tile: more on this page
+    m_SetupPage.Open({ .at = At::Add, .page = m_Menu[m_Page] });
 }
 
 void SmartHome::ReplaceTile(int place)
 {
     m_SetupPage.Open({ .at = SetupPage::At::ReplaceDevice, .index = place, .page = m_Menu[m_Page] });
-}
-
-void SmartHome::EditCard(Card card)
-{
-    using At = SetupPage::At;
-    switch (card)
-    {
-        case Card::Door: m_SetupPage.Open(At::Door); break;
-        case Card::Media: m_SetupPage.Open(At::Media); break;
-        case Card::Vacuum: m_SetupPage.Open(At::Vacuum); break;
-        case Card::Energy:
-        case Card::Power: m_SetupPage.Open(At::Energy); break;
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -701,7 +674,7 @@ void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
     }
     // Not while somebody is at it: three seconds after the last touch
     m_Watch.Update(seconds, news, m_SetupPage.IsOpen() || m_SceneKeeper.IsOpen() || m_Idle < 3.0f);
-    m_Live.Update(seconds, news, m_Clock.Now());
+    m_Live.Update(seconds, news);
     m_SceneKeeper.Update(seconds);
     m_Rail.Update(seconds);
     const int hour = m_Clock.Now().hour;
@@ -712,8 +685,6 @@ void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
         HomeStore::Save(m_Setup);
     }
     m_Scenes.Update(seconds);
-    m_Media.Update(seconds);
-    m_More.Update(seconds);
     if (m_Edit.On() && m_Idle > kEditSeconds && !m_SetupPage.IsOpen())
     {
         SetEditing(false);

@@ -1,13 +1,14 @@
 #pragma once
 
-#include "cards/VacuumCard.h"
+#include "common/Parts.h"
+#include "common/Style.h"
 #include "ha/HomeLink.h"
 
 namespace Home
 {
 
-// Somebody's own robot vacuum: what it does, its battery, and a tap that
-// sends it out or home.
+// Somebody's own robot vacuum at the top of the screen, there only while it is
+// out or wants help: what it does, its battery, and a tap that sends it home.
 class LiveVacuum
 {
 public:
@@ -16,8 +17,10 @@ public:
     void Show(const Entity* vacuum);
 
 private:
-    VacuumCard m_Card;
     Entity m_Vacuum;
+    Deki::Object* m_Chip = nullptr;
+    Deki2D::TextComponent* m_Text = nullptr;
+    Deki2D::SpriteComponent* m_Icon = nullptr;
 };
 
 }

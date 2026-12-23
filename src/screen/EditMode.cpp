@@ -3,13 +3,12 @@
 #include "common/Bounce.h"
 
 #include <algorithm>
-#include <format>
 #include <utility>
 
 namespace Home
 {
 
-void EditMode::Wire(const Parts& parts, const HomeSetup& setup, bool guided, Events events)
+void EditMode::Wire(const Parts& parts, bool guided, Events events)
 {
     m_Events = std::move(events);
     m_Guided = guided;
@@ -23,19 +22,12 @@ void EditMode::Wire(const Parts& parts, const HomeSetup& setup, bool guided, Eve
     m_Tip = parts.Find("Edit tip");
     m_Chip = ObjectOf(parts.Button("Edit chip", [this] { m_Events.set(true); }));
     parts.Button("Edit done", [this] { m_Events.set(false); });
-    parts.Button("Edit add", [this] { m_Events.add(); });
+    m_Add = ObjectOf(parts.Button("Edit add", [this] { m_Events.add(); }));
+    m_Hint = parts.Get<Deki2D::TextComponent>("Edit hint");
     parts.Button("Edit all", [this] { m_Events.all(); });
     m_RoomCover = ObjectOf(parts.Button("Edit card 0", [this] { m_Events.room(); }));
     SetShown(m_RoomCover, false);
     m_RoomDot = parts.Find("Edit card 0 dot");
-    for (size_t c = 0; c < m_Covers.size(); ++c)
-    {
-        m_Dots[c] = parts.Find(std::format("Edit card {} dot", c + 1));
-        Deki::Object* const cover =
-            ObjectOf(parts.Button(std::format("Edit card {}", c + 1), [this, c] { m_Events.card(kAllCards[c]); }));
-        SetShown(cover, false);
-        m_Covers[c] = HasCard(setup, kAllCards[c]) ? cover : nullptr;
-    }
     m_RoomName = parts.Get<Deki2D::TextComponent>("Edit card 0 title");
     SetShown(m_Tip, false);
 }
@@ -46,12 +38,13 @@ void EditMode::Set(bool on, bool guide)
     m_TipFor = 0.0f;
     // The first time, how it works
     ShowGuide(on && guide && !m_Guided);
-    for (size_t c = 0; c < m_Covers.size(); ++c)
-    {
-        SetShown(m_Covers[c], on);
-        // Its pencil bounces with all the others
-        Bounce(m_Covers[c] ? m_Dots[c] : nullptr, on);
-    }
+}
+
+void EditMode::ShowPage(bool fills)
+{
+    SetShown(m_Add, fills);
+    SetText(m_Hint, fills ? "Drag, resize or tap a tile. Show more puts things here"
+                          : "Follows Home Assistant. Drag a tile to move it");
 }
 
 void EditMode::ShowGuide(bool show)

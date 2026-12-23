@@ -85,27 +85,18 @@ public:
         NewPage,
         // The rooms, which are the page "Home"
         Rooms,
-        // Adding something
+        // What shows on a page of the menu
         Add,
-        AddLight,
-        AddHeating,
-        AddPlug,
         // One room, the blinds, one blind
         Room,
         Blinds,
         Blind,
-        // The devices on a page of somebody's own, and another for one of them
-        PageDevices,
+        // Another device in the place of one on a page of somebody's own
         ReplaceDevice,
         // Another name for a device, in Home Assistant; nothing else
         Rename,
         // What came to the home since somebody last looked
         New,
-        // The cards
-        Door,
-        Media,
-        Vacuum,
-        Energy,
     };
     struct Where
     {
@@ -114,8 +105,6 @@ public:
         int index = 0;
         // The page, as the menu shows it
         MenuPage page{};
-        // For a new room
-        std::string floor{};
         // For another name: the entity, and the name it has
         std::string device{};
         std::string name{};
@@ -146,11 +135,9 @@ private:
     // The buttons of the first screen: "Done", and "Cancel" once something changed
     void CloseButtons(SetupView& view);
     void ShowMain(SetupView& view);
-    void ShowAdd(SetupView& view);
     void ShowNew(SetupView& view);
-    // The new devices, each to choose where it shows. `all`: also those that
-    // are on one of the pages already.
-    std::vector<SetupLine> NewLines(size_t screens, bool all);
+    // The new devices, each to choose where it shows
+    std::vector<SetupLine> NewLines();
     void ShowSettings(SetupView& view);
     // How the link is, under the button that opens this
     void ShowStatus();
@@ -159,17 +146,16 @@ private:
     const HomeSetup* m_Setup = nullptr;
     HomeLink* m_Link = nullptr;
     bool m_Open = false;
-    // Somebody saw the new devices since the page opened
-    bool m_NewSeen = false;
 
     SetupScreens m_Screens;
     SetupState m_State;
     DevicePicker m_Picker{ m_Screens, m_State };
     SignInScreens m_SignIn{ m_Screens, m_State };
     RoomScreens m_Rooms{ m_Screens, m_State, m_Picker };
-    MenuScreens m_Menu{ m_Screens, m_State, m_Picker };
+    MenuScreens m_Menu{ m_Screens, m_State, m_Picker,
+                        [this] { m_Screens.Push([this](SetupView& view) { m_Rooms.ShowRooms(view); }); } };
     CardScreens m_Cards{ m_Screens, m_State, m_Picker };
-    PlaceScreens m_Places{ m_Screens, m_State, m_Picker, m_Menu };
+    PlaceScreens m_Places{ m_Screens, m_State, m_Menu };
     ArtScreens m_Art{ m_Screens };
     ScreenScreens m_Screen{ m_Screens };
     LockCodeScreen m_Code{ m_Screens };

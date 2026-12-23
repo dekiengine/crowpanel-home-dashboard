@@ -175,6 +175,7 @@ void RoomBoard::Take()
             }
         }
     }
+    m_Faces->CancelInput();
     m_Hit->CancelInput();
     DekiInput::InputDispatch::ClaimGesture(this);
 }
@@ -205,6 +206,7 @@ void RoomBoard::PickUp()
     ShowRowOf(m_Hold.item);
     m_PickedRoom = item.room >= 0 ? (*m_House)[item.room].name : std::string();
     m_Held.item = m_Hold.item;
+    m_Held.faced = false;
     Pick(item.thing);
     if (m_Held.shape)
     {

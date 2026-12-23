@@ -33,6 +33,35 @@ void PowerCard::Wire(const Parts& parts)
     m_ChartTimer = 1000.0f;
 }
 
+// The line beside the number on a wide tile, under it on a big one.
+void PowerCard::Place(const FaceFrame& frame)
+{
+    if (frame == m_Frame)
+    {
+        return;
+    }
+    m_Frame = frame;
+    const float w = frame.width;
+    const float h = frame.height;
+    const bool big = frame.IsBig();
+    // Clear of the pencil
+    const float left = frame.rests ? 64.0f : 16.0f;
+    const float textRight = big ? w - 16.0f : 172.0f;
+    frame.Put(m_Label, left, textRight, big ? 28.0f : 26.0f);
+    // Under the pencil there is the whole width again
+    frame.Put(m_Text, 16.0f, textRight, (big ? 62.0f : 58.0f) + (frame.rests ? 18.0f : 0.0f));
+    if (m_Chart)
+    {
+        const float from = big ? 16.0f : 180.0f;
+        const float top = big ? 98.0f + (frame.rests ? 18.0f : 0.0f) : 20.0f;
+        const float wide = EvenPixels(w - 16.0f - from);
+        const float tall = EvenPixels(h - 18.0f - top);
+        m_Chart->width = wide * OnePixel();
+        m_Chart->height = tall * OnePixel();
+        frame.Put(m_Chart->GetOwner(), from + wide * 0.5f, top + tall * 0.5f);
+    }
+}
+
 void PowerCard::Update(float seconds, std::optional<float> watts)
 {
     SetText(m_Label, watts ? "Power now" : "The power meter does not answer");

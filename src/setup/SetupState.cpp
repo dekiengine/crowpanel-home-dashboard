@@ -1,17 +1,28 @@
 #include "setup/SetupState.h"
 
-#include "ha/Cards.h"
 #include "ha/Places.h"
 #include "ha/Thing.h"
 
 #include <algorithm>
 #include <format>
+#include <utility>
 
 namespace Home
 {
 
+void SetupState::Read(std::string list)
+{
+    if (!draft.grid.empty() || !draft.solar.empty())
+    {
+        list += std::format("\nE\t{}\tEnergy today\t\tenergy\t", kEnergyToday);
+    }
+    home = HomeList(std::move(list));
+}
+
 void SetupState::Clear()
 {
+    fresh.clear();
+    freshSeen = false;
     kept = {};
     draft = {};
     home = {};

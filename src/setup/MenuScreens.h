@@ -8,6 +8,7 @@
 #include "setup/SetupState.h"
 
 #include <functional>
+#include <utility>
 
 namespace Home
 {
@@ -15,10 +16,12 @@ namespace Home
 class MenuScreens
 {
 public:
-    MenuScreens(SetupScreens& screens, SetupState& state, DevicePicker& picker)
+    // `rooms`: opens the list of them, which are the page "Home"
+    MenuScreens(SetupScreens& screens, SetupState& state, DevicePicker& picker, std::function<void()> rooms)
         : m_Screens(screens),
           m_State(state),
-          m_Picker(picker)
+          m_Picker(picker),
+          m_Rooms(std::move(rooms))
     {
     }
 
@@ -32,13 +35,15 @@ public:
     // A new page, named first. `then` gets its place in the menu; without one
     // the page opens
     void AddPage(std::function<void(size_t)> then);
-    // Its place there
-    size_t AddToMenu(MenuPage page);
 
 private:
+    // Last; its place there
+    size_t AddToMenu(MenuPage page);
+
     SetupScreens& m_Screens;
     SetupState& m_State;
     DevicePicker& m_Picker;
+    std::function<void()> m_Rooms;
 };
 
 }

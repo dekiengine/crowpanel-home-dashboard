@@ -3,8 +3,7 @@
 The screen behind the cards is drawn once, glows and all (make_art.backdrop),
 then cut up: the header strip, which stays put, and a picture for each page
 under it. The room's card is a picture of its own, as the pages of tiles
-across the screen go without it. The cards of the page "More" the panel paints
-itself, for those a home has (src/art/Glass.cpp).
+across the screen go without it.
 
     python page_art.py
 """

@@ -23,9 +23,9 @@ class Parts
 public:
     using AddPress = std::function<void(Deki2D::ButtonComponent*, Deki2D::ShapeComponent*)>;
 
-    // `rests`: the buttons do nothing while that is true.
-    Parts(Deki::Scene* scene, AddPress addPress, const bool* rests = nullptr)
-        : m_Scene(scene), m_AddPress(std::move(addPress)), m_Rests(rests)
+    Parts(Deki::Scene* scene, AddPress addPress)
+        : m_Scene(scene),
+          m_AddPress(std::move(addPress))
     {
     }
 
@@ -53,21 +53,7 @@ public:
         auto* button = Get<Deki2D::ButtonComponent>(name);
         if (button)
         {
-            if (m_Rests)
-            {
-                button->AddOnClickCallback(
-                    [rests = m_Rests, onClick = std::move(onClick)]
-                    {
-                        if (!*rests)
-                        {
-                            onClick();
-                        }
-                    });
-            }
-            else
-            {
-                button->AddOnClickCallback(std::move(onClick));
-            }
+            button->AddOnClickCallback(std::move(onClick));
             if (auto* shape = button->GetOwner()->GetComponent<Deki2D::ShapeComponent>(); shape && m_AddPress)
             {
                 m_AddPress(button, shape);
@@ -79,7 +65,6 @@ public:
 private:
     Deki::Scene* m_Scene = nullptr;
     AddPress m_AddPress;
-    const bool* m_Rests = nullptr;
 };
 
 // The component of the child of `parent` named `name`; nullptr for none. For

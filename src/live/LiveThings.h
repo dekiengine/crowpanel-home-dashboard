@@ -33,6 +33,8 @@ public:
 
     // What Home Assistant says. Whether something shown changed.
     bool Take(const HomeLink::News& news);
+    // What the panel works out itself, such as the energy of today.
+    void Put(std::string_view id, Entity entity) { m_Shown.insert_or_assign(std::string(id), std::move(entity)); }
     // The same, by itself: it goes back to what Home Assistant says.
     bool Update(float seconds);
 

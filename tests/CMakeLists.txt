@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.20)
 project(HomePanelTests CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-file(GLOB PANEL_SOURCES ../src/net/*.cpp ../src/ha/*.cpp ../src/art/ArtSettings.cpp ../src/art/Blend.cpp ../src/art/ColourPaint.cpp ../src/art/Photo.cpp ../src/art/Painter.cpp ../src/art/Glass.cpp ../src/art/OpeningArt.cpp ../src/common/HomeClock.cpp ../src/common/TextEdit.cpp ../src/cards/TileGrid.cpp ../src/live/LiveThings.cpp ../src/screen/ScreenSettings.cpp)
+file(GLOB PANEL_SOURCES ../src/net/*.cpp ../src/ha/*.cpp ../src/art/ArtSettings.cpp ../src/art/Blend.cpp ../src/art/ColourPaint.cpp ../src/art/Photo.cpp ../src/art/Painter.cpp ../src/art/OpeningArt.cpp ../src/common/HomeClock.cpp ../src/common/TextEdit.cpp ../src/cards/TileGrid.cpp ../src/live/LiveThings.cpp ../src/screen/ScreenSettings.cpp)
 # The one that keeps the setup is made with Deki's file system
 list(FILTER PANEL_SOURCES EXCLUDE REGEX "HomeStore")
 add_executable(home_panel_tests Tests.cpp ${PANEL_SOURCES})

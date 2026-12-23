@@ -1,7 +1,6 @@
 #include "setup/CardScreens.h"
 
 #include "common/Style.h"
-#include "ha/Cards.h"
 #include "ha/Places.h"
 #include "ha/Words.h"
 
@@ -139,19 +138,10 @@ SetupLine CardScreens::SingleLine(std::string icon, std::string name, Use use, s
              .tap = [this, name, use, field](RowTap) { PickSingle(name, use, field); } };
 }
 
-void CardScreens::ShowDoor(SetupView& view)
-{
-    view.title = "Front door";
-    view.note = [] { return std::string("What the card shows. Tap one to pick yours."); };
-    m_Screens.LinesOf(view, { SingleLine("lock", "Lock", Use::Lock, &HomeSetup::lock),
-                              SingleLine("bell", "Doorbell", Use::Doorbell, &HomeSetup::doorbell),
-                              SingleLine("camera", "Camera", Use::Camera, &HomeSetup::camera) });
-}
-
 void CardScreens::ShowEnergy(SetupView& view)
 {
     view.title = "Energy";
-    view.note = [] { return std::string("The meters the two cards show. Tap one to pick yours."); };
+    view.note = [] { return std::string("What Energy today and Power now count. Tap one to pick yours."); };
     m_Screens.LinesOf(view, { SingleLine("bolt", "Power the house uses now", Use::Power, &HomeSetup::power),
                               SingleLine("gauge", "Energy from the grid", Use::Energy, &HomeSetup::grid),
                               SingleLine("solar", "Energy from solar panels", Use::Energy, &HomeSetup::solar),

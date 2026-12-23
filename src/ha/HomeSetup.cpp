@@ -177,7 +177,7 @@ struct PageKind
     std::string_view name;
     std::string_view icon;
 };
-constexpr std::array<PageKind, 9> kPageKinds{ {
+constexpr std::array<PageKind, 8> kPageKinds{ {
     { MenuPage::Kind::Home, "home", "Home", "house" },
     { MenuPage::Kind::Lights, "lights", "Lights", "bulb" },
     { MenuPage::Kind::Heating, "heating", "Climate", "thermo" },
@@ -185,7 +185,6 @@ constexpr std::array<PageKind, 9> kPageKinds{ {
     { MenuPage::Kind::Security, "security", "Security", "shield" },
     { MenuPage::Kind::Media, "media", "Media", "speaker" },
     { MenuPage::Kind::Plugs, "plugs", "Switches", "plug" },
-    { MenuPage::Kind::More, "more", "More", "dots" },
     { MenuPage::Kind::Own, "own", "Page", "star" },
 } };
 
@@ -220,11 +219,17 @@ void ReadSizes(const JsonView& json, const std::vector<std::string>& ids, Sizes&
     }
 }
 
-void ReadMenu(const JsonView& list, std::vector<MenuPage>& out)
+// `more`: where the page of cards was, that older setups have.
+void ReadMenu(const JsonView& list, std::vector<MenuPage>& out, std::optional<size_t>& more)
 {
     list.ForEachItem(
-        [&out](const JsonView& item)
+        [&out, &more](const JsonView& item)
         {
+            if (item["kind"].Text() == "more")
+            {
+                more = out.size();
+                return;
+            }
             const auto kind = std::ranges::find(kPageKinds, item["kind"].Text(), &PageKind::key);
             if (kind == kPageKinds.end() || out.size() >= kMaxPages ||
                 (kind->kind != MenuPage::Kind::Own && std::ranges::contains(out, kind->kind, &MenuPage::kind)))
@@ -344,7 +349,8 @@ std::vector<std::string> HomeSetup::Entities() const
     std::vector<std::string> out;
     const auto add = [&out](const std::string& id)
     {
-        if (!id.empty())
+        // No device: what it says is put together from the meters
+        if (!id.empty() && id != kEnergyToday)
         {
             out.push_back(id);
         }
@@ -401,7 +407,7 @@ std::string ToJson(const HomeSetup& setup)
         out += "}";
     }
     out += "],\"blinds\":" + NamedList(setup.blinds) + ",\"scenes\":" + SceneList(setup.scenes) +
-           ",\"menu\":" + MenuList(setup.menu);
+           ",\"menu\":" + MenuList(setup.menu) + ",\"widgets\":true";
     EachSingle(setup, [&out](std::string_view name, const std::string& id) { out += "," + Field(name, id); });
     out += std::string(",\"follows\":") + (setup.follows ? "true" : "false") + ",\"hidden\":" + IdList(setup.hidden) +
            ",\"loose\":" + IdList(setup.loose) + ",\"parked\":" + IdList(setup.parked);
@@ -437,7 +443,8 @@ HomeSetup FromJson(const JsonView& json)
         });
     ReadNamed(json["blinds"], kMaxBlinds, setup.blinds);
     ReadScenes(json["scenes"], setup.scenes);
-    ReadMenu(json["menu"], setup.menu);
+    std::optional<size_t> more;
+    ReadMenu(json["menu"], setup.menu, more);
     EachSingle(setup,
                [&json](std::string_view name, std::string& id)
                {
@@ -450,6 +457,12 @@ HomeSetup FromJson(const JsonView& json)
     ReadIds(json["hidden"], kMaxHidden, setup.hidden);
     ReadIds(json["loose"], kMaxLoose, setup.loose);
     ReadIds(json["parked"], kMaxHidden, setup.parked);
+    // Kept when the panel had a page of cards: what was on it is on a page like
+    // any other now. One somebody had hidden stays away
+    if (!json["widgets"].Valid() && setup.Configured() && (more || setup.menu.empty()))
+    {
+        AddOverview(setup, more.value_or(kMaxPages));
+    }
     return setup;
 }
 
@@ -482,15 +495,13 @@ MenuPage Dressed(MenuPage page)
 
 std::vector<MenuPage> PlainMenu()
 {
-    // "More" is there from the start, to show once there is something on it
-    return { MenuPage{ .kind = MenuPage::Kind::Home }, MenuPage{ .kind = MenuPage::Kind::More } };
+    return { MenuPage{ .kind = MenuPage::Kind::Home } };
 }
 
 std::vector<MenuPage> KindPages(const HomeSetup& setup)
 {
     using Kind = MenuPage::Kind;
-    std::vector<MenuPage> out =
-        MenuOf({}, [&setup](Kind kind) { return kind != Kind::More && CountOf(setup, kind) >= 1; });
+    std::vector<MenuPage> out = MenuOf({}, [&setup](Kind kind) { return CountOf(setup, kind) >= 1; });
     std::erase_if(out, [](const MenuPage& page) { return page.kind == Kind::Home; });
     for (MenuPage& page : out)
     {

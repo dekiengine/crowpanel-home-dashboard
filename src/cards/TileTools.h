@@ -30,14 +30,16 @@ public:
     };
 
     void Wire(const Parts& parts, Events events);
-    // `size`: the picked tile's; nothing while none is picked.
-    void Show(bool shown, std::optional<TileSize> size);
+    // `size`: the picked tile's; nothing while none is picked. `named`: its name
+    // is one that can be changed.
+    void Show(bool shown, std::optional<TileSize> size, bool named);
 
 private:
     Events m_Events;
     Deki::Object* m_Root = nullptr;
     Deki::Object* m_Buttons = nullptr;
     Deki::Object* m_Hint = nullptr;
+    Deki::Object* m_Name = nullptr;
     std::array<Deki2D::ShapeComponent*, 3> m_Sizes{};
     std::array<Deki2D::TextComponent*, 3> m_Texts{};
 };

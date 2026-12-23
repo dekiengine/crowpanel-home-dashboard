@@ -218,6 +218,8 @@ Group GroupOf(const ListedDevice& device)
         Pair{ "input_button", Group::Scenes },
         Pair{ "binary_sensor", Group::Openings },
         Pair{ "event", Group::Openings },
+        // The energy of today (kEnergyToday)
+        Pair{ "energy", Group::Energy },
     };
     const std::string_view domain = DomainOf(device.id);
     if (domain == "sensor")

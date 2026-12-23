@@ -22,6 +22,7 @@
 #include "ha/Places.h"
 #include "ha/Thing.h"
 #include "home/House.h"
+#include "live/LiveFaces.h"
 #include "live/LiveStills.h"
 
 #include <array>
@@ -114,6 +115,8 @@ public:
         const std::vector<ThingState>& things;
         const IconArt& art;
         const RoomArt& rooms;
+        // What the large tiles show
+        LiveFaces& faces;
     };
 
     // What a page is of, and what it leaves room for.
@@ -129,8 +132,8 @@ public:
         // Something is beside the tiles, or under them
         bool narrow = false;
         bool low = false;
-        // A pencil on every tile and one tile more, for something new: a tap
-        // changes what it is of
+        // A pencil on every tile, and one tile more on a page somebody fills,
+        // for something new: a tap changes what it is of
         bool editing = false;
 
         bool operator==(const Page&) const = default;
@@ -215,6 +218,8 @@ private:
         Deki2D::TextComponent* state = nullptr;
         // Of m_Items; -1 for none
         int item = -1;
+        // It shows more than its name (LiveFaces)
+        bool faced = false;
     };
     // It gets another row's tiles as that scrolls away.
     struct Row
@@ -331,6 +336,9 @@ private:
     void PlaceRow(Row& row);
     const Item& ItemOn(const Tile& tile) const { return m_Items[static_cast<size_t>(tile.item)]; }
     const Spot& SpotOf(const Item& item) const { return m_Spots[static_cast<size_t>(item.thing)]; }
+    // Every page but the rooms and what is in them is somebody's to fill
+    bool Fills() const { return m_Page.view != View::Home && m_Page.view != View::Room; }
+    void ShowFaces();
     bool IsCamera(const Item& item) const;
     LiveStills::Want WantOf(const Tile& tile) const;
     bool Narrow() const;
@@ -357,6 +365,7 @@ private:
     const std::vector<ThingState>* m_Things = nullptr;
     const IconArt* m_Art = nullptr;
     const RoomArt* m_RoomArt = nullptr;
+    LiveFaces* m_Faces = nullptr;
     TouchFeedback* m_Touch = nullptr;
     Events m_Events;
 

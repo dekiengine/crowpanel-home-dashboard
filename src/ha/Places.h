@@ -37,6 +37,19 @@ bool Heats(std::string_view domain);
 // Everything in a room: its lights, as one first when there are several, its
 // heating, and the rest.
 std::vector<Spot> InRoom(const HomeSetup& setup, int room);
+// As large as a device is when somebody puts it on a page: what has more to
+// show than a name gets the room for it.
+TileSize SizeToStart(const HomeSetup& setup, std::string_view id);
+// A page of the menu with what a home has one of: what its front door's camera
+// sees, the music, the energy. An ordinary page, to arrange or take off; none
+// when there is nothing for it. `at`: its place in the menu.
+void AddOverview(HomeSetup& setup, size_t at = kMaxPages);
+// The devices on a page now. One of a kind has every one of that kind.
+std::vector<std::string> DevicesOn(const HomeSetup& setup, const MenuPage& page);
+// Puts a device on that page of the setup's menu, last, or takes it off. A page
+// of a kind is somebody's own from then on; "Home" follows the home, and stays.
+void PutOn(HomeSetup& setup, size_t page, std::string_view id);
+void TakeOff(HomeSetup& setup, size_t page, std::string_view id);
 // What a room's order and sizes call it
 std::string_view KeyOf(const Spot& spot);
 // Every device of one kind in `rooms`. The blinds, what keeps the home safe and
@@ -52,7 +65,10 @@ MenuPage Arranged(const HomeSetup& setup, const MenuPage& page);
 void JoinPages(const HomeSetup& before, HomeSetup& after);
 // The first page of `menu` that shows the device: its name, empty for none.
 std::string PageWith(const HomeSetup& setup, std::span<const MenuPage> menu, std::string_view id);
-// How many devices of a kind the home has; for "More", how many cards.
+// Whether both are of the same home, with the same at the top of the screen and
+// the same meters: then the screen can stay as the rest changes.
+bool SameTop(const HomeSetup& a, const HomeSetup& b);
+// How many devices of a kind the home has.
 int CountOf(const HomeSetup& setup, MenuPage::Kind kind);
 // Whether the home has any of a kind.
 bool HasKind(const HomeSetup& setup, MenuPage::Kind kind);

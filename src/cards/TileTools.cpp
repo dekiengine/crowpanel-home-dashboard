@@ -23,11 +23,12 @@ void TileTools::Wire(const Parts& parts, Events events)
     parts.Button("Tile on", [this] { m_Events.move(1); });
     parts.Button("Tile off", [this] { m_Events.remove(); });
     parts.Button("Tile swap", [this] { m_Events.replace(); });
-    parts.Button("Tile name", [this] { m_Events.rename(); });
+    m_Name = ObjectOf(parts.Button("Tile name", [this] { m_Events.rename(); }));
 }
 
-void TileTools::Show(bool shown, std::optional<TileSize> size)
+void TileTools::Show(bool shown, std::optional<TileSize> size, bool named)
 {
+    SetShown(m_Name, named);
     SetShown(m_Root, shown);
     SetShown(m_Buttons, size.has_value());
     SetShown(m_Hint, !size);

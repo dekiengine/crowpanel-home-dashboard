@@ -1,7 +1,6 @@
 #include "setup/DevicePicker.h"
 
 #include "common/Style.h"
-#include "ha/Cards.h"
 #include "ha/Places.h"
 #include "ha/Thing.h"
 #include "ha/Words.h"
@@ -19,6 +18,29 @@ namespace
 {
 // About what the screen has at once: more than this is a list to scroll
 constexpr size_t kShortList = 8;
+
+// The kinds as somebody fills a page: what has more to show than a name first,
+// and what it shows then
+struct PageGroup
+{
+    Group group;
+    std::string_view says{};
+};
+constexpr std::array<PageGroup, kGroups> kPageGroups{ {
+    { Group::Media, "The cover, the title and the buttons" },
+    { Group::Cameras, "What they see now" },
+    { Group::Energy, "Energy today, power now and other meters" },
+    { Group::Lights },
+    { Group::Blinds },
+    { Group::Switches },
+    { Group::Climate },
+    { Group::Locks },
+    { Group::Helpers },
+    { Group::Openings },
+    { Group::Rooms },
+    { Group::Scenes },
+    { Group::Rest },
+} };
 }
 
 std::vector<uint16_t> DevicePicker::Those(Use use, const std::optional<std::string>& area, std::optional<Group> group,
@@ -32,9 +54,26 @@ std::vector<uint16_t> DevicePicker::Those(Use use, const std::optional<std::stri
     return order;
 }
 
+std::vector<uint16_t> DevicePicker::Those(const Many& many, std::optional<Group> group, std::string_view search) const
+{
+    const std::vector<ListedDevice>& devices = m_State.home.Devices();
+    std::vector<uint16_t> order = Those(many.use, many.area, group, search);
+    if (!many.only.empty())
+    {
+        std::erase_if(order, [&](uint16_t i) { return !std::ranges::contains(many.only, devices[i].id); });
+    }
+    if (many.page)
+    {
+        // The two that are large on a page, over the other meters
+        std::ranges::stable_partition(order, [&](uint16_t i) { return devices[i].id == m_State.draft.power; });
+        std::ranges::stable_partition(order, [&](uint16_t i) { return devices[i].id == kEnergyToday; });
+    }
+    return order;
+}
+
 std::vector<SetupLine> DevicePicker::KindLines(const std::vector<uint16_t>& order,
                                                const std::function<bool(std::string_view)>& has,
-                                               const std::function<void(Group)>& open) const
+                                               const std::function<void(Group)>& open, bool page) const
 {
     struct Count
     {
@@ -56,15 +95,20 @@ std::vector<SetupLine> DevicePicker::KindLines(const std::vector<uint16_t>& orde
     }
     for (size_t g = 0; g < counts.size(); ++g)
     {
-        if (counts[g].all == 0)
+        const PageGroup& shown = page ? kPageGroups[g] : PageGroup{ .group = static_cast<Group>(g) };
+        const Group group = shown.group;
+        const Count& count = counts[static_cast<size_t>(group)];
+        if (count.all == 0)
         {
             continue;
         }
-        const Group group = static_cast<Group>(g);
+        const std::string many = Counted(count.all, "device", "devices");
         lines.push_back({ .row = { .icon = std::string(GroupIcon(group)),
                                    .name = std::string(GroupName(group)),
-                                   .note = Counted(counts[g].all, "device", "devices"),
-                                   .value = counts[g].ticked > 0 ? std::format("{} picked", counts[g].ticked) : "",
+                                   .note = shown.says.empty() ? many : std::string(shown.says),
+                                   .value = count.ticked == 0 ? std::string()
+                                            : page            ? std::format("{} here", count.ticked)
+                                                              : std::format("{} picked", count.ticked),
                                    .end = SetupRow::End::Open },
                           .tap = [open, group](RowTap) { open(group); } });
     }
@@ -78,6 +122,70 @@ std::vector<SetupLine> DevicePicker::KindLines(const std::vector<uint16_t>& orde
 void DevicePicker::PickMany(Many many)
 {
     ShowMany(std::move(many), {});
+}
+
+void DevicePicker::PickForPage(size_t page)
+{
+    // Worked out once for each change: the list asks for every device
+    const auto now = std::make_shared<std::vector<std::string>>(DevicesOn(m_State.draft, m_State.MenuNow()[page]));
+    PickMany({ .title = "Show on " + Dressed(m_State.MenuNow()[page]).name,
+               .use = Use::Tile,
+               .most = kMaxPageDevices,
+               .count = [now] { return now->size(); },
+               .has = [now](std::string_view id) { return std::ranges::contains(*now, id); },
+               .flip =
+                   [this, page, now](const ListedDevice& device)
+               {
+                   m_State.Menu();
+                   std::ranges::contains(*now, device.id) ? TakeOff(m_State.draft, page, device.id)
+                                                          : PutOn(m_State.draft, page, device.id);
+                   *now = DevicesOn(m_State.draft, m_State.draft.menu[page]);
+               },
+               .page = true });
+}
+
+void DevicePicker::AddFreshLine(std::vector<SetupLine>& lines, const Many& many)
+{
+    std::vector<std::string> fresh;
+    std::ranges::copy_if(m_State.fresh, std::back_inserter(fresh),
+                         [this](const std::string& id) { return m_State.home.Find(id) != nullptr; });
+    if (fresh.empty())
+    {
+        return;
+    }
+    const std::string count = Counted(fresh.size(), "device", "devices");
+    lines.insert(
+        lines.begin(),
+        { .row = { .icon = "star", .name = "New in Home Assistant", .note = count, .end = SetupRow::End::Open },
+          .tap = [this, many, fresh](RowTap)
+          {
+              m_State.freshSeen = true;
+              Many those = many;
+              those.title = "New in Home Assistant";
+              those.only = fresh;
+              those.page = false;
+              ShowMany(std::move(those), {});
+          } });
+}
+
+// Until the home's devices are here; never without a way out.
+void DevicePicker::ShowWait(SetupView& view)
+{
+    view.kind = SetupView::Kind::Message;
+    view.leaves = true;
+    view.warns = !m_Screens.Trouble().empty();
+    view.note = [this]
+    { return m_Screens.Trouble().empty() ? std::string("Getting your devices...") : m_Screens.Trouble(); };
+    if (view.warns)
+    {
+        // A screen that waits asks for them (SignInScreens::Shows)
+        view.actions[0] = { .text = "Try again",
+                            .run = [this]
+                            {
+                                m_Screens.Trouble().clear();
+                                m_Screens.Redraw();
+                            } };
+    }
 }
 
 void DevicePicker::ShowMany(Many many, std::optional<Group> group)
@@ -95,45 +203,37 @@ void DevicePicker::ShowMany(Many many, std::optional<Group> group)
         [this, state, group](SetupView& view)
         {
             view.title = group ? std::string(GroupName(*group)) : state->many.title;
-            // Tapping one goes on by itself
-            view.leaves = state->many.one;
             if (m_State.home.Empty())
             {
-                view.kind = SetupView::Kind::Message;
-                view.warns = !m_Screens.Trouble().empty();
-                view.note = [this]
-                { return m_Screens.Trouble().empty() ? std::string("Getting your devices...") : m_Screens.Trouble(); };
+                ShowWait(view);
                 return;
             }
             if (!state->sorted)
             {
                 state->sorted = true;
-                state->order = Those(state->many.use, state->many.area, group, state->search);
+                state->order = Those(state->many, group, state->search);
                 // Those picked first; they stay where they are while somebody taps
-                std::ranges::stable_partition(
-                    state->order,
-                    [&](uint16_t i) { return state->many.has(m_State.home.Devices()[i].id) != state->many.one; });
+                std::ranges::stable_partition(state->order, [&](uint16_t i)
+                                              { return state->many.has(m_State.home.Devices()[i].id); });
             }
-            view.note = [this, state]
+            view.note = [state]
             {
                 if (state->order.empty())
                 {
                     return state->search.empty() ? std::string("Home Assistant has none.")
                                                  : std::string("Nothing found.");
                 }
-                if (state->many.one)
-                {
-                    // Those it does not show yet are first
-                    const bool all = state->many.has(m_State.home.Devices()[state->order.front()].id);
-                    return all ? std::string("All of them are on the panel") : state->many.note;
-                }
                 const size_t n = state->many.count();
+                if (state->many.page && n < state->many.most)
+                {
+                    return std::format("Tick what you want to see here. {} so far.", n);
+                }
                 return n >= state->many.most ? std::format("{} picked, and that is all that fit", n)
                                              : std::format("{} picked", n);
             };
             // Those that fit what is typed, of this list
             const auto found = [this, state, group](const std::string& typed)
-            { return Those(state->many.use, state->many.area, group, typed); };
+            { return Those(state->many, group, typed); };
             view.search =
                 SetupSearch{ .text = state->search,
                              .hint = group ? "Search these" : "Search devices",
@@ -184,11 +284,15 @@ void DevicePicker::ShowMany(Many many, std::optional<Group> group)
                              } };
             if (!group && state->search.empty())
             {
-                // Ticked is what somebody picks here, not what the panel has
-                std::vector<SetupLine> kinds = KindLines(state->order, state->many.one ? nullptr : state->many.has,
-                                                         [this, state](Group kind) { ShowMany(state->many, kind); });
+                std::vector<SetupLine> kinds = KindLines(
+                    state->order, state->many.has, [this, state](Group kind) { ShowMany(state->many, kind); },
+                    state->many.page);
                 if (!kinds.empty())
                 {
+                    if (state->many.page)
+                    {
+                        AddFreshLine(kinds, state->many);
+                    }
                     m_Screens.LinesOf(view, std::move(kinds));
                     return;
                 }
@@ -197,14 +301,6 @@ void DevicePicker::ShowMany(Many many, std::optional<Group> group)
             view.row = [this, state](int i)
             {
                 const ListedDevice& device = m_State.home.Devices()[state->order[static_cast<size_t>(i)]];
-                if (state->many.one)
-                {
-                    return SetupRow{ .icon = std::string(KindIcon(device.id, device.cls)),
-                                     .name = m_State.NameOf(device),
-                                     .note = m_State.NoteOf(device),
-                                     .value = state->many.has(device.id) ? "On the panel" : "",
-                                     .end = SetupRow::End::Open };
-                }
                 return SetupRow{ .icon = std::string(KindIcon(device.id, device.cls)),
                                  .name = m_State.NameOf(device),
                                  .note = m_State.NoteOf(device),
@@ -214,13 +310,6 @@ void DevicePicker::ShowMany(Many many, std::optional<Group> group)
             view.tap = [this, state](int i, RowTap)
             {
                 const ListedDevice& device = m_State.home.Devices()[state->order[static_cast<size_t>(i)]];
-                if (state->many.one)
-                {
-                    // A copy: it can take this screen away
-                    const auto flip = state->many.flip;
-                    flip(device);
-                    return;
-                }
                 if (state->many.has(device.id) || state->many.count() < state->many.most)
                 {
                     state->many.flip(device);
@@ -248,8 +337,6 @@ void DevicePicker::PickIds(std::string title, Use use, size_t most, std::functio
                        list.emplace_back(device.id);
                    }
                },
-               .one = false,
-               .note = {},
                .area = std::move(area) });
 }
 
@@ -277,10 +364,7 @@ void DevicePicker::ShowOne(One one, std::optional<Group> group)
             view.leaves = m_Screens.AtFirst();
             if (m_State.home.Empty())
             {
-                view.kind = SetupView::Kind::Message;
-                view.warns = !m_Screens.Trouble().empty();
-                view.note = [this]
-                { return m_Screens.Trouble().empty() ? std::string("Getting your devices...") : m_Screens.Trouble(); };
+                ShowWait(view);
                 return;
             }
             const auto order = std::make_shared<std::vector<uint16_t>>(Those(one.use, one.area, group, {}));

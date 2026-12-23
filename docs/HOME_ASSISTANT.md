@@ -64,12 +64,10 @@ change gets a pencil:
 - Tap a **room** for its picture, which of its lights and devices show, and the
   thermostat and sensors on its tile. Its name, and what is in it, you change
   in Home Assistant.
-- Tap a **card**, such as the music or the front door, to pick which of your
-  devices it shows.
 - Tap a **button at the bottom** to change what it does.
 - The **button in the menu** with the pencil is the page you are on. Tap it to
   rename it, give it another icon or hide it.
-- The tile with a **+** shows one more of your devices on that page.
+- The tile with a **+** puts more on that page, as **Show more** at the top does.
 - Tap a **device** on a page for its size and place, and **Rename** to give it
   another name. The new name is Home Assistant's own, so it is the same everywhere. The
   user the panel signed in with has to be an administrator for that.
@@ -77,12 +75,15 @@ change gets a pencil:
 You can go from page to page meanwhile. Nothing is switched by accident: while
 the pencils show, a tap only opens settings. **Done** at the top ends it.
 
+**Home** fills itself with the rooms of Home Assistant: there you only choose
+how they look and their order. What is on every other page is up to you.
+
 Two more buttons are at the top then:
 
-- **Show more** puts something on the panel: a device you had hidden, a page on
-  the menu or a scene button. A new device is not added here but in Home
-  Assistant, and shows by itself. A tap on a device says which room it is in, and
-  shows or hides it. Devices the panel does not show yet come first.
+- **Show more** is for the page you are on, and has the same on every page but
+  **Home**: all that is in Home Assistant, by kind. Tick what you want to see on
+  that page, or take the tick away. What came to Home Assistant lately is at the
+  top. A new device is not added here but in Home Assistant.
 - **Everything** is the list of all there is, also the weather and the order of
   your rooms.
 
@@ -143,7 +144,7 @@ Assistant's, always:
 
 What is yours on the panel is how it shows all that: the order of the rooms and
 their pictures, the pages and what is on them, the size of a tile, the buttons
-at the bottom, the cards. What you take off in **Edit** stays off, also when
+at the bottom. What you take off in **Edit** stays off, also when
 the home changes.
 
 While a blind moves, or a lamp is dimmed from somewhere else, the bars and
@@ -163,35 +164,35 @@ Assistant's own backups.
 **Lights**, **Climate**, **Blinds**, **Security**, **Media** and **Switches**
 each show all there is of one kind, from every room. **Security**
 has the locks, alarm, sirens, cameras and doorbell, and **Media** what plays
-music or films. **More** has a card each for the front door, the music, the
-vacuum, the energy of today and the power you use now.
+music or films.
 
-The panel's own menu gives a kind a button when there are three or more of it,
-or any light at all. With fewer, those devices are in their rooms, so the menu
-stays short. When you first set up the panel it also makes a page of
-**Favourites** with a few devices to start with: change it as you like.
+None of them is there at first: every device is in its room, and the menu stays
+short. When you first set up the panel it also makes a page
+**Overview**, with your camera, the music, the energy and the like, as far as you
+have them. It is a page like any other: change it or remove it as you like.
 
-To arrange it as you like, tap **Edit**, then **Everything** and **Menu on the
-left**. Holding one of its buttons down opens the same list.
+To arrange it as you like, tap **Edit**, then **Everything** and
+**Pages**. Holding one of its buttons down opens the same list.
 
 - Tap a button in the list to rename it, give it another icon, or hide it. The
   arrows move it.
-- **Add Security**, **Add Media** and the like add a button for a kind that has
-  too few for one of its own, or that you hid.
+- **Add a page** has **Lights**, **Blinds** and the like ready made, with all
+  there is of that kind.
 - Every page but **Home** is yours to arrange. Open one and tap **Edit**: drag a
   tile to move it, pull its corner to resize it, tap it to take it off, or tap
-  **Add a device**. The
+  **Show more**. The
   first change makes a page of a kind your own, with the devices it has then;
   from there on it stays as you arrange it and no longer changes with the home.
-  **Choose its devices myself** in this list does the same.
-- There is room for eight buttons. **Back to the standard menu** undoes it all.
+  **Choose what it shows** in this list is the same as **Show more**.
+- There is room for eight buttons. **Start the menu again**
+  leaves only **Home**.
 
 ### Pages of your own
 
 Put what you like together on a page: the garden, the laundry, all your cameras.
 
-1. Tap **Edit**, **Everything**, **Menu on the left**, **Add a page**. With
-   cameras at home there is also **Add a page of your cameras**, ready made.
+1. Tap **Edit**, **Everything**, **Pages**, **Add a page**. With
+   cameras at home there is also **Cameras**, ready made.
 2. Give it a name and an icon, and find the devices for it by name. Any of these
    can be on it: lamps, plugs, fans, heaters, blinds, garage doors, locks,
    cameras, scenes, buttons, music players, and sensors such as windows, leaks,
@@ -200,6 +201,18 @@ Put what you like together on a page: the garden, the laundry, all your cameras.
    corners, or tap one and choose below:
    **Small**, **Wide** or **Big**, the arrows to move it, **Replace** to put
    another device in its place, or **Remove**.
+
+Some show more when their tile is **Wide** or **Big**:
+
+- A **music player** has the cover, the title and its buttons, and on a big tile
+  how far the song is.
+- **Energy today** has a bar for every hour, from the grid and from your solar
+  panels. It is there once the meters are picked under **Everything**, **Energy
+  meters**.
+- The **power** you use now has a line of the last minutes.
+
+Up to four music players on a page show their cover; more than that have a plain
+tile.
 
 On the page a camera shows what it sees on its tile, moving; tap it to see it
 large. A camera Home Assistant has no moving picture of gives a new picture
@@ -227,12 +240,12 @@ a scene or script of Home Assistant: pick it under **Edit**, **Everything**,
 
 ### The front door
 
-It is under **More**, with what your door camera sees; without a camera only the
-lock and the doorbell are there. It shows what the camera sees, moving, while
-you look at it. A camera Home Assistant has no moving picture of gives a new
-picture every few seconds instead. You cannot talk through it.
+Put your door camera, the lock and the doorbell on a page with **Show more**. The
+camera shows what it sees, the doorbell says when it last rang, and the lock's
+tile locks and unlocks the door. You cannot talk through it.
 
-The button on it locks and unlocks the door. If your lock wants a code, the
+While the door is not locked, the top of the screen says so on every page: a tap
+there locks it. If your lock wants a code, the
 panel asks for it. It sends it to Home Assistant once and does not keep it. Do
 you not want to type it each time? Then set a default code for the lock in Home
 Assistant, in the lock's own settings. Know that anybody at the panel can open

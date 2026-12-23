@@ -1,7 +1,6 @@
 #include "setup/SetupPage.h"
 
 #include "common/Style.h"
-#include "ha/Cards.h"
 #include "ha/Places.h"
 #include "ha/Thing.h"
 #include "ha/Words.h"
@@ -47,10 +46,11 @@ void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
 void SetupPage::Begin()
 {
     m_Open = true;
-    m_NewSeen = false;
     m_State.kept = *m_Setup;
     m_State.draft = m_State.kept;
     m_State.added.clear();
+    m_State.fresh = m_Events.waiting ? m_Events.waiting() : std::vector<std::string>();
+    m_State.freshSeen = false;
     m_State.rename = [this](std::string entity, std::string now)
     {
         m_Screens.Trouble().clear();
@@ -134,24 +134,13 @@ void SetupPage::GoTo(const Where& where)
             break;
         case At::NewPage: m_Screens.Push([this](SetupView& view) { m_Menu.ShowNewPage(view); }); break;
         case At::Rooms: m_Screens.Push([this](SetupView& view) { m_Rooms.ShowRooms(view); }); break;
-        case At::Add: m_Screens.Push([this](SetupView& view) { ShowAdd(view); }); break;
+        case At::Add: m_Picker.PickForPage(m_State.PlaceInMenu(where.page)); break;
         case At::New: m_Screens.Push([this](SetupView& view) { ShowNew(view); }); break;
-        case At::AddLight: m_Places.PickToAdd(0, Use::Light); break;
-        case At::AddHeating: m_Places.PickToAdd(0, Use::Climate); break;
-        case At::AddPlug: m_Places.PickToAdd(0, Use::Other); break;
         case At::Room: m_Screens.Push([this, index](SetupView& view) { m_Rooms.ShowRoom(view, index); }); break;
         case At::Blinds: m_Cards.PickBlinds(); break;
         case At::Blind: m_Screens.Push([this, index](SetupView& view) { m_Cards.ShowBlind(view, index); }); break;
-        case At::PageDevices:
-            m_Screens.Push([this, page = m_State.PlaceInMenu(where.page)](SetupView& view)
-                           { m_Menu.ShowPageDevices(view, page); });
-            break;
         case At::ReplaceDevice: m_Menu.ReplaceDevice(m_State.PlaceInMenu(where.page), index); break;
         case At::Rename: m_State.rename(where.device, where.name); break;
-        case At::Door: m_Screens.Push([this](SetupView& view) { m_Cards.ShowDoor(view); }); break;
-        case At::Media: m_Cards.PickSingle("Music player", Use::Media, &HomeSetup::media); break;
-        case At::Vacuum: m_Cards.PickSingle("Vacuum", Use::Vacuum, &HomeSetup::vacuum); break;
-        case At::Energy: m_Screens.Push([this](SetupView& view) { m_Cards.ShowEnergy(view); }); break;
     }
 }
 
@@ -171,7 +160,7 @@ void SetupPage::Close()
 void SetupPage::Save()
 {
     // The new devices were there to be placed: they are not asked about again
-    if (std::exchange(m_NewSeen, false) && m_Events.seen)
+    if (std::exchange(m_State.freshSeen, false) && m_Events.seen)
     {
         m_Events.seen();
     }
@@ -259,20 +248,17 @@ void SetupPage::ShowMain(SetupView& view)
     {
         open("person", "Sign in again", "", [this] { m_SignIn.SignInTo(m_State.draft.server); });
     }
-    open("plus", "Show more on the panel", "", [this] { m_Screens.Push([this](SetupView& v) { ShowAdd(v); }); });
     open("house", "Rooms", std::format("{}", m_State.draft.rooms.size()),
          [this] { m_Screens.Push([this](SetupView& v) { m_Rooms.ShowRooms(v); }); });
-    open("dots", "Menu on the left", Counted(m_State.MenuNow().size(), "button", "buttons"),
+    open("dots", "Pages", std::format("{}", m_State.MenuNow().size()),
          [this] { m_Screens.Push([this](SetupView& v) { m_Menu.ShowMenu(v); }); });
     open("spark", "Scene buttons", std::format("{}", m_State.draft.scenes.size()),
          [this] { m_Screens.Push([this](SetupView& v) { m_Cards.ShowScenes(v); }); });
     open("blinds", "Blinds", std::format("{}", m_State.draft.blinds.size()), [this] { m_Cards.PickBlinds(); });
-    open("door", "Front door", "Lock, doorbell, camera",
-         [this] { m_Screens.Push([this](SetupView& v) { m_Cards.ShowDoor(v); }); });
-    lines.push_back(m_Cards.SingleLine("play", "Music player", Use::Media, &HomeSetup::media));
-    lines.push_back(m_Cards.SingleLine("cloud_sun", "Weather", Use::Weather, &HomeSetup::weather));
-    lines.push_back(m_Cards.SingleLine("vacuum", "Vacuum", Use::Vacuum, &HomeSetup::vacuum));
-    open("bolt", "Energy", "Grid, solar, power now",
+    lines.push_back(m_Cards.SingleLine("cloud_sun", "Weather at the top", Use::Weather, &HomeSetup::weather));
+    lines.push_back(m_Cards.SingleLine("lock", "Lock at the top", Use::Lock, &HomeSetup::lock));
+    lines.push_back(m_Cards.SingleLine("vacuum", "Vacuum at the top", Use::Vacuum, &HomeSetup::vacuum));
+    open("bolt", "Energy meters", "Grid, solar, power now",
          [this] { m_Screens.Push([this](SetupView& v) { m_Cards.ShowEnergy(v); }); });
     if (!m_State.home.Empty())
     {
@@ -314,18 +300,14 @@ void SetupPage::CloseButtons(SetupView& view)
     }
 }
 
-std::vector<SetupLine> SetupPage::NewLines(size_t screens, bool all)
+std::vector<SetupLine> SetupPage::NewLines()
 {
     std::vector<SetupLine> lines;
-    if (!m_Events.waiting)
-    {
-        return lines;
-    }
-    const std::vector<std::string> has = m_State.draft.Entities();
-    for (const std::string& id : m_Events.waiting())
+    const size_t screens = m_Screens.Depth();
+    for (const std::string& id : m_State.fresh)
     {
         const ListedDevice* device = m_State.home.Find(id);
-        if (!device || (!all && std::ranges::contains(has, id)))
+        if (!device)
         {
             continue;
         }
@@ -348,9 +330,9 @@ void SetupPage::ShowNew(SetupView& view)
 {
     view.title = "New in Home Assistant";
     view.warns = !m_Screens.Trouble().empty();
-    std::vector<SetupLine> lines = NewLines(m_Screens.Depth(), true);
+    std::vector<SetupLine> lines = NewLines();
     // Once the home is there to list them, also when one of them left it
-    m_NewSeen = m_NewSeen || !m_State.home.Empty();
+    m_State.freshSeen = m_State.freshSeen || !m_State.home.Empty();
     view.note = [this, any = !lines.empty()]
     {
         return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
@@ -360,70 +342,6 @@ void SetupPage::ShowNew(SetupView& view)
                      : std::string("Nothing new any more. Tap Done.");
     };
     CloseButtons(view);
-    m_Screens.LinesOf(view, std::move(lines));
-}
-
-void SetupPage::ShowAdd(SetupView& view)
-{
-    view.title = "Show more on the panel";
-    view.warns = !m_Screens.Trouble().empty();
-    view.note = [this]
-    {
-        return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
-               : !m_State.added.empty()
-                   ? m_State.added + " Pick more, or tap Done."
-                   : std::string("What Home Assistant has. A new device is added there, not here.");
-    };
-    CloseButtons(view);
-    const size_t screens = m_Screens.Depth();
-    // What came to the home and is in no area there, first
-    std::vector<SetupLine> lines = NewLines(screens, false);
-    m_NewSeen = m_NewSeen || !lines.empty();
-    const auto open = [this, &lines](std::string icon, std::string name, std::string note, std::function<void()> run)
-    {
-        lines.push_back({ .row = { .icon = std::move(icon),
-                                   .name = std::move(name),
-                                   .note = std::move(note),
-                                   .end = SetupRow::End::Open },
-                          .tap = [this, run = std::move(run)](RowTap)
-                          {
-                              m_State.added.clear();
-                              run();
-                          } });
-    };
-    open("plug", "A device", "One you have in Home Assistant: a light, plug, blind, lock...",
-         [this, screens] { m_Places.PickToAdd(screens); });
-    if (m_State.MenuNow().size() < kMaxPages)
-    {
-        open("star", "A page on the menu", "Your own, or one ready made, such as all the lights",
-             [this] { m_Screens.Push([this](SetupView& v) { m_Menu.ShowNewPage(v); }); });
-    }
-    else
-    {
-        open("star", "A page on the menu", "The menu is full: hide a button first",
-             [this] { m_Screens.Push([this](SetupView& v) { m_Menu.ShowMenu(v); }); });
-    }
-    // What "More" has no card for yet, of what the home has
-    const auto card = [&](Card which, std::initializer_list<Use> uses, const char* icon, const char* name, At at)
-    {
-        if (!HasCard(m_State.draft, which) &&
-            std::ranges::any_of(uses, [this](Use use) { return !m_State.home.Pick(use, {}).empty(); }))
-        {
-            open(icon, name, "A card under More", [this, at] { GoTo({ .at = at }); });
-        }
-    };
-    card(Card::Door, { Use::Camera, Use::Doorbell, Use::Lock }, "door", "The front door", At::Door);
-    card(Card::Media, { Use::Media }, "play", "The music player", At::Media);
-    card(Card::Vacuum, { Use::Vacuum }, "vacuum", "The vacuum", At::Vacuum);
-    card(Card::Energy, { Use::Energy }, "solar", "The energy today", At::Energy);
-    card(Card::Power, { Use::Power }, "bolt", "The power you use now", At::Energy);
-    open("spark", "A scene button", "Under your rooms, four at most",
-         [this] { m_Screens.Push([this](SetupView& v) { m_Cards.ShowScenes(v); }); });
-    if (m_Screens.Depth() == 1)
-    {
-        open("dots", "Change or take something out", "Everything the panel shows",
-             [this] { m_Screens.Push([this](SetupView& v) { ShowMain(v); }); });
-    }
     m_Screens.LinesOf(view, std::move(lines));
 }
 
@@ -445,7 +363,7 @@ void SetupPage::ShowSettings(SetupView& view)
     {
         lines.push_back({ .row = { .icon = "house",
                                    .name = "Everything on the panel",
-                                   .note = "Rooms, devices, menu, scene buttons",
+                                   .note = "Rooms, pages, scene buttons",
                                    .end = End::Open },
                           .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { ShowMain(v); }); } });
     }

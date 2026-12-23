@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <format>
 #include <utility>
 
 #include <deki/LogSystem.h>
@@ -21,9 +22,6 @@ constexpr float kSceneSeconds = 1.5f;
 constexpr float kRefusedSeconds = 5.0f;
 // How long each blind takes
 constexpr std::string_view kBlindsFile = "blinds.txt";
-// The cover of what is playing, as the card has room for it
-constexpr int kCover = 112;
-constexpr float kCoverRound = 12.0f;
 
 Header::Sky SkyOf(std::string_view condition)
 {
@@ -83,19 +81,17 @@ void LiveHome::Start(const Parts& parts, const Panel& panel, HomeLink& link, con
 
     panel.house.Load(setup.rooms);
     panel.scenes.Load(NamesOf(setup.scenes));
-    panel.media.Load([this](std::string_view command)
-                     { m_Link->Call(PlayerCall(m_Setup.media, m_Player, command)); });
-    panel.energy.ShowNone("Waiting for today");
     panel.header.HideWeather();
     m_Locks.Start(link, std::move(pad));
     m_Lists.Start(link);
     m_Door.Wire(parts, setup, m_Locks);
-    m_Camera.Wire(parts, setup, panel.more, m_Pictures);
     m_Vacuum.Wire(parts, setup, link);
     m_Things.Start(link);
     m_Things.LoadBlinds(Store::Read(kBlindsFile));
     m_Tiles.Start(link, m_Locks, m_Things);
     m_Stills.Start(m_Pictures, setup.server, setup.token);
+    m_Faces.Wire(parts);
+    m_Faces.Start(link, m_Pictures, m_Things, setup);
     ShowRooms();
 }
 
@@ -105,6 +101,7 @@ void LiveHome::Change(const HomeSetup& setup)
     m_Setup = setup;
     m_Setup.token.clear();
     m_Panel->house.Load(setup.rooms);
+    m_Faces.Change(setup);
     if (scenes)
     {
         m_Panel->scenes.Load(NamesOf(setup.scenes));
@@ -259,7 +256,7 @@ void LiveHome::SetScenes(std::vector<ScenePlan> scenes)
 // ---------------------------------------------------------------------------
 // From Home Assistant to the panel
 
-void LiveHome::Update(float seconds, const HomeLink::News* news, const HomeClock::Time& now)
+void LiveHome::Update(float seconds, const HomeLink::News* news)
 {
     if (m_Things.Update(seconds))
     {
@@ -297,7 +294,7 @@ void LiveHome::Update(float seconds, const HomeLink::News* news, const HomeClock
             *watts *= 1000.0f;
         }
     }
-    m_Panel->power.Update(seconds, watts);
+    m_Faces.Update(seconds, Clock(), watts);
     if (m_Tiles.Update(seconds))
     {
         m_TilesChanged();
@@ -305,12 +302,6 @@ void LiveHome::Update(float seconds, const HomeLink::News* news, const HomeClock
     m_Stills.Update(seconds);
     m_Locks.Update(seconds, m_Things.All());
     m_Lists.Update(seconds);
-    m_Door.Update(seconds);
-    m_Camera.Update(seconds, m_Link->State() == LinkState::Online, now);
-    if (std::optional<HomePictures::Ready> cover = m_Pictures.Take(HomePictures::kCover))
-    {
-        m_Panel->media.SetCover(std::move(cover->sprite));
-    }
     m_Refused = std::max(0.0f, m_Refused - seconds);
     ShowNotice();
 }
@@ -333,19 +324,18 @@ void LiveHome::Take(const HomeLink::News& news)
     }
     if (news.energy)
     {
-        m_Panel->energy.ShowDay(*news.energy, !m_Setup.solar.empty());
+        TakeDay(*news.energy);
     }
-    if (news.entities.empty() && !news.refused)
+    if (news.entities.empty() && !news.refused && !news.energy)
     {
         return;
     }
     ShowRooms();
-    ShowMedia();
     ShowWeather();
     m_Tiles.Refresh(Clock());
     // The inspector tells more of a device than its tile does
     m_TilesChanged();
-    m_Door.Show(Find(m_Setup.lock), Find(m_Setup.doorbell), Clock());
+    m_Door.Show(Find(m_Setup.lock));
     m_Vacuum.Show(Find(m_Setup.vacuum));
 }
 
@@ -363,45 +353,15 @@ void LiveHome::ShowRooms()
     }
 }
 
-void LiveHome::ShowMedia()
+// A day is of no device: its tile is told as if it were.
+void LiveHome::TakeDay(const EnergyDay& day)
 {
-    const Entity* player = Find(m_Setup.media);
-    if (!player || *player == m_Player)
-    {
-        return;
-    }
-    if (player->picture != m_Player.picture)
-    {
-        // Over Home Assistant, wherever the player has it from
-        m_Panel->media.SetCover(nullptr);
-        if (!player->picture.empty())
-        {
-            m_Pictures.Ask(HomePictures::kCover, { .path = "/api/media_player_proxy/" + m_Setup.media,
-                                                   .width = kCover,
-                                                   .height = kCover,
-                                                   .round = kCoverRound });
-        }
-    }
-    m_Player = *player;
-    MediaCard::Track track;
-    track.known = player->Available();
-    track.playing = player->state == "playing";
-    track.player = Drawable(player->name);
-    track.title = Drawable(player->title);
-    track.artist = Drawable(player->artist);
-    track.length = player->duration;
-    track.at = player->played;
-    track.back = Can(*player, kCanGoBack);
-    track.skips = Can(*player, kCanSkip);
-    track.plays = Can(*player, kCanPlayMusic);
-    // It says where the track was at some time; it played on since
-    const std::optional<double> now = Clock();
-    const std::optional<double> from = ReadTime(player->playedAt);
-    if (track.playing && track.at && now && from)
-    {
-        *track.at += static_cast<float>(std::clamp(*now - *from, 0.0, 86400.0));
-    }
-    m_Panel->media.SetTrack(track);
+    m_Faces.ShowDay(day);
+    Entity today;
+    today.state = std::format("{:.1f}", UsedIn(day));
+    today.unit = "kWh";
+    today.cls = "energy";
+    m_Things.Put(kEnergyToday, std::move(today));
 }
 
 void LiveHome::ShowWeather()

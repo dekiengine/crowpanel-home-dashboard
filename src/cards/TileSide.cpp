@@ -146,7 +146,8 @@ void TileSide::Inspect(int tile)
     const bool picked = tile >= 0;
     const bool editing = m_Needs.editing();
     m_Tools.Show(arranges && editing,
-                 picked && arranges ? std::optional(m_Needs.live.Spots()[tile].size) : std::nullopt);
+                 picked && arranges ? std::optional(m_Needs.live.Spots()[tile].size) : std::nullopt,
+                 picked && m_Needs.live.Spots()[tile].ids.front() != kEnergyToday);
     const bool inspects = picked && !editing;
     if (inspects)
     {

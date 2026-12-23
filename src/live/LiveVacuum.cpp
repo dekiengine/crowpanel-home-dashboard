@@ -10,9 +10,11 @@ namespace Home
 
 void LiveVacuum::Wire(const Parts& parts, const HomeSetup& setup, HomeLink& link)
 {
-    m_Card.Wire(parts,
-                [this, &link, id = setup.vacuum] { link.Call(TapVacuum(id, m_Vacuum)); });
-    m_Card.Show({ .says = "Waiting for it" });
+    m_Chip =
+        ObjectOf(parts.Button("Robot chip", [this, &link, id = setup.vacuum] { link.Call(TapVacuum(id, m_Vacuum)); }));
+    m_Text = parts.Get<Deki2D::TextComponent>("Robot text");
+    m_Icon = parts.Get<Deki2D::SpriteComponent>("Robot chip icon");
+    SetShown(m_Chip, false);
 }
 
 void LiveVacuum::Show(const Entity* vacuum)
@@ -23,23 +25,22 @@ void LiveVacuum::Show(const Entity* vacuum)
     }
     m_Vacuum = *vacuum;
     const std::string& state = m_Vacuum.state;
-    const bool known = vacuum->Available();
-    const bool cleaning = state == "cleaning";
-    std::string says = !known                    ? "No answer"
-                       : cleaning                ? "Cleaning"
-                       : state == "docked"    ? "Docked"
+    const bool trouble = state == "error";
+    const bool out = state == "cleaning" || state == "returning" || state == "paused";
+    SetShown(m_Chip, vacuum->Available() && (out || trouble));
+    std::string says = trouble                ? "Needs help"
+                       : state == "cleaning"  ? "Cleaning"
                        : state == "returning" ? "Going home"
-                       : state == "paused"    ? "Paused"
-                       : state == "error"     ? "Needs help"
-                                                 : "Idle";
-    if (known && vacuum->battery && state != "error" && state != "returning")
+                                              : "Paused";
+    if (vacuum->battery && !trouble && state != "returning")
     {
         says += std::format(" · {}%", static_cast<int>(std::lround(*vacuum->battery)));
     }
-    m_Card.Show({ .says = says,
-                  .button = !known ? "" : !cleaning ? "Clean" : GoesHome(m_Vacuum) ? "Go home" : "Stop",
-                  .out = known && (cleaning || state == "returning" || state == "paused"),
-                  .trouble = known && state == "error" });
+    SetText(m_Text, says);
+    if (m_Icon)
+    {
+        m_Icon->tintColor = trouble ? kWarm : kAccent;
+    }
 }
 
 }

@@ -1,7 +1,6 @@
 #include "setup/PlaceScreens.h"
 
 #include "common/Style.h"
-#include "ha/Cards.h"
 #include "ha/HomeSync.h"
 #include "ha/NewDevices.h"
 #include "ha/Places.h"
@@ -14,23 +13,6 @@
 
 namespace Home
 {
-
-void PlaceScreens::PickToAdd(size_t screens, Use use)
-{
-    // What the panel has already comes last
-    const auto used = std::make_shared<std::vector<std::string>>(m_State.draft.Entities());
-    m_Picker.PickMany({ .title = "Which device?",
-                        .use = use,
-                        .has = [used](std::string_view id) { return std::ranges::contains(*used, id); },
-                        .flip =
-                            [this, screens](const ListedDevice& device)
-                        {
-                            const auto picked = std::make_shared<const ListedDevice>(device);
-                            m_Screens.Push([this, picked, screens](SetupView& v) { ShowPlaces(v, *picked, screens); });
-                        },
-                        .one = true,
-                        .note = "New ones go in Home Assistant first" });
-}
 
 void PlaceScreens::Place(const ListedDevice& device, size_t screens)
 {
@@ -74,18 +56,7 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
                               m_Screens.LeaveTo(screens);
                           } });
     };
-    // Among several, or in place of the only one
-    const auto among = [&](std::string icon, std::string where, std::vector<std::string>& ids, size_t most, auto into)
-    {
-        const bool there = std::ranges::contains(ids, id);
-        const bool full = ids.size() >= most;
-        place(
-            std::move(icon), std::move(where),
-            there  ? "Already there"
-            : full ? "Full"
-                   : "",
-            there || full ? std::function<void()>() : [into, id] { into().push_back(id); });
-    };
+    // In place of the only one
     const auto only = [&](std::string icon, std::string where, const std::string& now, auto into)
     {
         const bool there = now == id;
@@ -156,11 +127,9 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
         std::string_view where;
         std::string HomeSetup::* field;
     };
-    for (const Single& single : { Single{ Use::Media, "play", "the music card", &HomeSetup::media },
-                                  Single{ Use::Weather, "cloud_sun", "the weather at the top", &HomeSetup::weather },
-                                  Single{ Use::Vacuum, "vacuum", "the vacuum card", &HomeSetup::vacuum },
-                                  Single{ Use::Lock, "lock", "the front door card", &HomeSetup::lock },
-                                  Single{ Use::Camera, "camera", "the front door card", &HomeSetup::camera } })
+    for (const Single& single : { Single{ Use::Weather, "cloud_sun", "the top of the screen", &HomeSetup::weather },
+                                  Single{ Use::Vacuum, "vacuum", "the top of the screen", &HomeSetup::vacuum },
+                                  Single{ Use::Lock, "lock", "the top of the screen", &HomeSetup::lock } })
     {
         if (Fits(device, single.use))
         {
@@ -176,8 +145,18 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
         if (menu[p].kind == MenuPage::Kind::Own)
         {
             const MenuPage page = Dressed(menu[p]);
-            among(page.icon, page.name, menu[p].devices, kMaxPageDevices,
-                  [this, p]() -> std::vector<std::string>& { return m_State.Menu()[p].devices; });
+            const bool there = std::ranges::contains(menu[p].devices, id);
+            const bool full = menu[p].devices.size() >= kMaxPageDevices;
+            place(
+                page.icon, page.name,
+                there  ? "Already there"
+                : full ? "Full"
+                       : "",
+                there || full ? std::function<void()>() : [this, p, id]
+                    {
+                        m_State.Menu();
+                        PutOn(m_State.draft, p, id);
+                    });
         }
     }
     if (menu.size() < kMaxPages)
@@ -188,7 +167,7 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
                               m_Menu.AddPage(
                                   [this, name, id, screens](size_t page)
                                   {
-                                      m_State.Menu()[page].devices.push_back(id);
+                                      PutOn(m_State.draft, page, id);
                                       m_State.added =
                                           std::format("{} now shows in {}.", name, m_State.Menu()[page].name);
                                       m_Screens.LeaveTo(screens);

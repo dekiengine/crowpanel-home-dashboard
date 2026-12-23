@@ -80,6 +80,8 @@ private:
     int m_Job = 0;
     std::function<bool(const std::string&)> m_Renamed;
     int m_LastJob = 0;
+    // The home's list did not come, and was asked for once more
+    bool m_Again = false;
     SetupJob::Kind m_JobKind = SetupJob::Kind::Find;
     std::vector<FoundHome> m_Homes;
     std::string m_Server;

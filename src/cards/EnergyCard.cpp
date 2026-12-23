@@ -9,10 +9,18 @@ namespace Home
 
 namespace
 {
-// The hour's use that fills a bar (more when a real hour used more), and that
-// bar's height in pixels
+// The hour's use that fills a bar (more when a real hour used more)
 constexpr float kMostKwh = 1.2f;
-constexpr float kBarPixels = 92.0f;
+}
+
+float UsedIn(const EnergyDay& day)
+{
+    float total = 0.0f;
+    for (size_t h = 0; h < day.grid.size(); ++h)
+    {
+        total += day.grid[h] + std::max(0.0f, day.solar[h] - day.returned[h]);
+    }
+    return total;
 }
 
 void EnergyCard::Wire(const Parts& parts)
@@ -22,8 +30,12 @@ void EnergyCard::Wire(const Parts& parts)
         Bar& bar = m_Bars[h];
         bar.grid = parts.Get<Deki2D::ShapeComponent>(std::format("Energy grid {}", h));
         bar.solar = parts.Get<Deki2D::ShapeComponent>(std::format("Energy solar {}", h));
-        bar.base = bar.grid ? bar.grid->GetOwner()->GetY() : 0.0f;
     }
+    for (size_t i = 0; i < m_Hours.size(); ++i)
+    {
+        m_Hours[i] = parts.Find(std::format("Energy hour {}", i * 6));
+    }
+    m_Title = parts.Get<Deki2D::TextComponent>("Energy title");
     m_Total = parts.Get<Deki2D::TextComponent>("Energy total");
     m_Note = parts.Get<Deki2D::TextComponent>("Energy note");
     m_Solar = parts.Get<Deki2D::TextComponent>("Energy solar text");
@@ -32,8 +44,68 @@ void EnergyCard::Wire(const Parts& parts)
     m_GridDot = parts.Find("Energy grid dot");
 }
 
+// The bars beside the total on a wide tile, under it on a big one.
+void EnergyCard::Place(const FaceFrame& frame)
+{
+    if (frame == m_Frame)
+    {
+        return;
+    }
+    m_Frame = frame;
+    const float w = frame.width;
+    const float h = frame.height;
+    const bool big = frame.IsBig();
+    // Clear of the pencil
+    const float left = frame.rests ? 64.0f : 16.0f;
+    const float textRight = big ? w * 0.6f : 172.0f;
+    frame.Put(m_Title, left, textRight, big ? 28.0f : 26.0f);
+    // Under the pencil there is the whole width again
+    const float down = frame.rests ? 18.0f : 0.0f;
+    frame.Put(m_Total, 16.0f, textRight, (big ? 62.0f : 58.0f) + down);
+    frame.Put(m_Note, 16.0f, textRight, (big ? 92.0f : 86.0f) + down);
+    const float legend = w - 124.0f;
+    frame.Put(m_SolarDot, legend, 28.0f);
+    frame.Put(m_Solar, legend + 12.0f, w - 10.0f, 28.0f);
+    frame.Put(m_GridDot, legend, 50.0f);
+    frame.Put(m_Grid, legend + 12.0f, w - 10.0f, 50.0f);
+
+    const float from = big ? 16.0f : 180.0f;
+    const float pitch = std::max(4.0f, std::floor((w - 16.0f - from) / static_cast<float>(kHours)));
+    const float bar = std::max(3.0f, pitch - (pitch > 8.0f ? 4.0f : 2.0f));
+    // In the middle of the room there is
+    const float start = from + std::floor((w - 16.0f - from - pitch * static_cast<float>(kHours)) * 0.5f);
+    const float base = h - 28.0f;
+    m_Base = (h * 0.5f - base) * OnePixel();
+    m_Tallest = base - (big ? 114.0f + down : 18.0f);
+    for (int i = 0; i < kHours; ++i)
+    {
+        const float x = start + pitch * static_cast<float>(i) + bar * 0.5f;
+        for (Deki2D::ShapeComponent* part : { m_Bars[i].grid, m_Bars[i].solar })
+        {
+            if (part)
+            {
+                part->width = bar * OnePixel();
+                frame.Put(part->GetOwner(), x, base);
+            }
+        }
+        m_Bars[i].shownPixels = -1;
+        if (i % 6 == 0)
+        {
+            frame.Put(m_Hours[static_cast<size_t>(i / 6)], std::round(x), h - 13.0f);
+        }
+    }
+    ShowAgain();
+}
+
+void EnergyCard::ShowAgain()
+{
+    m_Day ? ShowDay(EnergyDay(*m_Day), m_HasSolar) : ShowNone(std::string(m_Why));
+}
+
 void EnergyCard::ShowLegend(bool grid, bool solar)
 {
+    grid = grid && m_Frame.IsBig();
+    solar = solar && m_Frame.IsBig();
     SetShown(m_GridDot, grid);
     SetShown(ObjectOf(m_Grid), grid);
     SetShown(m_SolarDot, solar);
@@ -42,6 +114,8 @@ void EnergyCard::ShowLegend(bool grid, bool solar)
 
 void EnergyCard::ShowNone(std::string_view why)
 {
+    m_Day.reset();
+    m_Why = why;
     SetText(m_Total, "--");
     SetText(m_Note, why);
     ShowLegend(false, false);
@@ -55,6 +129,8 @@ void EnergyCard::ShowNone(std::string_view why)
 // was not sent back.
 void EnergyCard::ShowDay(const EnergyDay& day, bool solar)
 {
+    m_Day = day;
+    m_HasSolar = solar;
     std::array<float, kHours> used{};
     std::array<float, kHours> own{};
     float total = 0.0f;
@@ -84,9 +160,9 @@ void EnergyCard::ShowBar(int hour, float used, float solar, bool now, float most
 {
     Bar& bar = m_Bars[hour];
     const float px = OnePixel();
-    const float scale = kBarPixels / most;
-    // A busy hour tops out at the bar's height, under the card's title.
-    const int usedPixels = std::min(static_cast<int>(std::lround(used * scale)), static_cast<int>(kBarPixels));
+    const float scale = m_Tallest / most;
+    // A busy hour tops out at the bar's height, under what is over it.
+    const int usedPixels = std::min(static_cast<int>(std::lround(used * scale)), static_cast<int>(m_Tallest));
     const int solarPixels = std::min(usedPixels, static_cast<int>(std::lround(std::min(solar, used) * scale)));
     const int key = usedPixels * 1000 + solarPixels * 2 + (now ? 1 : 0);
     if (key == bar.shownPixels)
@@ -97,8 +173,8 @@ void EnergyCard::ShowBar(int hour, float used, float solar, bool now, float most
     if (usedPixels <= 0)
     {
         // Still to come: a stub on the baseline.
-        PlaceUp(bar.solar, bar.base, px);
-        PlaceUp(bar.grid, bar.base, 2.0f * px);
+        PlaceUp(bar.solar, m_Base, px);
+        PlaceUp(bar.grid, m_Base, 2.0f * px);
         if (bar.solar)
         {
             bar.solar->color.a = 0;
@@ -111,8 +187,8 @@ void EnergyCard::ShowBar(int hour, float used, float solar, bool now, float most
     }
     const float solarH = std::max(1, solarPixels) * px;
     const float gridH = std::max(1, usedPixels - solarPixels) * px;
-    PlaceUp(bar.solar, bar.base, solarH);
-    PlaceUp(bar.grid, bar.base + (solarPixels > 0 ? solarH : 0.0f), gridH);
+    PlaceUp(bar.solar, m_Base, solarH);
+    PlaceUp(bar.grid, m_Base + (solarPixels > 0 ? solarH : 0.0f), gridH);
     if (bar.solar)
     {
         bar.solar->color = solarPixels > 0 ? (now ? kWarm : WithAlpha(kWarm, 0.8f)) : WithAlpha(kWarm, 0.0f);

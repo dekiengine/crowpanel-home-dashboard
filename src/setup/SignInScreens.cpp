@@ -2,7 +2,6 @@
 
 #include "DekiQr.h"
 #include "common/Style.h"
-#include "ha/Cards.h"
 #include "ha/Places.h"
 #include "ha/Words.h"
 
@@ -234,10 +233,17 @@ void SignInScreens::Take(SetupAnswer answer)
             }
             break;
         case SetupJob::Kind::List:
+            // One answer can get lost in the air: that is nothing to tell
+            m_Again = answer.list.empty() && !m_Again;
+            if (m_Again)
+            {
+                ReadHome();
+                break;
+            }
             m_Screens.Trouble() = answer.error;
             if (!answer.list.empty())
             {
-                m_State.home = HomeList(std::move(answer.list));
+                m_State.Read(std::move(answer.list));
             }
             // Not under somebody's fingers while they type
             if (m_Screens.Shown().kind == SetupView::Kind::List || m_Screens.Shown().kind == SetupView::Kind::Message)
@@ -258,10 +264,12 @@ void SignInScreens::TakeSignIn(SetupAnswer& answer)
         m_Screens.Trouble() = answer.error;
         if (!answer.list.empty())
         {
-            m_State.home = HomeList(std::move(answer.list));
+            m_State.Read(std::move(answer.list));
             if (m_State.draft.rooms.empty())
             {
                 HomeSetup first = Suggest(m_State.home);
+                // Beside the rooms, one page to begin with
+                AddOverview(first);
                 first.server = m_State.draft.server;
                 first.token = m_State.draft.token;
                 m_State.draft = std::move(first);
@@ -385,6 +393,7 @@ void SignInScreens::Popped()
 void SignInScreens::Stop()
 {
     m_Job = 0;
+    m_Again = false;
     EndPhone();
 }
 

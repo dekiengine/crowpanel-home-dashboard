@@ -48,9 +48,9 @@ Deki::Color SwatchColour(const Swatch& colour)
     return Soft(HueToColour(colour.hue, colour.saturation));
 }
 
-TileLook LookOfNew(bool room)
+TileLook LookOfNew()
 {
-    return { .name = room ? "Show more" : "Show a device", .says = {}, .corner = {}, .icon = "plus" };
+    return { .name = "Show more", .says = {}, .corner = {}, .icon = "plus" };
 }
 
 TileLook LookOf(const House::Room& r)

@@ -31,7 +31,7 @@ void PanelMenu::MakeOwn(size_t page)
         return;
     }
     const Kind kind = m_Pages[page].kind;
-    if (kind == Kind::Own || kind == Kind::Home || kind == Kind::More)
+    if (kind == Kind::Own || kind == Kind::Home)
     {
         return;
     }

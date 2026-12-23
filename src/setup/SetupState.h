@@ -19,6 +19,10 @@ struct SetupState
     HomeSetup kept{};
     HomeSetup draft{};
     HomeList home{};
+    // What came to the home and nobody has looked at yet: ids (HomeWatch)
+    std::vector<std::string> fresh{};
+    // Somebody saw those since the setup opened
+    bool freshSeen = false;
     // What was added last, to say so
     std::string added{};
     // Gives a device another name in Home Assistant: its entity, and the name
@@ -26,6 +30,9 @@ struct SetupState
     std::function<void(std::string, std::string)> rename{};
 
     bool Changed() const { return !(draft == kept); }
+    // The home, as Home Assistant wrote it (kListTemplate), and with the energy
+    // of today among its devices when the meters for it are picked.
+    void Read(std::string list);
     // Nothing of it: the setup is closed. A large home's list is half a
     // megabyte.
     void Clear();

@@ -27,17 +27,14 @@ void Pages::Wire(const Parts& parts, bool home, std::function<void()> wifiOpened
     // Off what the camera shows, whatever the screen's size and shape
     const Deki::Engine& engine = Deki::Engine::GetInstance();
     const auto* camera = parts.Get<DekiRendering::CameraComponent>("Camera");
-    const float width = camera ? camera->GetVisibleWidth(engine.GetScreenWidth(), engine.GetScreenHeight()) : 0.0f;
     const float height = camera ? camera->GetVisibleHeight(engine.GetScreenWidth(), engine.GetScreenHeight()) : 0.0f;
-    // In place at once: its cards settle in, as the tiles do
-    Place(m_More, parts.Find("Page more"), 0.0f, 0.0f);
-    Place(m_Wifi, parts.Find("Page wifi"), 0.0f, -height);
-    Place(m_Setup, parts.Find("Page setup"), 0.0f, -height);
+    Place(m_Wifi, parts.Find("Page wifi"), height);
+    Place(m_Setup, parts.Find("Page setup"), height);
     parts.Button("Wifi done", [this] { ShowWifi(false); });
 }
 
 // The sheet waits off screen, switched off, until it is shown.
-void Pages::Place(Sheet& sheet, Deki::Object* root, float awayX, float awayY)
+void Pages::Place(Sheet& sheet, Deki::Object* root, float away)
 {
     sheet.root = root;
     if (!root)
@@ -46,9 +43,8 @@ void Pages::Place(Sheet& sheet, Deki::Object* root, float awayX, float awayY)
     }
     sheet.homeX = root->GetX();
     sheet.homeY = root->GetY();
-    sheet.awayX = awayX;
-    sheet.awayY = awayY;
-    root->SetLocalPosition(sheet.homeX + awayX, sheet.homeY + awayY);
+    sheet.away = away;
+    root->SetLocalPosition(sheet.homeX, sheet.homeY - away);
     root->SetActive(false);
 }
 
@@ -59,15 +55,6 @@ void Pages::Show(Sheet& sheet, bool show)
         return;
     }
     sheet.want = show;
-    if (sheet.awayX == 0.0f && sheet.awayY == 0.0f)
-    {
-        // It does not slide: there or not
-        sheet.shown = show ? 1.0f : 0.0f;
-        if (!show)
-        {
-            sheet.root->SetActive(false);
-        }
-    }
     const bool wifi = &sheet == &m_Wifi;
     if (show)
     {
@@ -86,15 +73,11 @@ void Pages::Show(Sheet& sheet, bool show)
         return;
     }
     SetShown(m_Home, true);
-    if ((wifi || setup) && m_More.want)
-    {
-        SetShown(m_More.root, true);
-    }
 }
 
 void Pages::Update(float seconds)
 {
-    for (Sheet* sheet : { &m_More, &m_Wifi, &m_Setup })
+    for (Sheet* sheet : { &m_Wifi, &m_Setup })
     {
         if (!sheet->root)
         {
@@ -107,23 +90,14 @@ void Pages::Update(float seconds)
         }
         sheet->shown = MoveTowards(sheet->shown, goal, seconds / kSlideSeconds);
         const float away = 1.0f - EaseInOut(sheet->shown);
-        sheet->root->SetLocalPosition(WholePixels(sheet->homeX + sheet->awayX * away),
-                                      WholePixels(sheet->homeY + sheet->awayY * away));
+        sheet->root->SetLocalPosition(WholePixels(sheet->homeX), WholePixels(sheet->homeY - sheet->away * away));
         if (sheet->shown == 0.0f)
         {
             sheet->root->SetActive(false);
         }
     }
     const bool over = m_Wifi.Covers() || m_Setup.Covers();
-    const bool homeShown = !m_More.Covers() && !over;
-    if (m_Home && m_Home->IsActive() != homeShown)
-    {
-        m_Home->SetActive(homeShown);
-    }
-    if (over)
-    {
-        SetShown(m_More.root, false);
-    }
+    SetShown(m_Home, !over);
     if (m_Setup.Covers())
     {
         SetShown(m_Wifi.root, false);

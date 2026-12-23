@@ -24,10 +24,10 @@ class HomePictures
 {
 public:
     // What each is for: it has one picture under way at a time.
-    static constexpr size_t kDoor = 0;
-    static constexpr size_t kCover = 1;
-    // And on: the cameras on the tiles (LiveStills)
-    static constexpr size_t kStills = 2;
+    // From 0 on, the covers of what plays (LiveFaces)
+    static constexpr size_t kCovers = 4;
+    // And from there, the cameras on the tiles (LiveStills)
+    static constexpr size_t kStills = kCovers;
     struct Want
     {
         // On the server: "/api/camera_proxy/camera.door"

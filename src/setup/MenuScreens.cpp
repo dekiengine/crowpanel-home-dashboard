@@ -1,7 +1,6 @@
 #include "setup/MenuScreens.h"
 
 #include "common/Style.h"
-#include "ha/Cards.h"
 #include "ha/Places.h"
 #include "ha/Thing.h"
 #include "ha/Words.h"
@@ -16,13 +15,13 @@ namespace Home
 
 void MenuScreens::ShowMenu(SetupView& view)
 {
-    view.title = "Menu on the left";
+    view.title = "Pages";
     const std::vector<MenuPage> menu = m_State.MenuNow();
     const bool full = menu.size() >= kMaxPages;
     view.note = [full]
     {
         return std::string(full ? "That is all that fits. Hide one to add another."
-                                : "Tap a button to change it. The arrows move it.");
+                                : "The buttons on the left. Tap one to change it. The arrows move it.");
     };
     if (!full)
     {
@@ -53,15 +52,14 @@ void MenuScreens::ShowMenu(SetupView& view)
     }
     if (!m_State.draft.menu.empty())
     {
-        lines.push_back(
-            { .row = { .icon = "dots", .name = "Start the menu again", .note = "Only Home stays, with More" },
-              .tap =
-                  [this](RowTap)
-              {
-                  m_State.draft.menu.clear();
-                  m_Screens.Redraw();
-              },
-              .sure = "Tap again to take your pages off" });
+        lines.push_back({ .row = { .icon = "dots", .name = "Start the menu again", .note = "Only Home stays" },
+                          .tap =
+                              [this](RowTap)
+                          {
+                              m_State.draft.menu.clear();
+                              m_Screens.Redraw();
+                          },
+                          .sure = "Tap again to take your pages off" });
     }
     m_Screens.LinesOf(view, std::move(lines));
 }
@@ -114,21 +112,23 @@ void MenuScreens::ShowMenuPage(SetupView& view, size_t at)
                        .end = SetupRow::End::Open },
               .tap = [this, at](RowTap) { m_Screens.Push([this, at](SetupView& v) { ShowPageDevices(v, at); }); } });
     }
-    // A page of a kind keeps up with the home; one somebody arranges keeps what
+    // A page of a kind keeps up with the home; one somebody fills keeps what
     // they chose
-    if (!own && page.kind != MenuPage::Kind::Home && page.kind != MenuPage::Kind::More)
+    else if (page.kind != MenuPage::Kind::Home)
     {
-        lines.push_back({ .row = { .icon = "pencil",
-                                   .name = "Choose its devices myself",
-                                   .note = "It stops changing with the home" },
-                          .tap =
-                              [this, at](RowTap)
-                          {
-                              MenuPage& page = m_State.Menu()[at];
-                              page = Arranged(m_State.draft, page);
-                              m_Screens.Redraw();
-                          },
-                          .sure = "Tap again to choose them yourself" });
+        lines.push_back({ .row = { .icon = "plug",
+                                   .name = "Choose what it shows",
+                                   .note = "Now all of them, kept up to date. After a change it is yours to fill",
+                                   .end = SetupRow::End::Open },
+                          .tap = [this, at](RowTap) { m_Picker.PickForPage(at); } });
+    }
+    else
+    {
+        lines.push_back({ .row = { .icon = "house",
+                                   .name = "Your rooms",
+                                   .note = "They follow Home Assistant by themselves. Tap for how each shows",
+                                   .end = SetupRow::End::Open },
+                          .tap = [this](RowTap) { m_Rooms(); } });
     }
     // The rooms are what the panel starts with
     if (page.kind != MenuPage::Kind::Home)
@@ -152,16 +152,10 @@ void MenuScreens::ShowPageDevices(SetupView& view, size_t at)
     view.title = Dressed(m_State.MenuNow()[at]).name;
     view.note = [count]
     {
-        return std::string(count == 0 ? "Nothing here yet. Choose devices for it."
+        return std::string(count == 0 ? "Nothing here yet. Tap Show more."
                                       : "Tap a device to replace it. Arrows move it, the cross takes it off.");
     };
-    view.actions[0] = { .text = "Choose devices",
-                        .run = [this, at]
-                        {
-                            m_Picker.PickIds("Choose devices", Use::Tile, kMaxPageDevices,
-                                             [this, at]() -> std::vector<std::string>&
-                                             { return m_State.Menu()[at].devices; });
-                        } };
+    view.actions[0] = { .text = "Show more", .run = [this, at] { m_Picker.PickForPage(at); } };
     view.count = static_cast<int>(count);
     view.row = [this, at](int i)
     {
@@ -178,7 +172,8 @@ void MenuScreens::ShowPageDevices(SetupView& view, size_t at)
     };
     view.tap = [this, at](int i, RowTap where)
     {
-        std::vector<std::string>& devices = m_State.Menu()[at].devices;
+        MenuPage& page = m_State.Menu()[at];
+        std::vector<std::string>& devices = page.devices;
         if (where == RowTap::Row)
         {
             ReplaceDevice(at, static_cast<size_t>(i));
@@ -186,6 +181,7 @@ void MenuScreens::ShowPageDevices(SetupView& view, size_t at)
         }
         if (where == RowTap::Remove)
         {
+            page.sizes.erase(devices[static_cast<size_t>(i)]);
             devices.erase(devices.begin() + i);
         }
         MoveBy(devices, static_cast<size_t>(i), where);
@@ -258,9 +254,7 @@ void MenuScreens::ShowNewPage(SetupView& view)
                               [this](size_t page)
                               {
                                   m_Screens.Swap([this, page](SetupView& v) { ShowPageDevices(v, page); });
-                                  m_Picker.PickIds("Choose what goes on it", Use::Tile, kMaxPageDevices,
-                                                   [this, page]() -> std::vector<std::string>&
-                                                   { return m_State.Menu()[page].devices; });
+                                  m_Picker.PickForPage(page);
                               });
                       } });
     // Ready made: every one of a kind, kept up to date as the home changes
@@ -311,9 +305,8 @@ void MenuScreens::ShowNewPage(SetupView& view)
 size_t MenuScreens::AddToMenu(MenuPage page)
 {
     std::vector<MenuPage>& pages = m_State.Menu();
-    // Over "More", which is best last
-    const bool more = !pages.empty() && pages.back().kind == MenuPage::Kind::More;
-    return static_cast<size_t>(pages.insert(pages.end() - (more ? 1 : 0), std::move(page)) - pages.begin());
+    pages.push_back(std::move(page));
+    return pages.size() - 1;
 }
 
 void MenuScreens::AddPage(std::function<void(size_t)> then)

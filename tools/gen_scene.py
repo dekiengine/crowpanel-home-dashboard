@@ -222,125 +222,89 @@ DARK_TEXT = '#0A0E15FF'
 # Chips over the camera's view
 SCRIM = '#0C1018C0'
 
-# The second page, in its place: it waits off to the right (Pages). Drawn over
-# the page of tiles, so its orders start above every order there.
-MORE = 20
+# As many players can show their music at once (LiveFaces)
+MUSIC_FACES = 4
 
 
-def edit_card(i, x0, y0, x1, y1, title, note, o, parent):
-    """Over a card while the panel is being changed: a pencil, and what there is to change."""
+def room_cover(page):
+    """Over the card beside a room's tiles while the panel is changed: a pencil, and what there is to change."""
+    x0, y0, x1, y1, o = 632, 84, 1004, 584, 8
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    card = rect('Edit card %d' % i, x0, y0, x1, y1, '#141C2AFF', radius=20, order=o, parent=parent)
+    card = rect('Edit card 0', x0, y0, x1, y1, '#141C2AFF', radius=20, order=o, parent=page)
     button(card, x1 - x0, y1 - y0)
     card.active = False
-    tall = y1 - y0 > 170
-    px, py = (cx, cy - 46) if tall else (x0 + 50, cy)
-    dot = obj('Edit card %d dot' % i, px, py, card)
+    dot = obj('Edit card 0 dot', cx, cy - 46, card)
     shape(dot, 52, 52, ACCENT, kind='Ellipse', order=o + 1)
-    sprite('Edit card %d icon' % i, px, py, 'icon_pencil', 26, 26, tint=DARK_TEXT, order=o + 2, parent=dot)
-    left, right, align = (x0 + 16, x1 - 16, 'Center') if tall else (x0 + 92, x1 - 12, 'Left')
-    text('Edit card %d title' % i, left, right, cy + 14 if tall else cy - 13, title, 'semibold', 20, align=align,
-         order=o + 1, parent=card)
-    text('Edit card %d note' % i, left, right, cy + 42 if tall else cy + 14, note, 'regular', 14, '#AEB9CBFF',
-         align=align, order=o + 1, parent=card)
+    sprite('Edit card 0 icon', cx, cy - 46, 'icon_pencil', 26, 26, tint=DARK_TEXT, order=o + 2, parent=dot)
+    text('Edit card 0 title', x0 + 16, x1 - 16, cy + 14, '', 'semibold', 20, align='Center', order=o + 1, parent=card)
+    text('Edit card 0 note', x0 + 16, x1 - 16, cy + 42, 'Its picture, and what it shows', 'regular', 14,
+         '#AEB9CBFF', align='Center', order=o + 1, parent=card)
 
 
-def more_page():
-    page = obj('Page more', SW / 2, PAGE_CY)
-    sprite('More backdrop', BACK_CX, BACK_CY, 'bg_home', 932 + LAP, SH - HEADER + LAP, order=MORE, parent=page)
-    o = MORE + 2
+def faces(page):
+    """What a large tile shows of a music player, of the energy today and of the power now.
 
-    # The cards' faces are painted into the backdrop, for those there are, and
-    # the cards put where there is room (MorePage). Here all have their place.
+    Each waits here until a tile has it (LiveFaces), which also puts its parts
+    where that tile has room. Their orders are under those of a tile's pencil.
+    """
+    home = obj('Faces', SW / 2, SH / 2, page)
+    home.active = False
+    cx, cy = SW / 2, SH / 2
+    for i in range(MUSIC_FACES):
+        name = 'Music %d ' % i
+        face = obj('Music face %d' % i, cx, cy, home)
+        plain = rect(name + 'cover none', cx - 56, cy - 56, cx + 56, cy + 56, '#283244FF', radius=12, order=1,
+                     parent=face)
+        sprite(name + 'cover icon', cx, cy, 'icon_speaker', 44, 44, tint=DIM, order=2, parent=plain)
+        sprite(name + 'cover own', cx, cy, None, 112, 112, order=2, parent=face).active = False
+        text(name + 'title', cx - 90, cx + 90, cy, '', 'semibold', 18, order=1, parent=face)
+        text(name + 'artist', cx - 90, cx + 90, cy, '', 'regular', 14, DIM, order=1, parent=face)
+        text(name + 'speaker', cx - 90, cx + 90, cy, '', 'regular', 13, DIM, order=1, parent=face)
+        for k in range(3):
+            rect(name + 'level %d' % k, cx - 1.5, cy, cx + 1.5, cy + 3, ACCENT, radius=1, order=1, parent=face)
+        # All that works the player, hidden as one when there is none
+        controls = obj(name + 'controls', cx, cy, face)
+        for which, art in (('prev', 'icon_prev'), ('next', 'icon_next')):
+            b = obj(name + which, cx, cy, controls)
+            shape(b, 40, 40, '#283244FF', kind='Ellipse', order=1)
+            button(b, 48, 48)
+            sprite(name + which + ' icon', cx, cy, art, 26, 26, order=2, parent=b)
+        play = obj(name + 'play', cx, cy, controls)
+        shape(play, 46, 46, ACCENT, kind='Ellipse', order=1)
+        button(play, 52, 52)
+        sprite(name + 'play icon', cx + 1, cy, 'icon_play', 26, 26, tint=DARK_TEXT, order=2, parent=play).active = False
+        sprite(name + 'pause icon', cx, cy, 'icon_pause', 26, 26, tint=DARK_TEXT, order=2, parent=play)
+        bar = obj(name + 'progress', cx, cy, face)
+        rect(name + 'track', cx - 50, cy - 2, cx + 50, cy + 2, GROOVE, radius=2, order=1, parent=bar)
+        rect(name + 'fill', cx - 50, cy - 2, cx + 50, cy + 2, ACCENT, radius=2, order=2, parent=bar)
+        text(name + 'elapsed', cx - 34, cx + 34, cy, '', 'regular', 12, DIM, order=1, parent=bar)
+        text(name + 'length', cx - 34, cx + 34, cy, '', 'regular', 12, DIM, align='Right', order=1, parent=bar)
 
-    # ---- The front door: the picture of its camera, or why there is none
-    # (LiveCamera).
-    group('Group camera', 360, 248, page)
-    rect('Cam time back', 490, 108, 596, 132, SCRIM, radius=12, order=o)
-    text('Cam time', 490, 596, 120, '', 'medium', 13, align='Center', order=o + 1)
-    text('Cam title', 124, 400, 358, 'Front door', 'semibold', 18, order=o)
-    text('Cam event', 124, 404, 382, '', 'regular', 13, '#C9D3E2FF', order=o)
-    unlock = rect('Cam unlock', 504, 352, 600, 388, SCRIM, radius=18, order=o)
-    button(unlock, 96, 36)
-    sprite('Cam lock icon', 522, 370, 'icon_lock', 20, 20, order=o + 1, parent=unlock)
-    un = sprite('Cam unlock icon', 522, 370, 'icon_unlock', 20, 20, tint=AMBER, order=o + 1, parent=unlock)
-    un.active = False
-    text('Cam unlock text', 540, 598, 370, 'Unlock', 'medium', 13, order=o + 1, parent=unlock)
-    sprite('Cam icon', 360, 196, 'icon_camera', 44, 44, tint=DIM, order=o)
-    sprite('Cam picture', 360, 248, None, 500, 308, order=MORE + 1).active = False
-    text('Cam note', 124, 596, 238, '', 'regular', 15, DIM, align='Center', order=o).active = False
-    bell = sprite('Cam bell', 140, 324, 'icon_bell', 32, 32, tint=DIM, order=o)
-    bell.active = False
-
-    # ---- Energy today: the hours as bars, solar under grid.
-    group('Group energy today', 360, 504, page)
-    text('Energy title', 120, 310, 446, 'Energy today', 'medium', 14, DIM, order=o)
-    text('Energy total', 120, 310, 480, '', 'semibold', 30, order=o, h=40)
-    text('Energy note', 120, 310, 510, '', 'regular', 12, DIM, order=o)
-    for name, colour, x0, x1 in (('solar', AMBER, 120, 222), ('grid', ACCENT, 228, 330)):
-        shape(obj('Energy %s dot' % name, x0 + 4, 552), 8, 8, colour, kind='Ellipse', order=o)
-        text('Energy %s text' % name, x0 + 13, x1, 552, name.title(), 'regular', 12, order=o)
-    step = 264 / 24
+    # The hours as bars, solar under grid
+    face = obj('Energy face', cx, cy, home)
+    text('Energy title', cx - 90, cx + 90, cy, 'Energy today', 'medium', 14, DIM, order=1, parent=face)
+    text('Energy total', cx - 90, cx + 90, cy, '', 'semibold', 26, order=1, h=38, parent=face)
+    text('Energy note', cx - 90, cx + 90, cy, '', 'regular', 12, DIM, order=1, parent=face)
+    for name, colour in (('solar', AMBER), ('grid', ACCENT)):
+        shape(obj('Energy %s dot' % name, cx, cy, face), 8, 8, colour, kind='Ellipse', order=1)
+        text('Energy %s text' % name, cx - 50, cx + 50, cy, name.title(), 'regular', 12, order=1, parent=face)
     for h in range(24):
-        cx = 340 + step * h + step / 2
-        rect('Energy solar %d' % h, cx - 3.5, 547, cx + 3.5, 549, '#FFB45400', radius=1.5, order=o)
-        rect('Energy grid %d' % h, cx - 3.5, 547, cx + 3.5, 549, TRACK, radius=1.5, order=o)
+        rect('Energy solar %d' % h, cx - 3.5, cy - 1, cx + 3.5, cy + 1, '#FFB45400', radius=1.5, order=1, parent=face)
+        rect('Energy grid %d' % h, cx - 3.5, cy - 1, cx + 3.5, cy + 1, GROOVE, radius=1.5, order=1, parent=face)
         if h % 6 == 0:
-            text('Energy hour %d' % h, cx - 12, cx + 12, 566, '%02d' % h, 'regular', 11, DIM, align='Center',
-                 order=o)
+            text('Energy hour %d' % h, cx - 12, cx + 12, cy, '%02d' % h, 'regular', 11, DIM, align='Center', order=1,
+                 parent=face)
 
-    # ---- The music player (MediaCard)
-    group('Group media', 818, 188, page)
-    plain = rect('Media cover none', 652, 104, 764, 216, CHIP, radius=12, order=o)
-    sprite('Media cover icon', 708, 160, 'icon_speaker', 44, 44, tint=DIM, order=o + 1, parent=plain)
-    sprite('Media cover own', 708, 160, None, 112, 112, order=o + 2).active = False
-    text('Media title', 780, 990, 118, '', 'semibold', 20, order=o)
-    text('Media artist', 780, 990, 142, '', 'regular', 14, DIM, order=o)
-    text('Media speaker', 780, 960, 168, '', 'regular', 12, DIM, order=o)
-    for i in range(3):
-        rect('Media level %d' % i, 968 + 6 * i - 1.5, 172, 968 + 6 * i + 1.5, 175, ACCENT, radius=1, order=o)
-    # All that works the player, hidden as one when there is none
-    controls = obj('Media controls', 818, 238)
-    for name, art, cx in (('Media prev', 'icon_prev', 826), ('Media next', 'icon_next', 942)):
-        b = obj(name, cx, 206, controls)
-        shape(b, 40, 40, CHIP, kind='Ellipse', order=o)
-        button(b, 48, 48)
-        sprite(name + ' icon', cx, 206, art, 26, 26, order=o + 1, parent=b)
-    play = obj('Media play', 884, 206, controls)
-    shape(play, 48, 48, ACCENT, kind='Ellipse', order=o)
-    button(play, 52, 52)
-    p1 = sprite('Media play icon', 885, 206, 'icon_play', 27, 27, tint=DARK_TEXT, order=o + 1, parent=play)
-    p1.active = False
-    sprite('Media pause icon', 884, 206, 'icon_pause', 27, 27, tint=DARK_TEXT, order=o + 1, parent=play)
-    rect('Media track', 652, 246, 984, 250, TRACK, radius=2, order=o, parent=controls)
-    rect('Media fill', 652, 246, 984, 250, ACCENT, radius=2, order=o + 1, parent=controls)
-    text('Media elapsed', 652, 720, 268, '', 'regular', 12, DIM, order=o, parent=controls)
-    text('Media length', 916, 984, 268, '', 'regular', 12, DIM, align='Right', order=o, parent=controls)
-
-    # ---- The robot vacuum (VacuumCard)
-    group('Group vacuum', 818, 358, page)
-    sprite('Vacuum icon', 672, 358, 'icon_vacuum', 32, 32, tint=DIM, order=o)
-    text('Vacuum title', 704, 850, 347, 'Vacuum', 'medium', 16, order=o)
-    text('Vacuum state', 704, 850, 370, '', 'regular', 13, DIM, order=o)
-    chip('Vacuum go', 868, 338, 984, 378, 'Clean', order=o, size=14)
-
-    # ---- The power the house draws now, and a line of it (PowerCard)
-    group('Group power', 818, 504, page)
-    text('Power label', 652, 900, 446, 'Power now', 'medium', 14, DIM, order=o)
-    text('Power', 652, 900, 480, '', 'semibold', 30, order=o, h=40)
-    chart = obj('Chart', 818, 540)
+    # The power the house draws now, and a line of it
+    face = obj('Power face', cx, cy, home)
+    text('Power label', cx - 90, cx + 90, cy, 'Power now', 'medium', 14, DIM, order=1, parent=face)
+    text('Power', cx - 90, cx + 90, cy, '', 'semibold', 26, order=1, h=38, parent=face)
+    chart = obj('Chart', cx, cy, face)
     chart.add('Deki2D::ChartComponent', kind='Line', points=[], pointCount=48, minValue=0.0, maxValue=1600.0,
-              gridLines=0, lineWidth=m(2.0), width=m(332), height=m(56))
-    shape(obj('Back', 818, 540, chart), 332, 56, '#12192500', radius=0, order=o)
-    shape(obj('Grid', 818, 540, chart), 332, 56, TRACK, kind='Custom', order=o)
-    shape(obj('Series', 818, 540, chart), 332, 56, ACCENT, kind='Custom', order=o)
-    GROUP[0] = None
-    for i, (box, title, note) in enumerate((((100, 84, 620, 410), 'Front door', 'Camera, lock and doorbell'),
-                                            ((632, 84, 1004, 291), 'Music', 'Which player it shows'),
-                                            ((632, 305, 1004, 410), 'Vacuum', 'Which one it shows'),
-                                            ((100, 424, 620, 584), 'Energy today', 'Meters for the grid and the sun'),
-                                            ((632, 424, 1004, 584), 'Power now', 'The sensor it shows'))):
-        edit_card(i + 1, *box, title, note, MORE + 8, page)
+              gridLines=0, lineWidth=m(2.0), width=m(240), height=m(56))
+    shape(obj('Back', cx, cy, chart), 240, 56, '#12192500', radius=0, order=1)
+    shape(obj('Grid', cx, cy, chart), 240, 56, TRACK, kind='Custom', order=1)
+    shape(obj('Series', cx, cy, chart), 240, 56, ACCENT, kind='Custom', order=1)
 
 
 # What a new panel shows, in place of the tiles and the menu (Welcome).
@@ -1025,8 +989,8 @@ def build():
     text('Edit guide title', 254, 770, 136, 'How to change your panel', 'semibold', 24, order=42, parent=card)
     steps = (('pencil', 'Tap a pencil', 'Rename a page, give it another icon, or take it off'),
              ('bulb', 'Drag a tile', 'It goes where you drop it. Pull its corner to make it bigger'),
-             ('plus', 'Tap Show more', 'Put more on the panel: a device you have, a page, a button'),
-             ('house', 'Tap the pencil on Home', 'Your rooms: their names, pictures and lights'))
+             ('plus', 'Tap Show more', 'Lights, cameras, music, energy: tick what this page shows'),
+             ('house', 'Home fills itself', 'Your rooms, as Home Assistant has them. Its pencil has the rest'))
     for i, (icon, head, line) in enumerate(steps):
         y = 200 + 70 * i
         dot = obj('Edit guide dot %d' % i, 282, y, card)
@@ -1115,7 +1079,7 @@ def build():
     sprite('Fade right', 816, 565, 'fade_right', 384, 42, order=7)
 
     # ---- The card beside them, or over them on a page of somebody's own. Its
-    # orders are between those of the tiles and of the second page
+    # orders are over those of the tiles
     GROUP[0] = None
     panel = obj('Room panel', 818, 334, page_home)
     sprite('Room card', 818, 336, 'room_card', 380, 504, order=8, parent=panel)
@@ -1170,7 +1134,8 @@ def build():
 
     # ---- What there is to change of the room, in the card's place
     GROUP[0] = None
-    edit_card(0, 632, 84, 1004, 584, '', 'Name, lights, heating and more', 8, page_home)
+    room_cover(page_home)
+    faces(page_home)
 
     # ---- One camera over the whole page (CameraView)
     view = rect('Camera view', LEFT, 84, RIGHT, 584, CHIP, radius=20, order=14, parent=page_home)
@@ -1218,7 +1183,6 @@ def build():
         text('Scene name %d' % s, x0 + 5, x0 + 116, 567, '', 'medium', 13, TEXT, align='Center', parent=b, order=2)
 
     GROUP[0] = None
-    more_page()
     welcome_page()
     wifi_page()
     setup_page()

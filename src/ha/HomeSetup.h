@@ -29,6 +29,10 @@ enum class TileSize : uint8_t
 // kept: no device of the home can be
 inline constexpr std::string_view kAllLights = "all.lights";
 
+// The energy of today, on a tile like a device: Home Assistant has it as the
+// hours of several meters, and as no device
+inline constexpr std::string_view kEnergyToday = "energy.today";
+
 struct RoomPlan
 {
     // Home Assistant's area it is: its id there. Empty until the panel first
@@ -109,7 +113,6 @@ struct MenuPage
         Security,
         // What plays music or films
         Media,
-        More,
         // Made by somebody: the devices on it are the ones they chose
         Own,
     };
@@ -194,8 +197,8 @@ std::vector<MenuPage> MenuOf(const std::vector<MenuPage>& menu, const std::funct
 
 // A page with the name and icon its kind comes with, where it has none.
 MenuPage Dressed(MenuPage page);
-// The menu the panel starts with, without names: the rooms, and "More" for
-// when there is a card on it. The rest is for people to add themselves.
+// The menu the panel starts with, without names: the rooms. The rest is for
+// people to add themselves.
 std::vector<MenuPage> PlainMenu();
 // Pages that keep up with the home, one for each kind it has: to add to the
 // menu ready made.

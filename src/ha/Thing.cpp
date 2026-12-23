@@ -66,6 +66,7 @@ std::string_view KindWord(std::string_view id, std::string_view cls)
         Word{ "media_player", "tv", "TV" },
         Word{ "media_player", "speaker", "Speaker" },
         Word{ "media_player", "", "Player" },
+        Word{ "energy", "", "Energy" },
         Word{ "event", "doorbell", "Doorbell" },
         Word{ "event", "", "Button press" },
         Word{ "light", "", "Light" },
@@ -264,7 +265,8 @@ std::string_view IconOf(std::string_view domain, std::string_view cls)
         std::string_view domain;
         std::string_view icon;
     };
-    static constexpr std::array<Pair, 29> kIcons{ {
+    static constexpr std::array<Pair, 30> kIcons{ {
+        { "energy", "bolt" },
         { "update", "down" },
         { "automation", "spark" },
         { "calendar", "calendar" },
@@ -478,6 +480,13 @@ void TakeState(std::string_view domain, const Entity& e, std::optional<double> n
         out.on = left && *left > 0.0f;
         out.says = !left || *left <= 0.0f ? std::string("All done") : std::format("{:.0f} to do", *left);
     }
+    else if (domain == "event")
+    {
+        // Its state is when it last happened
+        const std::optional<double> at = ReadTime(e.state);
+        out.says = at && now ? FromNow(*at, *now) : at ? std::string("Rang") : std::string("Quiet so far");
+        out.on = at && now && *now - *at < 60.0;
+    }
     else
     {
         TakeSensor(e, now, out);
@@ -506,10 +515,12 @@ ThingState ThingOf(const std::string& id, const Entities& entities, std::optiona
     const auto it = entities.find(id);
     const Entity e = it != entities.end() ? it->second : Entity{};
     ThingState out;
-    out.name = e.name.empty() ? Nice(id.substr(domain.size() + 1)) : Drawable(e.name);
+    out.name = id == kEnergyToday ? std::string("Energy today")
+               : e.name.empty()   ? Nice(id.substr(domain.size() + 1))
+                                  : Drawable(e.name);
     out.icon = IconOf(domain, e.cls);
     // Those have no state until they ran once
-    const bool fresh = e.state == "unknown" && OneOf(domain, { "scene", "button", "input_button" });
+    const bool fresh = e.state == "unknown" && OneOf(domain, { "scene", "button", "input_button", "event" });
     out.known = e.Available() || fresh;
     if (out.known)
     {

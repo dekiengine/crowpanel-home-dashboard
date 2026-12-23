@@ -1,8 +1,7 @@
 #pragma once
 
-// The panel's pages: the tiles', the second page, which is there at once in
-// their place, and the Wi-Fi page, which comes up from below, over the
-// side menu too, with the setup page over that. A page fully covered is switched off: it is
+// The panel's pages: the tiles', and the Wi-Fi page, which comes up from below,
+// over the side menu too, with the setup page over that. A page fully covered is switched off: it is
 // not drawn, and its buttons do not take the touches meant for the page over it.
 
 #include "common/Parts.h"
@@ -21,7 +20,6 @@ public:
     void Wire(const Parts& parts, bool home, std::function<void()> wifiOpened);
     void Update(float seconds);
 
-    void ShowMore(bool show) { Show(m_More, show); }
     void ShowWifi(bool show) { Show(m_Wifi, show); }
     bool WifiWanted() const { return m_Wifi.want; }
     void ShowSetup(bool show) { Show(m_Setup, show); }
@@ -35,20 +33,18 @@ private:
         // Where it is shown
         float homeX = 0.0f;
         float homeY = 0.0f;
-        // How far off it waits
-        float awayX = 0.0f;
-        float awayY = 0.0f;
+        // How far below it waits
+        float away = 0.0f;
         // 0 off screen, 1 in place
         float shown = 0.0f;
         bool want = false;
         bool Covers() const { return shown >= 1.0f; }
     };
 
-    static void Place(Sheet& sheet, Deki::Object* root, float awayX, float awayY);
+    static void Place(Sheet& sheet, Deki::Object* root, float away);
     void Show(Sheet& sheet, bool show);
 
     Deki::Object* m_Home = nullptr;
-    Sheet m_More;
     Sheet m_Wifi;
     Sheet m_Setup;
     Deki::Object* m_Rail = nullptr;

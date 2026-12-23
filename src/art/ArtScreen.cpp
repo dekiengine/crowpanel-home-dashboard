@@ -63,8 +63,7 @@ void ArtScreen::Wire(const Parts& parts, Gallery& gallery)
     }
     m_Veil = parts.Get<Deki2D::ShapeComponent>("Wall veil");
     m_Panel = { parts.Find("Header backdrop"), parts.Find("Group header"), parts.Find("Rail"),
-                parts.Find("Page home"),       parts.Find("Page more"),    parts.Find("Page wifi"),
-                parts.Find("Page setup") };
+                parts.Find("Page home"),       parts.Find("Page wifi"),    parts.Find("Page setup") };
     m_Random.seed(Deki::Time::GetTime() + 1);
 }
 

@@ -1,20 +1,17 @@
 #pragma once
 
 // Somebody's own home on the panel: it takes what Home Assistant says to the
-// rooms and cards, and what is done on the panel to Home Assistant. What is
+// rooms and tiles, and what is done on the panel to Home Assistant. What is
 // not set up says so or is not there.
 
-#include "cards/EnergyCard.h"
-#include "cards/MediaCard.h"
-#include "cards/PowerCard.h"
 #include "cards/SceneBar.h"
 #include "ha/Details.h"
 #include "ha/HomeLink.h"
 #include "ha/Kept.h"
 #include "home/House.h"
 #include "live/HomePictures.h"
-#include "live/LiveCamera.h"
 #include "live/LiveDoor.h"
+#include "live/LiveFaces.h"
 #include "live/LiveLists.h"
 #include "live/LiveLocks.h"
 #include "live/LiveStills.h"
@@ -22,7 +19,6 @@
 #include "live/LiveTiles.h"
 #include "live/LiveVacuum.h"
 #include "screen/Header.h"
-#include "screen/MorePage.h"
 
 #include <functional>
 #include <optional>
@@ -41,21 +37,17 @@ public:
     {
         House& house;
         SceneBar& scenes;
-        PowerCard& power;
-        MediaCard& media;
-        EnergyCard& energy;
         Header& header;
-        const MorePage& more;
     };
 
-    // The house has its rooms from here on; the cards wait for what they are.
+    // The house has its rooms from here on.
     // `pad`: for the locks that want a code. `changed`: a room is not as it was.
     void Start(const Parts& parts, const Panel& panel, HomeLink& link, const HomeSetup& setup, LiveLocks::Pad pad,
                std::function<void(int room)> changed);
-    // Other rooms and devices, with the same cards (SameCards).
+    // Other rooms and devices, with the same at the top (SameTop).
     void Change(const HomeSetup& setup);
     // `news`: from the link, when there is some.
-    void Update(float seconds, const HomeLink::News* news, const HomeClock::Time& now);
+    void Update(float seconds, const HomeLink::News* news);
     // How many new devices wait for a place: the header says so
     void SetWaiting(size_t count) { m_Waiting = count; }
 
@@ -83,6 +75,8 @@ public:
     void MoveBlinds(bool open);
     // What the cameras see (LiveStills)
     LiveStills& Stills() { return m_Stills; }
+    // What the large tiles show (LiveFaces)
+    LiveFaces& Faces() { return m_Faces; }
     // What the inspector lists (LiveLists)
     LiveLists& Lists() { return m_Lists; }
 
@@ -99,7 +93,7 @@ private:
     static std::optional<double> Clock();
     void Take(const HomeLink::News& news);
     void ShowRooms();
-    void ShowMedia();
+    void TakeDay(const EnergyDay& day);
     void ShowWeather();
     void ShowNotice();
     const Entity* Find(std::string_view id) const { return m_Things.Find(id); }
@@ -116,12 +110,10 @@ private:
     LiveLocks m_Locks;
     LiveLists m_Lists;
     LiveDoor m_Door;
-    LiveCamera m_Camera;
     HomePictures m_Pictures;
+    LiveFaces m_Faces;
     LiveStills m_Stills;
     LiveVacuum m_Vacuum;
-    // As last shown
-    Entity m_Player;
     // Home Assistant did not do something: seconds it is still said
     float m_Refused = 0.0f;
     // New devices that wait for a place (HomeWatch)

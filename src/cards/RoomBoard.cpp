@@ -65,6 +65,7 @@ void RoomBoard::Wire(const Parts& parts, const Sources& sources, TouchFeedback& 
     m_Things = &sources.things;
     m_Art = &sources.art;
     m_RoomArt = &sources.rooms;
+    m_Faces = &sources.faces;
     m_Touch = &touch;
     m_Events = std::move(events);
 
@@ -253,12 +254,12 @@ void RoomBoard::ShowFloor(int floor, bool fromTop)
 void RoomBoard::ShowNote()
 {
     SetShown(ObjectOf(m_Note), m_Items.empty());
-    SetText(m_Note, m_Page.view == View::Own || m_Page.view == View::Room
-                        ? "Nothing here yet. Tap Edit at the top to add devices."
-                    : m_House->Count() == 0         ? "No rooms yet. Tap Edit at the top to add them."
+    SetText(m_Note, m_Page.view == View::Own        ? "Nothing here yet. Tap Edit, then Show more."
+                    : m_Page.view == View::Room     ? "Everything in this room is hidden"
+                    : m_House->Count() == 0         ? "No rooms yet. They come from the areas in Home Assistant."
                     : m_Page.view == View::Lights   ? "No lights on this floor"
                     : m_Page.view == View::Heating  ? "No heating or cooling on this floor"
-                    : m_Page.view == View::Blinds   ? "No blinds yet. Tap Edit at the top to add them."
+                    : m_Page.view == View::Blinds   ? "No blinds yet"
                     : m_Page.view == View::Security ? "No locks, alarm or cameras yet"
                     : m_Page.view == View::Media    ? "Nothing that plays yet"
                                                     : "No plugs or fans on this floor");
@@ -281,7 +282,7 @@ void RoomBoard::Fill(bool fromTop)
         m_Items.push_back({ .thing = static_cast<int>(i), .size = sized ? m_Spots[i].size : TileSize::Small });
     }
     m_HasCameras = std::ranges::any_of(m_Spots, [](const Spot& s) { return DomainOf(s.ids.front()) == "camera"; });
-    if (m_Page.editing && (view != View::Home || m_House->Count() < static_cast<int>(kMaxRooms)))
+    if (m_Page.editing && Fills())
     {
         m_Items.push_back({});
     }
@@ -561,6 +562,8 @@ void RoomBoard::FillRow(Deki::Object* slot, int index)
     };
     // One that is on this row already keeps its tile: nothing on it is written
     // anew when the others make room
+    std::array<int, kTiles> had{};
+    std::ranges::transform(row.tiles, had.begin(), &Tile::item);
     for (Tile& tile : row.tiles)
     {
         tile.item = isHere(tile.item) ? tile.item : -1;
@@ -573,8 +576,14 @@ void RoomBoard::FillRow(Deki::Object* slot, int index)
             free->item = i;
         }
     }
-    for (Tile& tile : row.tiles)
+    for (size_t t = 0; t < row.tiles.size(); ++t)
     {
+        Tile& tile = row.tiles[t];
+        if (tile.item != had[t] || tile.item < 0)
+        {
+            tile.faced = false;
+            m_Faces->Leave(ObjectOf(tile.shape));
+        }
         SetShown(ObjectOf(tile.shape), tile.item >= 0);
         if (tile.item < 0)
         {
@@ -681,9 +690,7 @@ void RoomBoard::Press(const Item& item, bool badge)
 {
     if (m_Page.editing)
     {
-        // Every page but the rooms is arranged on it
-        const bool arranges = m_Page.view != View::Home && m_Page.view != View::Room;
-        if (arranges && item.thing >= 0)
+        if (Fills() && item.thing >= 0)
         {
             Pick(item.thing);
             return;
@@ -715,7 +722,7 @@ void RoomBoard::Press(const Item& item, bool badge)
 
 TileLook RoomBoard::LookOf(const Item& item) const
 {
-    return item.IsNew()     ? LookOfNew(m_Page.view == View::Home)
+    return item.IsNew()     ? LookOfNew()
            : item.thing < 0 ? Home::LookOf((*m_House)[item.room])
                             : Home::LookOf((*m_Things)[static_cast<size_t>(item.thing)]);
 }
@@ -747,13 +754,17 @@ void RoomBoard::ShowTile(Tile& tile)
     SetText(tile.corner, look.corner);
     SetShown(ObjectOf(tile.side),
              item.thing < 0 && !item.IsNew() && m_RoomArt->Put(tile.side, (*m_House)[item.room].picture));
+    for (Deki2D::TextComponent* text : { tile.name, tile.corner, tile.state })
+    {
+        SetShown(ObjectOf(text), !tile.faced);
+    }
     const bool pencil = m_Page.editing && !item.IsNew();
     m_Art->Put(tile.icon, pencil ? "pencil" : look.icon);
     // ShowPictures has the rest of a camera's
     if (!IsCamera(item))
     {
         SetTextFit(tile.state, look.says);
-        SetShown(ObjectOf(tile.badge), true);
+        SetShown(ObjectOf(tile.badge), !tile.faced || m_Page.editing);
     }
 }
 
@@ -869,6 +880,41 @@ void RoomBoard::Update(float seconds, float fadeSpeed)
             }
         }
     }
+    ShowFaces();
+}
+
+// What the large tiles show of their device, on the tiles that are there now.
+void RoomBoard::ShowFaces()
+{
+    if (!m_Clip)
+    {
+        return;
+    }
+    m_Faces->Begin(m_Page.editing);
+    for (Row& row : m_Rows)
+    {
+        for (Tile& tile : row.tiles)
+        {
+            if (!row.slot->IsActive() || tile.item < 0 || !tile.hit)
+            {
+                continue;
+            }
+            const Item& item = ItemOn(tile);
+            // On the one under the finger, while that is this one
+            const bool held = IsHeld(item);
+            Tile& on = held && m_Held.hit ? m_Held : tile;
+            const bool faced =
+                item.thing >= 0 && m_Faces->Has(SpotOf(item).ids.front(), item.size) &&
+                m_Faces->Show(SpotOf(item).ids.front(), ObjectOf(on.shape), on.hit->width, on.hit->height, *m_Clip);
+            if (on.faced != faced)
+            {
+                on.faced = faced;
+                ShowTile(on);
+                ColourTile(on);
+            }
+        }
+    }
+    m_Faces->End();
 }
 
 // Scrolls to that tile, when it is not in view.

@@ -1,10 +1,9 @@
 #include "ha/Places.h"
 
-#include "ha/Cards.h"
-
 #include <algorithm>
 #include <array>
 #include <numeric>
+#include <tuple>
 
 namespace Home
 {
@@ -140,6 +139,90 @@ std::vector<Spot> InRoom(const HomeSetup& setup, int room)
     return out;
 }
 
+TileSize SizeToStart(const HomeSetup& setup, std::string_view id)
+{
+    const std::string_view domain = DomainOf(id);
+    const bool wide = domain == "media_player" || id == kEnergyToday || (!setup.power.empty() && id == setup.power);
+    return domain == "camera" ? TileSize::Big : wide ? TileSize::Wide : TileSize::Small;
+}
+
+void AddOverview(HomeSetup& setup, size_t at)
+{
+    MenuPage page{ .kind = MenuPage::Kind::Own, .name = "Overview", .icon = "star" };
+    const bool energy = !setup.grid.empty() || !setup.solar.empty();
+    for (const std::string& id : { setup.camera, setup.media, energy ? std::string(kEnergyToday) : std::string(),
+                                   setup.power, setup.vacuum, setup.lock, setup.doorbell })
+    {
+        if (id.empty() || std::ranges::contains(page.devices, id))
+        {
+            continue;
+        }
+        page.devices.push_back(id);
+        if (const TileSize size = SizeToStart(setup, id); size != SizeOn(page, id))
+        {
+            page.sizes[id] = size;
+        }
+    }
+    if (page.devices.empty())
+    {
+        return;
+    }
+    if (setup.menu.empty())
+    {
+        setup.menu = PlainMenu();
+    }
+    at = std::min(at, setup.menu.size());
+    setup.menu.insert(setup.menu.begin() + static_cast<std::ptrdiff_t>(at), std::move(page));
+}
+
+std::vector<std::string> DevicesOn(const HomeSetup& setup, const MenuPage& page)
+{
+    return page.kind == MenuPage::Kind::Own    ? page.devices
+           : page.kind == MenuPage::Kind::Home ? std::vector<std::string>()
+                                               : Arranged(setup, page).devices;
+}
+
+namespace
+{
+// Of the menu, as somebody's own; nothing for "Home"
+MenuPage* OwnPage(HomeSetup& setup, size_t at)
+{
+    if (at >= setup.menu.size() || setup.menu[at].kind == MenuPage::Kind::Home)
+    {
+        return nullptr;
+    }
+    MenuPage& page = setup.menu[at];
+    if (page.kind != MenuPage::Kind::Own)
+    {
+        page = Arranged(setup, page);
+    }
+    return &page;
+}
+}
+
+void PutOn(HomeSetup& setup, size_t at, std::string_view id)
+{
+    MenuPage* page = OwnPage(setup, at);
+    if (!page || page->devices.size() >= kMaxPageDevices || std::ranges::contains(page->devices, id))
+    {
+        return;
+    }
+    page->devices.emplace_back(id);
+    if (const TileSize size = SizeToStart(setup, id); size != SizeOn(*page, id))
+    {
+        page->sizes[std::string(id)] = size;
+    }
+}
+
+void TakeOff(HomeSetup& setup, size_t at, std::string_view id)
+{
+    if (MenuPage* page = OwnPage(setup, at))
+    {
+        std::erase(page->devices, id);
+        page->sizes.erase(std::string(id));
+    }
+}
+
 std::string_view KeyOf(const Spot& spot)
 {
     return spot.ids.size() > 1 ? kAllLights : std::string_view(spot.ids.front());
@@ -221,7 +304,7 @@ std::string PageWith(const HomeSetup& setup, std::span<const MenuPage> menu, std
     std::iota(rooms.begin(), rooms.end(), 0);
     for (const MenuPage& page : menu)
     {
-        if (page.kind == Kind::Home || page.kind == Kind::More)
+        if (page.kind == Kind::Home)
         {
             continue;
         }
@@ -281,16 +364,19 @@ void JoinPages(const HomeSetup& before, HomeSetup& after)
     }
 }
 
+bool SameTop(const HomeSetup& a, const HomeSetup& b)
+{
+    const auto of = [](const HomeSetup& s)
+    { return std::tie(s.server, s.token, s.weather, s.vacuum, s.lock, s.power, s.grid, s.solar, s.returned); };
+    return of(a) == of(b);
+}
+
 int CountOf(const HomeSetup& setup, MenuPage::Kind kind)
 {
     using Kind = MenuPage::Kind;
     if (kind == Kind::Home || kind == Kind::Own)
     {
         return 1;
-    }
-    if (kind == Kind::More)
-    {
-        return static_cast<int>(std::ranges::count_if(kAllCards, [&setup](Card card) { return HasCard(setup, card); }));
     }
     std::vector<int> all(setup.rooms.size());
     for (size_t i = 0; i < all.size(); ++i)
@@ -338,6 +424,40 @@ TileSize Pulled(TileSize from, int wide, int tall)
                                   : (wide > 0 ? TileSize::Wide : TileSize::Small);
 }
 
+namespace
+{
+// A large tile starts on every other row only, which would leave a row empty
+// under those before it. They go in two rows then, and it stands beside them.
+// `row`: theirs. Whether they have room for that.
+bool Stack(std::vector<Cell>& cells, int row, int across)
+{
+    std::vector<Cell> moved = cells;
+    int at = row;
+    int column = 0;
+    for (Cell& cell : moved)
+    {
+        if (cell.row != row)
+        {
+            continue;
+        }
+        if (column + cell.wide > across - 2)
+        {
+            ++at;
+            column = 0;
+        }
+        if (at > row + 1 || column + cell.wide > across - 2)
+        {
+            return false;
+        }
+        cell.row = at;
+        cell.column = column;
+        column += cell.wide;
+    }
+    cells = std::move(moved);
+    return true;
+}
+}
+
 std::vector<Cell> Pack(std::span<const TileSize> sizes, int across)
 {
     std::vector<Cell> out;
@@ -368,6 +488,21 @@ std::vector<Cell> Pack(std::span<const TileSize> sizes, int across)
             {
                 cell.column = 0;
                 ++cell.row;
+            }
+        }
+        const int over = cell.row - 2;
+        if (cell.tall == 2 && over >= 0 && taken.size() == static_cast<size_t>(over) + 1 && Stack(out, over, across))
+        {
+            cell.row = over;
+            cell.column = across - 2;
+            taken.back() = 0;
+            taken.push_back(0);
+            for (const Cell& one : out)
+            {
+                if (one.row >= over)
+                {
+                    taken[static_cast<size_t>(one.row)] |= ((1u << one.wide) - 1) << one.column;
+                }
             }
         }
         taken.resize(std::max(taken.size(), static_cast<size_t>(cell.row + cell.tall)));

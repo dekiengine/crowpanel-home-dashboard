@@ -278,11 +278,13 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
         }
     }
 
-    // What the home has no more leaves the pages, the buttons and the cards
+    // What the home has no more leaves the pages and the buttons. Not what the
+    // house draws or used today: the energy page can name what the list has not
+    const auto left = [&](const std::string& id) { return id != kEnergyToday && id != next.power && gone(id); };
     for (MenuPage& page : next.menu)
     {
-        std::erase_if(page.devices, gone);
-        std::erase_if(page.sizes, [&](const auto& size) { return gone(size.first); });
+        std::erase_if(page.devices, left);
+        std::erase_if(page.sizes, [&](const auto& size) { return left(size.first); });
     }
     std::erase_if(next.scenes, [&](const ScenePlan& scene) { return gone(scene.entity); });
     for (ScenePlan& scene : next.scenes)
@@ -293,7 +295,6 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
             scene.name = std::string(device->name);
         }
     }
-    // Not what the house draws: the energy page can name one the list has not
     for (std::string* id : { &next.media, &next.weather, &next.vacuum, &next.lock, &next.doorbell, &next.camera })
     {
         if (gone(*id))
