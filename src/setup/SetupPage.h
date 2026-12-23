@@ -51,8 +51,8 @@ public:
         std::function<void(bool)> show;
         // The same for the Wi-Fi page
         std::function<void()> wifi;
-        // The page that shows is to be changed where it is (EditMode)
-        std::function<void()> change;
+        // How to change the panel, to read; the settings open again after it
+        std::function<void()> guide;
         // New devices the panel has no room for (HomeWatch): their ids
         std::function<const std::vector<std::string>&()> waiting;
         // Somebody saw those, and placed the ones they wanted

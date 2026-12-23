@@ -52,15 +52,16 @@ One thing you can change there from here: the name of a device.
 
 **Hold the menu on the left** for half a second: the page whose button you hold
 opens, ready to be changed. Or **hold a tile**: it comes off its place at once,
-and you can move it with the same finger. The gear at the top has it too, as
-**Change the page you were on**. Everything you can change gets a pencil, and
-**Done** at the top ends it:
+and you can move it with the same finger. Everything you can change gets a
+pencil, and **Done** at the top ends it. A short guide shows the first time; the
+gear at the top has it too, as **How to change your panel**:
 
 - **Drag** a tile to where you want it. The others make room. Where there are
   more tiles than fit, hold it for a moment first, as a quick move up or down
   scrolls.
 - **Pull the corner** of a tile to make it larger or smaller: one place, two side
-  by side, or two by two. Rooms, the devices inside a room and every other page
+  by side, or two by two. A frame goes with your finger, and the tile in it
+  already shows the size it will get. Rooms, the devices inside a room and every other page
   work the same.
 
 - Tap a **room** for its picture, which of its lights and devices show, and the
@@ -203,11 +204,10 @@ Put what you like together on a page: the garden, the laundry, all your cameras.
    cameras, scenes, buttons, music players, and sensors such as windows, leaks,
    the washing machine or the power it uses.
 3. To arrange the page, hold its button in the menu. Drag the tiles and pull their
-   corners, or tap one and choose below:
-   **Small**, **Wide** or **Big**, the arrows to move it, **Replace** to put
-   another device in its place, or **Remove**.
+   corners, or tap one and choose below: **Rename**, **Replace** to put another
+   device in its place, or **Remove**.
 
-Some show more when their tile is **Wide** or **Big**:
+Some show more on a larger tile:
 
 - A **music player** has the cover, the title and its buttons, and on a big tile
   how far the song is.

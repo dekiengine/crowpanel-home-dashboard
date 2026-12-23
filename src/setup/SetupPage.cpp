@@ -387,14 +387,14 @@ void SetupPage::ShowSettings(SetupView& view)
         if (!m_State.Changed())
         {
             lines.push_back({ .row = { .icon = "pencil",
-                                       .name = "Change the page you were on",
-                                       .note = "Holding the menu on the left does the same",
+                                       .name = "How to change your panel",
+                                       .note = "A short guide",
                                        .end = End::Open },
                               .tap = [this](RowTap)
                               {
-                                  const auto change = m_Events.change;
+                                  const auto guide = m_Events.guide;
                                   Close();
-                                  change();
+                                  guide();
                               } });
         }
     }

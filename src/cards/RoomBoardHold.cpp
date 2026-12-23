@@ -35,6 +35,10 @@ constexpr float kScrollSpeed = 320.0f;
 constexpr float kSlideRate = 16.0f;
 constexpr float kLandRate = 22.0f;
 constexpr float kLandMost = 0.35f;
+// The frame at a pulled corner goes this far past the largest tile, and is
+// never smaller than this part of a small one
+constexpr float kPullPast = 14.0f;
+constexpr float kPullLeast = 0.7f;
 }
 
 bool RoomBoard::IsPicked(const Item& item) const
@@ -82,7 +86,7 @@ int RoomBoard::SameItem(const Item& item, const std::string& key) const
 
 void RoomBoard::TouchDown(Point at)
 {
-    if (m_Hold.kind == Hold::Kind::Landing)
+    if (m_Hold.kind == Hold::Kind::Landing || m_Hold.kind == Hold::Kind::Fitting)
     {
         LetGo();
     }
@@ -105,6 +109,10 @@ void RoomBoard::TouchDown(Point at)
     {
         Take();
         m_Hold.kind = Hold::Kind::Sizing;
+        m_Hold.was = m_Hold.frame = SizeOf(m_Grid, m_Items[static_cast<size_t>(hold.item)].cell);
+        ShowItem(hold.item);
+        PlacePull();
+        SetShown(ObjectOf(m_Pull), true);
     }
 }
 
@@ -154,7 +162,10 @@ void RoomBoard::TouchUp()
             m_Hold.kind = Kind::Landing;
             m_Hold.seconds = 0.0f;
             break;
-        case Kind::Sizing: LetGo(); break;
+        case Kind::Sizing:
+            m_Hold.kind = Kind::Fitting;
+            m_Hold.seconds = 0.0f;
+            break;
         default: break;
     }
 }
@@ -243,6 +254,7 @@ void RoomBoard::UpdateHold(float seconds)
         case Kind::Moving: Carry(seconds); break;
         case Kind::Sizing: Pull(); break;
         case Kind::Landing: Land(seconds); break;
+        case Kind::Fitting: Fit(seconds); break;
         default: break;
     }
 }
@@ -341,9 +353,16 @@ void RoomBoard::Carry(float seconds)
     Reflow(were);
 }
 
+// The frame goes with the finger; the tile in it already has the size it would
+// get, and the others make room for that.
 void RoomBoard::Pull()
 {
     const float ppm = PixelsPerMeter();
+    const auto pulled = [](float was, float by, float one)
+    { return std::clamp(was + by, one * kPullLeast, TileGrid::Span(one, 2) + kPullPast); };
+    m_Hold.frame = { pulled(m_Hold.was.x, (m_Hold.now.x - m_Hold.down.x) * ppm, m_Hold.placeWide - kGap),
+                     pulled(m_Hold.was.y, (m_Hold.down.y - m_Hold.now.y) * ppm, m_Hold.placeTall - kGap) };
+    PlacePull();
     // A little more than a third of a tile is enough
     const auto steps = [](float pixels, float one) { return static_cast<int>(std::lround(pixels / one * 1.3f)); };
     const int wide = steps((m_Hold.now.x - m_Hold.down.x) * ppm, m_Hold.placeWide);
@@ -360,14 +379,74 @@ void RoomBoard::Pull()
     Reflow(were);
 }
 
+// Let go: the frame takes the size of the tile in it.
+void RoomBoard::Fit(float seconds)
+{
+    const Point goal = SizeOf(m_Grid, m_Items[static_cast<size_t>(m_Hold.item)].cell);
+    m_Hold.seconds += seconds;
+    if (m_Hold.seconds > kLandMost || std::hypot(goal.x - m_Hold.frame.x, goal.y - m_Hold.frame.y) < 1.5f)
+    {
+        LetGo();
+        return;
+    }
+    m_Hold.frame = { Approach(m_Hold.frame.x, goal.x, kLandRate, seconds),
+                     Approach(m_Hold.frame.y, goal.y, kLandRate, seconds) };
+    PlacePull();
+}
+
+// From the top left of the tile, wherever that is by now.
+void RoomBoard::PlacePull()
+{
+    if (!m_Pull || !m_PullFrame || !m_PullGrip)
+    {
+        return;
+    }
+    const float px = OnePixel();
+    const float width = m_Hold.frame.x * px;
+    const float height = m_Hold.frame.y * px;
+    m_Pull->width = m_PullFrame->width = width;
+    m_Pull->height = m_PullFrame->height = height;
+    m_PullGrip->SetLocalPosition(WholePixels(width * 0.5f - 16.0f * px), WholePixels(16.0f * px - height * 0.5f));
+    const Item& item = m_Items[static_cast<size_t>(m_Hold.item)];
+    const Point corner = CornerOf(m_Grid, item.cell);
+    const Deki::Object* window = m_Clip->GetOwner();
+    m_Pull->GetOwner()->SetWorldPosition(
+        WholePixels(window->GetWorldX() + (corner.x + item.off.x) * px + (width - m_Clip->width) * 0.5f),
+        WholePixels(window->GetWorldY() + m_Clip->height * 0.5f + m_Scroll->GetScrollPosition() -
+                    (corner.y + item.off.y) * px - height * 0.5f));
+}
+
+// The tile of that one shows as it is now: held or not.
+void RoomBoard::ShowItem(int item)
+{
+    EachTile(
+        [this, item](Tile& tile, const Item&)
+        {
+            if (tile.item == item)
+            {
+                ShowTile(tile);
+                ColourTile(tile);
+            }
+        });
+}
+
+Point RoomBoard::CornerOf(const TileGrid& grid, const Cell& cell)
+{
+    return { static_cast<float>(cell.column) * (grid.tileWidth + kGap),
+             static_cast<float>(cell.row) * (grid.tileHeight + kGap) };
+}
+
+Point RoomBoard::SizeOf(const TileGrid& grid, const Cell& cell)
+{
+    return { TileGrid::Span(grid.tileWidth, cell.wide), TileGrid::Span(grid.tileHeight, cell.tall) };
+}
+
 // The middle of its place, in pixels from the top left of all the tiles.
 Point RoomBoard::PlaceOf(const Item& item) const
 {
-    const Cell& cell = item.cell;
-    return { static_cast<float>(cell.column) * (m_Grid.tileWidth + kGap) +
-                 TileGrid::Span(m_Grid.tileWidth, cell.wide) * 0.5f,
-             static_cast<float>(cell.row) * (m_Grid.tileHeight + kGap) +
-                 TileGrid::Span(m_Grid.tileHeight, cell.tall) * 0.5f };
+    const Point corner = CornerOf(m_Grid, item.cell);
+    const Point size = SizeOf(m_Grid, item.cell);
+    return { corner.x + size.x * 0.5f, corner.y + size.y * 0.5f };
 }
 
 std::vector<Point> RoomBoard::PlacesNow() const
@@ -387,6 +466,15 @@ void RoomBoard::Reflow(const std::vector<Point>& were)
     for (size_t i = 0; i < m_Items.size(); ++i)
     {
         Item& item = m_Items[i];
+        if (IsSized(item))
+        {
+            // It grows from its top left, not from its middle
+            const Point was = CornerOf(before, item.cell);
+            item.cell = m_Grid.cells[i];
+            const Point now = CornerOf(m_Grid, item.cell);
+            item.off = { was.x + item.off.x - now.x, was.y + item.off.y - now.y };
+            continue;
+        }
         item.cell = m_Grid.cells[i];
         const Point at = PlaceOf(item);
         item.off = IsHeld(item) ? Point{} : Point{ were[i].x - at.x, were[i].y - at.y };
@@ -447,22 +535,14 @@ void RoomBoard::LetGo()
 {
     const bool changed = m_Hold.changed;
     const int held = m_Hold.item;
-    if (m_Hold.kind == Hold::Kind::Sizing)
+    if (m_Hold.kind == Hold::Kind::Sizing || m_Hold.kind == Hold::Kind::Fitting)
     {
         const Item& item = m_Items[static_cast<size_t>(held)];
         m_PickedRoom = item.room >= 0 ? (*m_House)[item.room].name : std::string();
         Pick(item.thing);
     }
     DropHold();
-    EachTile(
-        [this, held](Tile& tile, const Item&)
-        {
-            if (tile.item == held)
-            {
-                ShowTile(tile);
-                ColourTile(tile);
-            }
-        });
+    ShowItem(held);
     if (!changed)
     {
         return;
@@ -494,6 +574,7 @@ void RoomBoard::DropHold()
         m_Held.picture->sprite = nullptr;
     }
     SetShown(ObjectOf(m_Held.shape), false);
+    SetShown(ObjectOf(m_Pull), false);
 }
 
 }

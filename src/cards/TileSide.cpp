@@ -53,7 +53,7 @@ void TileSide::Picked(const std::function<void(int tile)>& run) const
     }
 }
 
-// Sizing, moving and taking off the picked tile. The page becomes somebody's
+// Another device for the picked tile, or none. The page becomes somebody's
 // own with the first of those.
 void TileSide::WireTools(const Parts& parts)
 {
@@ -62,38 +62,7 @@ void TileSide::WireTools(const Parts& parts)
         const std::string id = m_Needs.live.Spots()[static_cast<size_t>(tile)].ids.front();
         return m_Needs.menu.OwnPlace(m_Needs.page(), id);
     };
-    m_Tools.Wire(parts, { .size =
-                              [this, ownPlace](TileSize size)
-                          {
-                              Picked(
-                                  [&](int tile)
-                                  {
-                                      if (const int at = ownPlace(tile); at >= 0)
-                                      {
-                                          ChangeOwn([&](MenuPage& page) { page.sizes[page.devices[at]] = size; });
-                                          m_Needs.board.Pick(at);
-                                      }
-                                  });
-                          },
-                          .move =
-                              [this, ownPlace](int by)
-                          {
-                              Picked(
-                                  [&](int tile)
-                                  {
-                                      const int at = ownPlace(tile);
-                                      const int to = at + by;
-                                      if (at < 0 || to < 0 ||
-                                          to >= static_cast<int>(m_Needs.menu[m_Needs.page()].devices.size()))
-                                      {
-                                          m_Needs.board.Pick(at);
-                                          return;
-                                      }
-                                      ChangeOwn([&](MenuPage& page) { std::swap(page.devices[at], page.devices[to]); });
-                                      m_Needs.board.Pick(to);
-                                  });
-                          },
-                          .remove =
+    m_Tools.Wire(parts, { .remove =
                               [this, ownPlace]
                           {
                               Picked(
@@ -155,8 +124,7 @@ void TileSide::Inspect(int tile)
     const bool arranges = view != View::Home && view != View::Room;
     const bool picked = tile >= 0;
     const bool editing = m_Needs.editing();
-    m_Tools.Show(arranges && editing,
-                 picked && arranges ? std::optional(m_Needs.live.Spots()[tile].size) : std::nullopt,
+    m_Tools.Show(arranges && editing, picked && arranges,
                  picked && m_Needs.live.Spots()[tile].ids.front() != kEnergyToday);
     const bool inspects = picked && !editing;
     if (inspects)

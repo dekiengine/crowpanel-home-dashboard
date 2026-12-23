@@ -243,6 +243,8 @@ private:
             Sizing,
             // Let go: it glides onto its place
             Landing,
+            // The same after sizing, for the frame that went with the finger
+            Fitting,
         };
         Kind kind = Kind::None;
         // Of m_Items
@@ -261,6 +263,10 @@ private:
         TileSize from = TileSize::Small;
         float placeWide = 0.0f;
         float placeTall = 0.0f;
+        // How large the tile was, and how large the frame is that goes with the
+        // finger, in pixels
+        Point was{};
+        Point frame{};
         // The cell that was looked at last
         int row = -1;
         int column = -1;
@@ -305,18 +311,30 @@ private:
     void UpdateHold(float seconds);
     void Carry(float seconds);
     void Pull();
+    void Fit(float seconds);
+    void PlacePull();
     void Land(float seconds);
     void LetGo();
+    void ShowItem(int item);
     void DropHold();
     // The tiles where they go now, on their way there from where they were.
     void Reflow(const std::vector<Point>& were);
     std::vector<Point> PlacesNow() const;
     Point PlaceOf(const Item& item) const;
+    // Its top left there, and its size
+    static Point CornerOf(const TileGrid& grid, const Cell& cell);
+    static Point SizeOf(const TileGrid& grid, const Cell& cell);
     void PlaceHeld(Point middle);
     bool Slide(float seconds);
     bool IsHeld(const Item& item) const
     {
         return (m_Hold.kind == Hold::Kind::Moving || m_Hold.kind == Hold::Kind::Landing) && m_Hold.item >= 0 &&
+               &item == &m_Items[static_cast<size_t>(m_Hold.item)];
+    }
+    // The frame under the finger is round it, not its own
+    bool IsSized(const Item& item) const
+    {
+        return (m_Hold.kind == Hold::Kind::Sizing || m_Hold.kind == Hold::Kind::Fitting) && m_Hold.item >= 0 &&
                &item == &m_Items[static_cast<size_t>(m_Hold.item)];
     }
     bool IsPicked(const Item& item) const;
@@ -393,6 +411,10 @@ private:
     Hold m_Hold;
     // What is under the finger, over all the others
     Tile m_Held;
+    // Round the tile whose corner is pulled, as large as the finger makes it
+    Deki2D::ShapeComponent* m_Pull = nullptr;
+    Deki2D::ShapeComponent* m_PullFrame = nullptr;
+    Deki::Object* m_PullGrip = nullptr;
     bool m_HasCameras = false;
     bool m_Covered = false;
     // Covered or uncovered since the last frame: the tiles move next frame,

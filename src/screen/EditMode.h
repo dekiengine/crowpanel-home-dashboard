@@ -4,7 +4,7 @@
 // everything that can be changed, and a tap there opens the settings of that
 // one thing. The tiles, the menu and the scene buttons show their own pencils;
 // this has the line at the top, a cover over the card beside a room's tiles,
-// and the guide to all of it: shown the first time, and again from "Help".
+// and the guide to all of it: shown the first time, and again from the settings.
 
 #include "common/Parts.h"
 #include "common/Style.h"
@@ -29,14 +29,19 @@ public:
         std::function<void()> room;
         // The guide was read: it does not open by itself again
         std::function<void()> guided;
+        // The guide that was asked for (ReadGuide) is closed
+        std::function<void()> read;
     };
 
+    ~EditMode();
     // `guided`: the guide was read before.
     void Wire(const Parts& parts, bool guided, Events events);
     // `guide`: how it works shows by itself, the first time
     void Set(bool on, bool guide = true);
-    // How it works lies over the page
-    bool Guiding() const { return m_On && m_GuideOpen; }
+    // How it works, to read while nothing is being changed
+    void ReadGuide();
+    // It lies over the page
+    bool Guiding() const { return m_GuideOpen; }
     bool On() const { return m_On; }
 
     // What there is to do on the page that shows. `fills`: somebody chooses
@@ -58,6 +63,9 @@ private:
     bool m_On = false;
     bool m_Guided = false;
     bool m_GuideOpen = false;
+    bool m_Reading = false;
+    // On the screen now
+    bool m_GuideShown = false;
     Deki::Object* m_Guide = nullptr;
     float m_TipFor = 0.0f;
     Deki::Object* m_Header = nullptr;

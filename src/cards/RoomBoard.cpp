@@ -108,6 +108,10 @@ void RoomBoard::Wire(const Parts& parts, const Sources& sources, TouchFeedback& 
     m_Note = parts.Get<Deki2D::TextComponent>("Board note");
     m_Held = TileOf(parts.Find("Board held"));
     SetShown(ObjectOf(m_Held.shape), false);
+    m_Pull = parts.Get<Deki2D::ShapeComponent>("Board pull");
+    m_PullFrame = parts.Get<Deki2D::ShapeComponent>("Board pull frame");
+    m_PullGrip = parts.Find("Board pull grip");
+    SetShown(ObjectOf(m_Pull), false);
     FindFloors();
 }
 
@@ -738,7 +742,7 @@ float RoomBoard::LitOf(const Item& item) const
 void RoomBoard::ShowTile(Tile& tile)
 {
     const Item& item = ItemOn(tile);
-    SetShown(ObjectOf(tile.grip), m_Page.editing && !item.IsNew() && !IsHeld(item));
+    SetShown(ObjectOf(tile.grip), m_Page.editing && !item.IsNew() && !IsHeld(item) && !IsSized(item));
     if (IsHeld(item) && &tile != &m_Held)
     {
         // Its place is empty: it is under the finger
@@ -810,7 +814,7 @@ void RoomBoard::ColourTile(Tile& tile)
     const bool picked = IsPicked(item);
     const bool empty = IsHeld(item) && &tile != &m_Held;
     tile.shape->color = empty ? WithAlpha(kAccent, 0.12f) : picked ? kPicked : kChip;
-    SetShown(ObjectOf(tile.frame), m_Page.editing && picked);
+    SetShown(ObjectOf(tile.frame), m_Page.editing && picked && !IsSized(item));
     if (tile.grip)
     {
         tile.grip->tintColor = picked ? kAccent : kDim;

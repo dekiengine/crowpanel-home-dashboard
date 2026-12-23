@@ -2,7 +2,7 @@
 
 // What shows beside and over the tiles for the picked one: all there is to set
 // on it (Inspector), its camera over the whole page (CameraView), and, while
-// somebody changes the page, how large it is and where it goes (TileTools).
+// somebody changes the page, what is under the tiles for it (TileTools).
 
 #include "cards/CameraView.h"
 #include "cards/Inspector.h"

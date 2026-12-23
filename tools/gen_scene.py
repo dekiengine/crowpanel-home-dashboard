@@ -980,31 +980,30 @@ def build():
     bar = obj('Edit bar', SW / 2, 44)
     bar.active = False
     text('Edit title', 28, 510, 36, 'Change your panel', 'semibold', 26, parent=bar)
-    text('Edit hint', 28, 510, 63, 'Tap a pencil to change that part', 'regular', 15, DIM, parent=bar)
-    chip('Edit help', 514, 24, 594, 64, 'Help', order=1, size=15, parent=bar)
+    text('Edit hint', 28, 590, 63, 'Tap a pencil to change that part', 'regular', 15, DIM, parent=bar)
     add = rect('Edit add', 604, 24, 740, 64, CHIP, radius=20, order=1, parent=bar)
     button(add, 140, 52)
     sprite('Edit add icon', 630, 44, 'icon_plus', 22, 22, order=2, parent=add)
     text('Edit add text', 648, 738, 44, 'Show more', 'medium', 15, order=2, parent=add)
     chip('Edit all', 750, 24, 870, 64, 'Everything', order=1, size=15, parent=bar)
     chip('Edit done', 880, 24, 1000, 64, 'Done', ACCENT, DARK_TEXT, order=1, size=15, kind='semibold', parent=bar)
-    # How to change the panel: the first time, and from "Help". The shade
-    # behind it takes the taps, and one there closes it too.
+    # How to change the panel: the first time, and from the settings. The shade
+    # behind it takes the taps, and one there closes it too; the card is in it,
+    # not beside it, as both would have a tap on the card
     guide = obj('Edit guide', SW / 2, SH / 2)
     guide.active = False
     shade = rect('Edit guide shade', 0, 0, SW, SH, '#05080DC0', order=40, parent=guide)
     button(shade, SW, SH)
-    card = rect('Edit guide card', 222, 96, 802, 566, '#141C2AFF', radius=24, order=41, parent=guide)
+    card = rect('Edit guide card', 222, 96, 802, 566, '#141C2AFF', radius=24, order=41, parent=shade)
     collider(card, 580, 470)
-    text('Edit guide title', 254, 770, 128, 'How to change your panel', 'semibold', 24, order=42, parent=card)
-    text('Edit guide again', 254, 770, 156, 'Hold the menu on the left, or a tile, to get here again', 'regular', 14, DIM,
-         order=42, parent=card)
-    steps = (('pencil', 'Tap a pencil', 'Rename a page, give it another icon, or take it off'),
+    text('Edit guide title', 254, 770, 134, 'How to change your panel', 'semibold', 24, order=42, parent=card)
+    steps = (('dots', 'Hold the menu on the left', 'The page you hold opens, ready to be changed'),
+             ('pencil', 'Tap a pencil', 'Rename a page, give it another icon, or take it off'),
              ('bulb', 'Drag a tile', 'It goes where you drop it. Pull its corner to make it bigger'),
              ('plus', 'Tap Show more', 'Lights, cameras, music, energy: tick what this page shows'),
              ('house', 'Home fills itself', 'Your rooms, as Home Assistant has them. Its pencil has the rest'))
     for i, (icon, head, line) in enumerate(steps):
-        y = 200 + 70 * i
+        y = 192 + 62 * i
         dot = obj('Edit guide dot %d' % i, 282, y, card)
         shape(dot, 44, 44, ACCENT, kind='Ellipse', order=42)
         sprite('Edit guide icon %d' % i, 282, y, 'icon_' + icon, 22, 22, tint=DARK_TEXT, order=43, parent=dot)
@@ -1072,6 +1071,12 @@ def build():
          align='Center', order=3).active = False
     # The one under a finger that moves it, over all the others
     board_tile('Board held', 360, 294, 20).active = False
+    # Round a tile whose corner is pulled: as large as the finger makes it
+    pull = obj('Board pull', 360, 294)
+    shape(pull, 184, 160, '#3BC3FF24', radius=16, order=24)
+    pull.active = False
+    shape(obj('Board pull frame', 360, 294, pull), 184, 160, ACCENT, radius=16, line=3.0, order=25)
+    sprite('Board pull grip', 436, 358, 'icon_grip', 24, 24, tint=ACCENT, order=25, parent=pull)
     # The rows of tiles scroll in it; each is a room-row.scene
     scroll = obj('Board scroll', 360, 294)
     scroll.add('DekiInput::InputCollider', width=m(520), height=m(416), consumeInput=False, paddingBottom=0.0,
@@ -1167,17 +1172,11 @@ def build():
          align='Center', order=1, parent=tools)
     row = obj('Tile tools buttons', 552, 552, tools)
     row.active = False
-    for k, label in enumerate(('Small', 'Wide', 'Big')):
-        chip('Tile size %d' % k, LEFT + 116 * k, 524, LEFT + 116 * k + 106, 576, label, order=1, size=16, parent=row)
-    for name, art, cx in (('Tile back', 'icon_back', 476), ('Tile on', 'icon_forward', 550)):
-        b = rect(name, cx - 35, 524, cx + 35, 576, CHIP, radius=18, order=1, parent=row)
-        button(b, 72, 60)
-        sprite(name + ' icon', cx, 550, art, 27, 27, order=2, parent=b)
     # In Home Assistant, where its name is from
-    chip('Tile name', 594, 524, 710, 576, 'Rename', order=1, size=16, parent=row)
-    chip('Tile swap', 718, 524, 838, 576, 'Replace', order=1, size=16, parent=row)
+    chip('Tile name', 352, 524, 480, 576, 'Rename', order=1, size=16, parent=row)
+    chip('Tile swap', 488, 524, 616, 576, 'Replace', order=1, size=16, parent=row)
     # Red: it cannot be taken back (kRed in Style.h)
-    chip('Tile off', 846, 524, RIGHT, 576, 'Remove', color='#FF5C5CFF', text_color=DARK_TEXT, order=1, size=16,
+    chip('Tile off', 624, 524, 752, 576, 'Remove', color='#FF5C5CFF', text_color=DARK_TEXT, order=1, size=16,
          parent=row)
 
     # ---- Scenes: the buttons under the rooms

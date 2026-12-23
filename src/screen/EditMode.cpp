@@ -1,5 +1,6 @@
 #include "screen/EditMode.h"
 
+#include "FocusSystem.h"
 #include "common/Bounce.h"
 
 #include <algorithm>
@@ -8,13 +9,18 @@
 namespace Home
 {
 
+EditMode::~EditMode()
+{
+    // The screen can start anew under it
+    Deki2D::FocusSystem::PopScope(m_Guide);
+}
+
 void EditMode::Wire(const Parts& parts, bool guided, Events events)
 {
     m_Events = std::move(events);
     m_Guided = guided;
     m_Guide = parts.Find("Edit guide");
     SetShown(m_Guide, false);
-    parts.Button("Edit help", [this] { ShowGuide(true); });
     parts.Button("Edit guide ok", [this] { ShowGuide(false); });
     parts.Button("Edit guide shade", [this] { ShowGuide(false); });
     m_Header = parts.Find("Group header");
@@ -46,9 +52,16 @@ void EditMode::ShowPage(bool fills)
                           : "Follows Home Assistant. Drag a tile to move it");
 }
 
+void EditMode::ReadGuide()
+{
+    m_Reading = true;
+    ShowGuide(true);
+}
+
 void EditMode::ShowGuide(bool show)
 {
-    if (m_GuideOpen && !show && !m_Guided)
+    const bool closes = m_GuideOpen && !show;
+    if (closes && !m_Guided)
     {
         m_Guided = true;
         if (m_Events.guided)
@@ -57,6 +70,10 @@ void EditMode::ShowGuide(bool show)
         }
     }
     m_GuideOpen = show;
+    if (closes && std::exchange(m_Reading, false))
+    {
+        m_Events.read();
+    }
 }
 
 void EditMode::ShowRoom(bool show, const std::string& name)
@@ -71,7 +88,13 @@ void EditMode::Update(float seconds, bool free)
     m_TipFor = std::max(0.0f, m_TipFor - (free ? seconds : 0.0f));
     SetShown(m_Tip, free && m_TipFor > 0.0f);
     SetShown(m_Bar, m_On && free);
-    SetShown(m_Guide, m_GuideOpen && m_On && free);
+    if (const bool shown = m_Guide && m_GuideOpen && free; shown != m_GuideShown)
+    {
+        m_GuideShown = shown;
+        SetShown(m_Guide, shown);
+        // A touch goes to all that is under the finger: not to what is behind it
+        shown ? Deki2D::FocusSystem::PushScope(m_Guide, nullptr) : Deki2D::FocusSystem::PopScope(m_Guide);
+    }
     SetShown(m_Header, !m_On || !free);
 }
 
