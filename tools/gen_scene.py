@@ -42,7 +42,8 @@ ICON = 48.0
 ICON_ART = ('house', 'bulb', 'flame', 'blinds', 'plug', 'fan', 'dots', 'star', 'leaf', 'car', 'door', 'window', 'lock',
             'unlock', 'shield', 'camera', 'person', 'washer', 'tv', 'film', 'play', 'pause', 'bell', 'drop', 'thermo',
             'gauge', 'bolt', 'solar', 'sun', 'moon', 'cloud_sun', 'wind', 'snow', 'vacuum', 'wifi', 'spark', 'close', 'plus', 'picture',
-            'pencil', 'up', 'down', 'stop', 'prev', 'next', 'power', 'calendar', 'list', 'check', 'forward', 'back')
+            'pencil', 'up', 'down', 'stop', 'prev', 'next', 'power', 'calendar', 'list', 'check', 'forward', 'back',
+            'cloud', 'rain')
 
 # The rooms' pictures (rooms/make_rooms.py), as kRoomPictures has them, and their size
 ROOM_ART = ('sofa', 'tv', 'bed', 'kids', 'kitchen', 'dining', 'bath', 'toilet', 'desk', 'hall', 'stairs', 'washer', 'car',
@@ -911,6 +912,53 @@ def room_row():
 
 # ---------------------------------------------------------------------------
 
+def weather_page():
+    """The weather now, the next hours and the next days, over the page. A tap beside the card closes it."""
+    page = obj('Weather page', SW / 2, SH / 2)
+    page.active = False
+    shade = rect('Weather shade', 0, 0, SW, SH, '#05080DC0', order=40, parent=page)
+    button(shade, SW, SH)
+    x0, x1 = 142, 882
+    card = rect('Weather card', x0, 84, x1, 584, '#141C2AFF', radius=24, order=41, parent=shade)
+    collider(card, x1 - x0, 500)
+    left, right = x0 + 24, x1 - 24
+    back = rect('Weather back', left - 4, 100, left + 40, 144, CHIP, radius=22, order=42, parent=card)
+    button(back, 56, 56)
+    sprite('Weather back icon', left + 17, 122, 'icon_back', 24, 24, order=43, parent=back)
+    text('Weather title', left + 54, 600, 122, 'Weather', 'semibold', 22, order=42, parent=card)
+
+    sprite('Weather now icon', left + 28, 192, 'icon_cloud', 48, 48, order=42, parent=card)
+    text('Weather now', left + 66, left + 190, 192, '', 'semibold', 46, order=42, parent=card, h=60)
+    text('Weather now sky', left + 194, 600, 181, '', 'medium', 19, order=42, parent=card)
+    text('Weather now range', left + 194, 600, 206, '', 'regular', 15, '#AEB9CBFF', order=42, parent=card)
+    text('Weather now damp', 610, right, 181, '', 'regular', 15, '#AEB9CBFF', align='Right', order=42, parent=card)
+    text('Weather now wind', 610, right, 206, '', 'regular', 15, '#AEB9CBFF', align='Right', order=42, parent=card)
+
+    rect('Weather hours', left, 236, right, 354, CHIP, radius=18, order=42, parent=card)
+    text('Weather note', left + 20, right - 20, 295, '', 'regular', 15, DIM, align='Center', order=43, parent=card)
+    wide = (right - left) / 8
+    for i in range(8):
+        cx = left + wide * (i + 0.5)
+        hour = obj('Weather hour %d' % i, cx, 295, card)
+        text('Weather hour time %d' % i, cx - 40, cx + 40, 256, '', 'regular', 14, '#AEB9CBFF', align='Center', order=43,
+             parent=hour)
+        sprite('Weather hour icon %d' % i, cx, 284, 'icon_cloud', 26, 26, order=43, parent=hour)
+        text('Weather hour degrees %d' % i, cx - 40, cx + 40, 313, '', 'semibold', 17, align='Center', order=43, parent=hour)
+        text('Weather hour rain %d' % i, cx - 40, cx + 40, 335, '', 'medium', 12, '#78BEFFFF', align='Center', order=43,
+             parent=hour)
+    for i in range(5):
+        y = 385 + 41 * i
+        day = obj('Weather day %d' % i, SW / 2, y, card)
+        text('Weather day name %d' % i, left + 4, left + 130, y, '', 'medium', 16, order=42, parent=day)
+        sprite('Weather day icon %d' % i, left + 152, y, 'icon_cloud', 26, 26, order=42, parent=day)
+        text('Weather day rain %d' % i, left + 174, left + 244, y, '', 'medium', 13, '#78BEFFFF', order=42, parent=day)
+        text('Weather day low %d' % i, left + 246, left + 296, y, '', 'regular', 16, '#AEB9CBFF', align='Right', order=42,
+             parent=day)
+        rect('Weather day bar %d' % i, left + 312, y - 3, right - 62, y + 3, TRACK, radius=3, order=42, parent=day)
+        shape(obj('Weather day span %d' % i, left + 440, y, day), 60, 6, AMBER, radius=3, order=43)
+        text('Weather day high %d' % i, right - 50, right - 4, y, '', 'semibold', 16, align='Right', order=42, parent=day)
+
+
 def build():
     root_children = []
 
@@ -930,7 +978,9 @@ def build():
     # ---- Header
     group('Group header', SW / 2, 44)
     text('Greeting', 28, 300, 36, 'Hello', 'semibold', 26)
-    text('Date', 28, 300, 63, '', 'regular', 15, DIM)
+    # As far as the gear while the home cannot be reached: the door and the
+    # vacuum are not there then
+    text('Date', 28, 680, 63, '', 'regular', 15, DIM)
     # Over both, while the line under the greeting opens something (Header)
     notice = rect('Notice', 16, 16, 312, 80, CLEAR, radius=20, order=0)
     button(notice, 296, 64)
@@ -974,6 +1024,10 @@ def build():
     sprite('Weather rain', 812, 44, 'icon_rain', 28, 28, tint='#78BEFFFF', order=2).active = False
     sprite('Weather snow', 812, 44, 'icon_snow', 27, 27, tint='#C9D3E2FF', order=2).active = False
     text('Weather', 830, 876, 44, '', 'semibold', 20)
+    # The hours and days ahead (WeatherPage)
+    ahead = rect('Weather chip', 792, 20, 876, 68, CLEAR, radius=20, order=0)
+    button(ahead, 84, 48)
+    ahead.active = False
     # A tap on the clock shows the frames a second after the date.
     clock = text('Clock', 870, 998, 42, '', 'semibold', 40, align='Right', h=50)
     button(clock, 128, 50)
@@ -1015,6 +1069,8 @@ def build():
          'regular', 14, DIM, order=42, parent=card, h=44)
     chip('Edit guide ok', 616, 490, 770, 536, 'Got it', ACCENT, DARK_TEXT, order=42, size=16, kind='semibold',
          parent=card)
+
+    weather_page()
 
     # Once, for somebody new here
     tip = rect('Edit tip', 322, 26, 682, 62, ACCENT, radius=18, order=32)

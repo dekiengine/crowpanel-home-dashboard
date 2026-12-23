@@ -127,7 +127,8 @@ void MediaCard::ShowParts()
         SetShown(ObjectOf(level), m_Playing);
     }
     const bool idle = m_Track.title.empty();
-    SetTextFit(m_Title, !m_Track.known    ? std::string("No answer")
+    SetTextFit(m_Title, !m_Track.heard    ? std::string()
+                        : !m_Track.known  ? std::string("No answer")
                         : !idle           ? m_Track.title
                         : m_Track.playing ? std::string("Playing")
                                           : std::string("Nothing playing"));

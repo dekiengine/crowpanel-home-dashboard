@@ -105,6 +105,8 @@ std::optional<Opening::Kind> OpeningOf(std::string_view domain, std::string_view
 
 struct Details
 {
+    // The home cannot be reached
+    bool rests = false;
     struct Bar
     {
         Level level = Level::Light;

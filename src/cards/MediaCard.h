@@ -28,6 +28,8 @@ public:
     // What the player is doing.
     struct Track
     {
+        // Home Assistant said something of it
+        bool heard = false;
         bool known = false;
         bool playing = false;
         // It can be told to play or to pause

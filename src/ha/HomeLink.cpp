@@ -190,6 +190,7 @@ bool HomeLink::Call(ServiceCall call)
 {
     if (m_State != LinkState::Online)
     {
+        m_Dropped = true;
         return false;
     }
     const std::lock_guard lock(m_Mutex);
@@ -372,6 +373,7 @@ void HomeLink::Tend()
     {
         SendCalls();
         SendLook();
+        SendWatch();
         SendMedia();
         SendNote();
         if (now >= m_EnergyAt)
@@ -498,6 +500,41 @@ void HomeLink::ReadList(const JsonView& message, bool event)
     m_HasNews = true;
 }
 
+void HomeLink::Watch(std::optional<std::string> weather)
+{
+    const std::lock_guard lock(m_Mutex);
+    if (weather != m_Watch)
+    {
+        m_Watch = std::move(weather);
+        m_WatchChanged = true;
+    }
+}
+
+void HomeLink::SendWatch()
+{
+    std::optional<std::string> weather;
+    {
+        const std::lock_guard lock(m_Mutex);
+        if (!std::exchange(m_WatchChanged, false))
+        {
+            return;
+        }
+        weather = m_Watch;
+    }
+    for (int* id : { &m_HourlyId, &m_DailyId })
+    {
+        if (const int old = std::exchange(*id, 0); old != 0)
+        {
+            Say(UnsubscribeMessage(m_NextId++, old));
+        }
+        if (weather)
+        {
+            *id = m_NextId++;
+            Say(ForecastMessage(*id, *weather, id == &m_DailyId));
+        }
+    }
+}
+
 bool HomeLink::Media(MediaAsk ask)
 {
     if (m_State != LinkState::Online)
@@ -611,9 +648,11 @@ void HomeLink::ReadMessage(const JsonView& message)
         // Asked again on the new link
         m_LookId = 0;
         m_Looking.reset();
+        m_HourlyId = m_DailyId = 0;
         {
             const std::lock_guard lock(m_Mutex);
             m_LookChanged = m_Look.has_value();
+            m_WatchChanged = m_Watch.has_value();
         }
         Subscribe();
         // Three ids in a row: a device, what it is part of, or an area changed
@@ -650,6 +689,25 @@ void HomeLink::ReadMessage(const JsonView& message)
         }
         m_HasNews = m_HasNews || !touched.empty();
         SetOnline();
+        return;
+    }
+    if (id != 0 && (id == m_HourlyId || id == m_DailyId) && (type == "event" || type == "result"))
+    {
+        const bool daily = id == m_DailyId;
+        const bool none = type == "result" && !message["success"].Bool();
+        // A subscription begun says nothing yet: its events do
+        if (type == "event" || none)
+        {
+            ForecastNews news =
+                none ? ForecastNews{ .daily = daily, .none = true } : ReadForecast(message["event"], daily);
+            if (none)
+            {
+                (daily ? m_DailyId : m_HourlyId) = 0;
+            }
+            const std::lock_guard lock(m_Mutex);
+            m_News.forecasts.push_back(std::move(news));
+            m_HasNews = true;
+        }
         return;
     }
     if (id != 0 && id == m_LookId && m_Looking && (type == "event" || type == "result"))

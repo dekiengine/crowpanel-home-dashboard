@@ -85,7 +85,7 @@ void SceneBar::Load(const std::vector<std::string>& names)
         m_Suits[s] = used ? IconFor(names[s]) : kPlusIcon;
         if (m_Names[s])
         {
-            m_Names[s]->SetColor(used ? kText : kDim);
+            m_Names[s]->SetColor(used && !m_Rests ? kText : kDim);
         }
     }
     ShowIcons();
@@ -99,6 +99,18 @@ void SceneBar::ShowIcons()
         for (int k = 0; k < kIcons; ++k)
         {
             SetShown(m_Icons[s][k], k == icon);
+        }
+    }
+}
+
+void SceneBar::Rest(bool rests)
+{
+    m_Rests = rests;
+    for (int s = 0; s < kScenes; ++s)
+    {
+        if (m_Names[s])
+        {
+            m_Names[s]->SetColor(s < m_Used && !rests ? kText : kDim);
         }
     }
 }

@@ -23,6 +23,12 @@ void LiveDoor::Tap()
     }
 }
 
+void LiveDoor::Rest(bool rests)
+{
+    m_Rests = rests;
+    SetShown(m_Chip, !rests && m_Known && m_Lock.state != "locked");
+}
+
 void LiveDoor::Show(const Entity* lock)
 {
     if (!lock)
@@ -33,7 +39,7 @@ void LiveDoor::Show(const Entity* lock)
     m_Known = lock->Available();
     const std::string& state = m_Lock.state;
     // Only what there is to see to
-    SetShown(m_Chip, m_Known && state != "locked");
+    SetShown(m_Chip, !m_Rests && m_Known && state != "locked");
     SetText(m_Text, state == "locking"     ? "Locking..."
                     : state == "unlocking" ? "Unlocking..."
                     : state == "jammed"    ? "Jammed"

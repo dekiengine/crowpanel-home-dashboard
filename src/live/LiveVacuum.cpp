@@ -17,6 +17,13 @@ void LiveVacuum::Wire(const Parts& parts, const HomeSetup& setup, HomeLink& link
     SetShown(m_Chip, false);
 }
 
+void LiveVacuum::Rest(bool rests)
+{
+    m_Rests = rests;
+    const Entity now = m_Vacuum;
+    Show(&now);
+}
+
 void LiveVacuum::Show(const Entity* vacuum)
 {
     if (!vacuum)
@@ -27,7 +34,7 @@ void LiveVacuum::Show(const Entity* vacuum)
     const std::string& state = m_Vacuum.state;
     const bool trouble = state == "error";
     const bool out = state == "cleaning" || state == "returning" || state == "paused";
-    SetShown(m_Chip, vacuum->Available() && (out || trouble));
+    SetShown(m_Chip, !m_Rests && vacuum->Available() && (out || trouble));
     std::string says = trouble                ? "Needs help"
                        : state == "cleaning"  ? "Cleaning"
                        : state == "returning" ? "Going home"

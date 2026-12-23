@@ -50,6 +50,11 @@ constexpr const char* kOtherFloor = "Other";
 const Deki::Color kBadgeOff(40, 50, 68);
 const Deki::Color kTold(214, 221, 232);
 
+// While the home cannot be reached: how much of its colour a tile gives up, and
+// how fast it does, a second
+constexpr float kRestDims = 0.6f;
+constexpr float kRestSpeed = 2.0f;
+
 // Nothing to set on it but to run it: a tap anywhere does.
 bool OnlyRuns(const Spot& spot)
 {
@@ -727,9 +732,19 @@ void RoomBoard::Press(const Item& item, bool badge)
 
 TileLook RoomBoard::LookOf(const Item& item) const
 {
-    return item.IsNew()     ? LookOfNew()
-           : item.thing < 0 ? Home::LookOf((*m_House)[item.room])
-                            : Home::LookOf((*m_Things)[static_cast<size_t>(item.thing)]);
+    if (item.IsNew())
+    {
+        return LookOfNew();
+    }
+    const ThingState* thing = item.thing >= 0 ? &(*m_Things)[static_cast<size_t>(item.thing)] : nullptr;
+    const House::Room* room = thing ? nullptr : &(*m_House)[item.room];
+    TileLook look = thing ? Home::LookOf(*thing) : Home::LookOf(*room);
+    if (m_Rests && (thing ? !thing->known : room->hasLight && !room->lightKnown))
+    {
+        // Nobody can answer now: the line at the top says so for all of them
+        look.says.clear();
+    }
+    return look;
 }
 
 float RoomBoard::LitOf(const Item& item) const
@@ -770,6 +785,15 @@ void RoomBoard::ShowTile(Tile& tile)
     {
         SetTextFit(tile.state, look.says);
         SetShown(ObjectOf(tile.badge), !tile.faced || m_Page.editing);
+    }
+}
+
+void RoomBoard::Rest(bool rests)
+{
+    if (m_Rests != rests)
+    {
+        m_Rests = rests;
+        EachTile([this](Tile& tile, const Item&) { ShowTile(tile); });
     }
 }
 
@@ -832,15 +856,20 @@ void RoomBoard::ColourTile(Tile& tile)
         return;
     }
     // Full as soon as the light is on: it is the switch
-    const float on = std::min(1.0f, item.shown / kLitLeast);
+    const float lit = std::min(1.0f, item.shown / kLitLeast);
+    const float on = lit * (1.0f - kRestDims * m_Rest);
+    if (tile.name)
+    {
+        tile.name->SetColor(Mix(kText, kDim, kRestDims * m_Rest));
+    }
     tile.badge->color = Mix(kBadgeOff, LookOf(item).colour, on);
     if (tile.icon)
     {
-        tile.icon->tintColor = Mix(kDim, Deki::Color(24, 28, 36), on);
+        tile.icon->tintColor = Mix(kDim, Deki::Color(24, 28, 36), lit);
     }
     // What a sensor says is all there is to it
     const ThingState* thing = item.thing >= 0 ? &(*m_Things)[static_cast<size_t>(item.thing)] : nullptr;
-    tile.state->SetColor(Mix(kDim, kTold, thing && thing->known && !thing->taps ? 1.0f : on));
+    tile.state->SetColor(Mix(kDim, kTold, thing && thing->known && !thing->taps ? 1.0f - m_Rest : on));
 }
 
 void RoomBoard::Update(float seconds, float fadeSpeed)
@@ -858,6 +887,7 @@ void RoomBoard::Update(float seconds, float fadeSpeed)
     UpdateHold(seconds);
     const bool sliding = Slide(seconds);
     const float step = fadeSpeed * 0.67f * seconds;
+    const float rest = std::exchange(m_Rest, MoveTowards(m_Rest, m_Rests ? 1.0f : 0.0f, kRestSpeed * seconds));
     const bool settling = m_Settle.Running();
     m_Settle.Update(seconds);
     for (Row& row : m_Rows)
@@ -878,7 +908,7 @@ void RoomBoard::Update(float seconds, float fadeSpeed)
             {
                 PutTile(tile, item);
             }
-            if (const float goal = LitOf(item); item.shown != goal)
+            if (const float goal = LitOf(item); item.shown != goal || rest != m_Rest)
             {
                 item.shown = MoveTowards(item.shown, goal, step);
                 ColourTile(tile);

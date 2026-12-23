@@ -18,6 +18,8 @@ public:
     void Wire(const Parts& parts, const HomeSetup& setup, LiveLocks& locks);
     // Nothing while Home Assistant has not said.
     void Show(const Entity* lock);
+    // The home cannot be reached: it is not there then.
+    void Rest(bool rests);
 
 private:
     void Tap();
@@ -31,6 +33,7 @@ private:
     Deki2D::TextComponent* m_Text = nullptr;
     Deki2D::SpriteComponent* m_LockIcon = nullptr;
     Deki2D::SpriteComponent* m_UnlockIcon = nullptr;
+    bool m_Rests = false;
 };
 
 }

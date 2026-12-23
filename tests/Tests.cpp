@@ -13,6 +13,7 @@
 #include "ha/Details.h"
 #include "ha/Entity.h"
 #include "ha/FindHome.h"
+#include "ha/Forecast.h"
 #include "ha/Glides.h"
 #include "ha/Travels.h"
 #include "ha/HomeLink.h"
@@ -25,6 +26,7 @@
 #include "ha/HomeSync.h"
 #include "ha/NewDevices.h"
 #include "ha/PanelMenu.h"
+#include "ha/Reach.h"
 #include "ha/RoomPicture.h"
 #include "ha/Thing.h"
 #include "ha/Words.h"
@@ -644,6 +646,61 @@ void TestLists()
               R"("media_content_id":"media-source://media_source/local/song.mp3","media_content_type":"audio/mpeg")");
 }
 
+void TestReach()
+{
+    Reach reach;
+    // Starting: there is nothing to keep showing
+    reach.Update(0.1f, LinkState::Connecting, false, "");
+    CHECK(reach.Rests() && !reach.Here() && reach.Says() == "Looking for your Wi-Fi");
+    reach.Update(0.1f, LinkState::Connecting, true, "");
+    CHECK(reach.Says() == "Connecting to your home");
+    reach.Update(0.1f, LinkState::Online, true, "18:42");
+    CHECK(reach.Here() && !reach.Rests() && reach.Says().empty());
+    // A short gap shows nothing, but a touch is answered
+    reach.Update(Reach::kGapSeconds - 1.0f, LinkState::Unreachable, true, "18:42");
+    CHECK(!reach.Here() && !reach.Rests() && reach.Says().empty());
+    reach.Tell();
+    CHECK(reach.Says() == "Can't reach your home right now");
+    reach.Update(2.0f, LinkState::Unreachable, true, "18:43");
+    CHECK(reach.Rests() && reach.Telling());
+    reach.Update(Reach::kToldSeconds, LinkState::Unreachable, true, "18:43");
+    CHECK(!reach.Telling() && reach.Says() == "Reconnecting");
+    reach.Update(0.1f, LinkState::Unreachable, false, "18:43");
+    CHECK(reach.Says() == "Looking for your Wi-Fi");
+    reach.Update(Reach::kAgeSeconds, LinkState::Unreachable, true, "19:00");
+    CHECK(reach.Says() == "As it was at 18:42");
+    reach.Update(0.1f, LinkState::Online, true, "19:01");
+    CHECK(reach.Here() && !reach.Rests() && reach.Says().empty());
+    // The next gap counts from nought
+    reach.Update(1.0f, LinkState::Unreachable, true, "19:01");
+    CHECK(!reach.Rests());
+    // The clock was never set
+    Reach dark;
+    dark.Update(0.1f, LinkState::Online, true, "");
+    dark.Update(Reach::kAgeSeconds, LinkState::Unreachable, true, "");
+    CHECK(dark.Says() == "Reconnecting");
+}
+
+void TestForecast()
+{
+    const std::string asked = ForecastMessage(9, "weather.home", true);
+    const JsonView ask = JsonView::Parse(asked);
+    CHECK(ask["id"].Number() == 9.0 && ask["type"].Text() == "weather/subscribe_forecast");
+    CHECK(ask["entity_id"].Text() == "weather.home" && ask["forecast_type"].Text() == "daily");
+    const std::string days = R"({"type":"daily","forecast":[
+        {"datetime":"2026-12-24T11:00:00+00:00","condition":"rainy","temperature":7.4,"templow":2.1,"precipitation":3.2},
+        {"datetime":"nonsense","condition":"sunny"},
+        {"datetime":"2026-12-25T11:00:00+00:00","condition":"sunny","temperature":9,"templow":null,"precipitation_probability":42}]})";
+    const ForecastNews news = ReadForecast(JsonView::Parse(days), true);
+    CHECK(news.daily && !news.none && news.steps.size() == 2);
+    CHECK(news.steps[0].at == 1798110000 && news.steps[0].condition == "rainy" && Near(*news.steps[0].low, 2.1f));
+    CHECK(RainText(news.steps[0], "mm") == "3.2 mm" && RainText(news.steps[1], "mm") == "40%");
+    CHECK(!news.steps[1].low && RainText({ .rain = 0.04f }, "mm").empty() && RainText({ .chance = 1.0f }, "").empty());
+    CHECK(ReadForecast(JsonView::Parse(R"({"type":"daily","forecast":null})"), true).steps.empty());
+    CHECK(SkyWords("partlycloudy") == "Partly cloudy" && SkyWords("new one").empty());
+    CHECK(SkyIcon("sunny") == "sun" && SkyIcon("new one") == "cloud");
+}
+
 void TestCalls()
 {
     const std::string on = CallMessage(7, LightsOn({ "light.a", "light.b" }, 40, 2700));
@@ -967,6 +1024,7 @@ public:
     std::atomic<int> signIns{ 0 };
     // How often it was asked what the devices say
     std::atomic<int> asks{ 0 };
+    std::atomic<int> forecasts{ 0 };
     std::atomic<int> refusals{ 0 };
     std::atomic<bool> revoked{ false };
 
@@ -1106,6 +1164,19 @@ private:
                                                            : std::string("deki 2026-12-15T00:00:00+01:00 "
                                                                          "2026-12-15T10:00:00+01:00 10")) +
                         ",\"listeners\":{}}}");
+                }
+                else if (type == "weather/subscribe_forecast")
+                {
+                    // It has none by the hour
+                    const bool daily = m["forecast_type"].Text() == "daily";
+                    ++forecasts;
+                    say("{\"id\":" + id + ",\"type\":\"result\",\"success\":" + (daily ? "true" : "false") + "}");
+                    if (daily)
+                    {
+                        say("{\"id\":" + id +
+                            ",\"type\":\"event\",\"event\":{\"type\":\"daily\",\"forecast\":[{\"datetime\":"
+                            "\"2026-12-24T11:00:00+00:00\",\"condition\":\"rainy\",\"temperature\":7}]}}");
+                    }
                 }
                 else if (type == "get_config")
                 {
@@ -1360,6 +1431,24 @@ void TestLink()
         CHECK(time == (ServerTime{ .offset = 3600, .now = 1765843200 }));
         CHECK(home.signIns == 1);
 
+        // The weather to come, while it is wanted
+        std::vector<ForecastNews> weather;
+        link.Watch("weather.home");
+        link.Watch("weather.home");
+        CHECK(Wait(
+            [&]
+            {
+                if (auto news = link.TakeNews())
+                {
+                    weather.insert(weather.end(), news->forecasts.begin(), news->forecasts.end());
+                }
+                return weather.size() == 2;
+            }));
+        CHECK(weather.size() == 2 && weather[0].none && !weather[0].daily);
+        CHECK(weather.size() == 2 && weather[1].daily && weather[1].steps.size() == 1);
+        CHECK(home.forecasts == 2);
+        link.Watch({});
+
         // The same home set up another way: the link stays up, and tells anew
         // what the devices say and the time
         HomeSetup other = Sample();
@@ -1398,7 +1487,9 @@ void TestLink()
     }
     CHECK(Wait([&] { return link.State() == LinkState::Unreachable; }));
     // Must not happen later, when it is back
+    link.TakeDropped();
     CHECK(!link.Call(LightsOn({ "light.a" }, {}, {})));
+    CHECK(link.TakeDropped() && !link.TakeDropped());
     {
         FakeHome home(18123);
         home.holdsDevices = true;
@@ -3242,6 +3333,8 @@ int main()
     TestColours();
     TestMoreDevices();
     TestLists();
+    TestReach();
+    TestForecast();
     TestMjpeg();
     TestPlainJpeg();
     TestEnergy();

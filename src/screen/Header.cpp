@@ -18,6 +18,7 @@ void Header::Wire(const Parts& parts, Taps taps)
     parts.Button("Settings chip", std::move(taps.settings));
     m_NoticeTap = ObjectOf(parts.Button("Notice", std::move(taps.notice)));
     SetShown(m_NoticeTap, false);
+    m_WeatherTap = ObjectOf(parts.Button("Weather chip", std::move(taps.weather)));
     m_WifiIcons = { parts.Find("Wifi chip off"), parts.Find("Wifi chip low"), parts.Find("Wifi chip mid"),
                     parts.Find("Wifi chip full") };
     m_WifiDot = parts.Get<Deki2D::ShapeComponent>("Wifi chip dot");
@@ -42,6 +43,7 @@ void Header::ShowWeather(std::optional<float> degrees, Sky sky)
         return;
     }
     SetText(m_Weather, std::format("{}°", std::lround(*degrees)));
+    SetShown(m_WeatherTap, true);
     if (sky != m_ShownSky)
     {
         m_ShownSky = sky;
@@ -56,6 +58,7 @@ void Header::HideWeather()
 {
     m_ShownSky.reset();
     SetText(m_Weather, "");
+    SetShown(m_WeatherTap, false);
     for (Deki::Object* icon : m_WeatherIcons)
     {
         SetShown(icon, false);
@@ -73,6 +76,15 @@ void Header::SetNotice(const std::string& notice, bool opens)
         {
             m_Date->SetColor(notice.empty() ? kDim : kWarm);
         }
+    }
+}
+
+void Header::SetQuiet(const std::string& line)
+{
+    if (line != m_Quiet)
+    {
+        m_Quiet = line;
+        m_ShownSecond = -1;
     }
 }
 
@@ -106,8 +118,12 @@ void Header::ShowClock(const HomeClock& clock, const WiFiPage& wifi)
     {
         m_ShownSecond = now.second;
         m_ShownReal = clock.IsReal();
-        const std::string date = !m_Notice.empty() ? m_Notice
-                                 : m_ShownReal     ? HomeClock::Date(now) : wifi.Says();
+        std::string date = !m_Notice.empty() ? m_Notice : m_ShownReal ? HomeClock::Date(now) : wifi.Says();
+        if (!m_Quiet.empty() && m_Notice.empty())
+        {
+            // Without a date the Wi-Fi's own words are there: one of the two
+            date = m_ShownReal ? date + "  ·  " + m_Quiet : m_Quiet;
+        }
         SetText(m_Date, m_ShowFps ? std::format("{}  ·  {} fps", date, m_Fps) : date);
     }
 }

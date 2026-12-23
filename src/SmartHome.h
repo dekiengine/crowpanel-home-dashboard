@@ -38,6 +38,7 @@
 #include "screen/ScreenSettings.h"
 #include "screen/TouchFeedback.h"
 #include "screen/Welcome.h"
+#include "screen/WeatherPage.h"
 #include "screen/WiFiPage.h"
 #include "setup/SetupPage.h"
 
@@ -147,6 +148,7 @@ private:
     Home::HomeClock m_Clock;
     Home::Header m_Header;
     Home::Pages m_Pages;
+    Home::WeatherPage m_WeatherPage;
     Home::Rail m_Rail;
     Home::IconArt m_Art;
     Home::RoomArt m_RoomArt;

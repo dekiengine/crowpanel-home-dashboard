@@ -51,7 +51,7 @@ public:
     void ShowDay(const EnergyDay& day);
     // `now`: seconds since 1970, when this device knows. `watts`: what the
     // house draws, if the meter says.
-    void Update(float seconds, std::optional<double> now, std::optional<float> watts);
+    void Update(float seconds, std::optional<double> now, std::optional<float> watts, bool rests);
 
 private:
     // As in the scene

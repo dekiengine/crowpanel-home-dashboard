@@ -77,25 +77,34 @@ void HomeClock::Update(float seconds)
 void HomeClock::Read()
 {
     m_SinceRead = 0.0f;
-    const std::time_t now = std::time(nullptr);
+    m_Seconds = static_cast<int64_t>(std::time(nullptr));
 #ifdef ESP_PLATFORM
-    m_Real = now >= kFirstReal && m_Offset;
-    m_Now = m_Real ? At(static_cast<int64_t>(now) + *m_Offset) : Time{};
+    m_Real = m_Seconds >= kFirstReal && m_Offset;
 #else
+    m_Real = true;
+#endif
+    m_Now = m_Real ? Of(m_Seconds) : Time{};
+}
+
+HomeClock::Time HomeClock::Of(int64_t seconds) const
+{
+#ifdef ESP_PLATFORM
+    return At(seconds + m_Offset.value_or(0));
+#else
+    const auto at = static_cast<std::time_t>(seconds);
     std::tm local{};
 #ifdef _WIN32
-    localtime_s(&local, &now);
+    localtime_s(&local, &at);
 #else
-    localtime_r(&now, &local);
+    localtime_r(&at, &local);
 #endif
-    m_Real = true;
-    m_Now = { .year = local.tm_year + 1900,
-              .month = local.tm_mon + 1,
-              .day = local.tm_mday,
-              .weekday = local.tm_wday,
-              .hour = local.tm_hour,
-              .minute = local.tm_min,
-              .second = local.tm_sec };
+    return { .year = local.tm_year + 1900,
+             .month = local.tm_mon + 1,
+             .day = local.tm_mday,
+             .weekday = local.tm_wday,
+             .hour = local.tm_hour,
+             .minute = local.tm_min,
+             .second = local.tm_sec };
 #endif
 }
 

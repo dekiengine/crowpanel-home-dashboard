@@ -39,6 +39,8 @@ public:
     void Start(HomePictures& pictures, const std::string& server, const std::string& token);
     // Those that show now.
     void Show(const std::vector<Want>& wants);
+    // The home cannot be reached: why there is none is known.
+    void Rest(bool rests) { m_Rests = rests; }
     // Whether there is a new picture, or word that there is none.
     bool Update(float seconds);
     // Of one that shows; nothing while there is none. It stays until the next
@@ -75,6 +77,7 @@ private:
     // Shown until this frame, and until the one before
     std::vector<std::unique_ptr<Deki2D::Sprite>> m_Old;
     std::vector<std::unique_ptr<Deki2D::Sprite>> m_Older;
+    bool m_Rests = false;
 };
 
 }

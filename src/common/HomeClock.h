@@ -49,6 +49,8 @@ public:
     bool IsReal() const { return m_Real; }
 
     const Time& Now() const { return m_Now; }
+    // The same in seconds since 1970; nothing while there is none.
+    std::optional<int64_t> Seconds() const { return m_Real ? std::optional(m_Seconds) : std::nullopt; }
 
     // "18:42", or empty.
     std::string Text() const;
@@ -59,8 +61,10 @@ public:
     // "Good morning", "Good afternoon" and so on.
     static std::string_view Greeting(int hour);
 
-    // `seconds` since 1970, where the home is.
+    // `seconds` since 1970, counted where the home is.
     static Time At(int64_t seconds);
+    // The time where the home is, at `seconds` since 1970 in Greenwich.
+    Time Of(int64_t seconds) const;
 
 private:
     void Read();
@@ -68,6 +72,7 @@ private:
     float m_SinceRead = 0.0f;
     Time m_Now;
     bool m_Real = false;
+    int64_t m_Seconds = 0;
     // Seconds ahead of Greenwich
     std::optional<int> m_Offset;
     // Home Assistant set the board's clock, not the internet

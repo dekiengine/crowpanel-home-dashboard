@@ -305,9 +305,9 @@ void Inspector::ShowHead()
     SetTextFit(m_Name, m_Thing.name);
     // What it is goes here, not into its name
     const std::string kind(m_Details.kind);
-    SetTextFit(m_Info, kind.empty() || kind == m_Thing.says ? m_Thing.says
-                       : m_Thing.says.empty()               ? kind
-                                                            : kind + " · " + m_Thing.says);
+    // Nobody can answer while the home cannot be reached
+    const std::string says = m_Details.rests && !m_Thing.known ? std::string() : m_Thing.says;
+    SetTextFit(m_Info, kind.empty() || kind == says ? says : says.empty() ? kind : kind + " · " + says);
 }
 
 bool Inspector::OnlySwitches() const
@@ -398,7 +398,7 @@ void Inspector::Place()
         }
     }
     SetShown(ObjectOf(m_Note), !any && !d.camera);
-    SetText(m_Note, d.known ? "" : "It does not answer");
+    SetText(m_Note, d.known || d.rests ? "" : "It does not answer");
 }
 
 void Inspector::ShowBars()

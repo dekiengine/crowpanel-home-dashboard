@@ -33,6 +33,8 @@ public:
 
     // A pencil on each, and a tap changes it.
     void ShowEdit(bool edit);
+    // The home cannot be reached: their names are dim.
+    void Rest(bool rests);
 
     // The button whose scene ran, or none: a light set by hand since.
     void Mark(std::optional<int> button) { m_Current = button; }
@@ -49,6 +51,7 @@ private:
     // The icon that suits each
     std::array<int, kScenes> m_Suits{};
     bool m_Editing = false;
+    bool m_Rests = false;
     // How many are in use, and how long each has been held
     int m_Used = 0;
     std::function<void(int)> m_Edit;

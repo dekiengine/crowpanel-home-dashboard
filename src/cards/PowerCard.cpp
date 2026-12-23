@@ -62,9 +62,9 @@ void PowerCard::Place(const FaceFrame& frame)
     }
 }
 
-void PowerCard::Update(float seconds, std::optional<float> watts)
+void PowerCard::Update(float seconds, std::optional<float> watts, bool rests)
 {
-    SetText(m_Label, watts ? "Power now" : "The power meter does not answer");
+    SetText(m_Label, watts || rests ? "Power now" : "The power meter does not answer");
     if (!watts)
     {
         m_ShownWatts.reset();
@@ -76,6 +76,10 @@ void PowerCard::Update(float seconds, std::optional<float> watts)
     {
         m_ShownWatts = rounded;
         SetText(m_Text, std::format("{:.2f} kW", rounded / 1000.0f));
+    }
+    if (rests)
+    {
+        return;
     }
     // A point every 5 s: four minutes on the line.
     constexpr float kStep = 5.0f;

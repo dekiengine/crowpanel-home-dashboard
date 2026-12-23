@@ -122,14 +122,33 @@ void LiveHome::Changed()
     m_TilesChanged();
 }
 
+bool LiveHome::Gets()
+{
+    if (m_Reach.Here())
+    {
+        return true;
+    }
+    m_Reach.Tell();
+    m_TilesChanged();
+    return false;
+}
+
 void LiveHome::TapTile(int tile)
 {
+    if (!Gets())
+    {
+        return;
+    }
     m_Tiles.Tap(tile);
     Changed();
 }
 
 void LiveHome::SwitchTile(int tile, bool on)
 {
+    if (!Gets())
+    {
+        return;
+    }
     m_Things.Switch(Spots()[static_cast<size_t>(tile)].ids, on);
     Changed();
 }
@@ -138,6 +157,7 @@ Details LiveHome::DetailsFor(int tile) const
 {
     const Spot& spot = Spots()[static_cast<size_t>(tile)];
     Details details = DetailsOf(spot, m_Things.All());
+    details.rests = m_Resting;
     const auto open = std::ranges::find(details.bars, Level::Open, &Details::Bar::level);
     if (open != details.bars.end())
     {
@@ -158,30 +178,50 @@ void LiveHome::Settle(int tile)
 
 void LiveHome::SetLevel(int tile, Level level, float percent)
 {
+    if (!Gets())
+    {
+        return;
+    }
     m_Things.SetLevel(Spots()[static_cast<size_t>(tile)].ids, level, percent);
     Changed();
 }
 
 void LiveHome::SetTone(int tile, int tone)
 {
+    if (!Gets())
+    {
+        return;
+    }
     m_Things.SetTone(Spots()[static_cast<size_t>(tile)].ids, tone);
     Changed();
 }
 
 void LiveHome::SetTint(int tile, const Swatch& colour)
 {
+    if (!Gets())
+    {
+        return;
+    }
     m_Things.SetTint(Spots()[static_cast<size_t>(tile)].ids, colour);
     Changed();
 }
 
 void LiveHome::SetTarget(int tile, float degrees)
 {
+    if (!Gets())
+    {
+        return;
+    }
     m_Things.SetTarget(Spots()[static_cast<size_t>(tile)].ids.front(), degrees);
     Changed();
 }
 
 void LiveHome::SetMode(int tile, const std::string& mode)
 {
+    if (!Gets())
+    {
+        return;
+    }
     const std::string& id = Spots()[static_cast<size_t>(tile)].ids.front();
     if (DomainOf(id) == "alarm_control_panel")
     {
@@ -198,6 +238,10 @@ void LiveHome::SetMode(int tile, const std::string& mode)
 
 void LiveHome::Do(int tile, Act act)
 {
+    if (!Gets())
+    {
+        return;
+    }
     const std::string& id = Spots()[static_cast<size_t>(tile)].ids.front();
     const bool asks = Tiles()[static_cast<size_t>(tile)].asks && (act == Act::Open || act == Act::Sound);
     // An automation's tap switches it; its Run runs it
@@ -214,12 +258,20 @@ void LiveHome::Do(int tile, Act act)
 
 void LiveHome::SwitchLights(int room, bool on)
 {
+    if (!Gets())
+    {
+        return;
+    }
     m_Things.Switch(m_Setup.rooms[static_cast<size_t>(room)].lights, on);
     Changed();
 }
 
 void LiveHome::MoveBlinds(bool open)
 {
+    if (!Gets())
+    {
+        return;
+    }
     for (const NamedEntity& blind : m_Setup.blinds)
     {
         m_Things.Do(blind.entity, open ? Act::Open : Act::Close);
@@ -228,6 +280,10 @@ void LiveHome::MoveBlinds(bool open)
 
 void LiveHome::RunScene(int i)
 {
+    if (!Gets())
+    {
+        return;
+    }
     if (static_cast<size_t>(i) < m_Setup.scenes.size())
     {
         const ScenePlan& scene = m_Setup.scenes[i];
@@ -256,8 +312,17 @@ void LiveHome::SetScenes(std::vector<ScenePlan> scenes)
 // ---------------------------------------------------------------------------
 // From Home Assistant to the panel
 
-void LiveHome::Update(float seconds, const HomeLink::News* news)
+void LiveHome::Update(float seconds, const HomeLink::News* news, bool network, const std::string& time)
 {
+    m_Reach.Update(seconds, m_Link->State(), network, time);
+    if (m_Link->TakeDropped())
+    {
+        m_Reach.Tell();
+    }
+    if (m_Reach.Rests() != m_Resting)
+    {
+        Rest(m_Reach.Rests());
+    }
     if (m_Things.Update(seconds))
     {
         Changed();
@@ -294,7 +359,7 @@ void LiveHome::Update(float seconds, const HomeLink::News* news)
             *watts *= 1000.0f;
         }
     }
-    m_Faces.Update(seconds, Clock(), watts);
+    m_Faces.Update(seconds, Clock(), watts, m_Resting);
     if (m_Tiles.Update(seconds))
     {
         m_TilesChanged();
@@ -377,26 +442,37 @@ void LiveHome::ShowWeather()
 
 void LiveHome::ShowNotice()
 {
-    switch (m_Link->State())
+    Header& header = m_Panel->header;
+    const bool signsIn = m_Link->State() == LinkState::BadToken;
+    header.SetQuiet(signsIn ? std::string() : m_Reach.Says());
+    if (signsIn)
     {
-        case LinkState::Unreachable: m_Panel->header.SetNotice("Home Assistant offline · retrying"); break;
-        case LinkState::BadToken: m_Panel->header.SetNotice("Home Assistant: sign in again"); break;
-        case LinkState::Connecting: m_Panel->header.SetNotice("Connecting to Home Assistant..."); break;
-        default:
-            if (m_Refused > 0.0f)
-            {
-                m_Panel->header.SetNotice("Home Assistant could not do that");
-            }
-            else if (m_Waiting > 0)
-            {
-                m_Panel->header.SetNotice(NewDevicesText(m_Waiting) + " · tap to see", true);
-            }
-            else
-            {
-                m_Panel->header.SetNotice({});
-            }
-            break;
+        // It does not come back by itself
+        header.SetNotice("Home Assistant: sign in again");
+    }
+    else if (m_Reach.Here() && m_Refused > 0.0f)
+    {
+        header.SetNotice("Home Assistant could not do that");
+    }
+    else if (m_Reach.Here() && m_Waiting > 0)
+    {
+        header.SetNotice(NewDevicesText(m_Waiting) + " · tap to see", true);
+    }
+    else
+    {
+        header.SetNotice({});
     }
 }
 
+// The door and the vacuum are there while there is something to see to: that
+// is not known now.
+void LiveHome::Rest(bool rests)
+{
+    m_Resting = rests;
+    m_Stills.Rest(rests);
+    m_Panel->scenes.Rest(rests);
+    m_Door.Rest(rests);
+    m_Vacuum.Rest(rests);
+    m_TilesChanged();
+}
 }

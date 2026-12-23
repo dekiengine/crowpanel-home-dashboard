@@ -106,6 +106,8 @@ public:
         // The tiles that show, in their new order and sizes
         std::function<void(const std::vector<Placed>& tiles)> arrange;
     };
+    // The home cannot be reached: the tiles show how it was, dimmer.
+    void Rest(bool rests);
 
     struct Sources
     {
@@ -416,6 +418,10 @@ private:
     Deki2D::ShapeComponent* m_PullFrame = nullptr;
     Deki::Object* m_PullGrip = nullptr;
     bool m_HasCameras = false;
+    // The home cannot be reached; and how far the tiles are on the way to
+    // showing it, 0 to 1
+    bool m_Rests = false;
+    float m_Rest = 0.0f;
     bool m_Covered = false;
     // Covered or uncovered since the last frame: the tiles move next frame,
     // not in the middle of the tap that did it

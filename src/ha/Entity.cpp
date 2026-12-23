@@ -36,7 +36,8 @@ void TakeAttribute(Entity& e, std::string_view key, const JsonView& value)
         std::string_view key;
         std::string Entity::* field;
     };
-    static constexpr std::array<Number, 28> kNumbers{ {
+    static constexpr std::array<Number, 29> kNumbers{ {
+        { "wind_speed", &Entity::wind },
         { "min", &Entity::least },
         { "max", &Entity::most },
         { "step", &Entity::stride },
@@ -66,7 +67,9 @@ void TakeAttribute(Entity& e, std::string_view key, const JsonView& value)
         { "media_position", &Entity::played },
         { "battery_level", &Entity::battery },
     } };
-    static constexpr std::array<Words, 18> kWords{ {
+    static constexpr std::array<Words, 20> kWords{ {
+        { "wind_speed_unit", &Entity::windUnit },
+        { "precipitation_unit", &Entity::unit },
         { "mode", &Entity::option },
         { "source", &Entity::option },
         { "installed_version", &Entity::installed },

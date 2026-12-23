@@ -129,7 +129,9 @@ void SmartHome::Wire()
     m_RoomArt.Wire(parts);
     m_Header.Wire(parts, { .wifiChip = [this] { m_Pages.ShowWifi(!m_Pages.WifiWanted()); },
                            .settings = [this] { m_SetupPage.Open(SetupPage::At::Settings); },
-                           .notice = [this] { m_SetupPage.Open(SetupPage::At::New); } });
+                           .notice = [this] { m_SetupPage.Open(SetupPage::At::New); },
+                           .weather = [this] { m_WeatherPage.Open(m_Live.WeatherId()); } });
+    m_WeatherPage.Wire(parts, m_Art, m_Link);
     WireEdit(parts);
     m_Pages.Wire(parts, m_HasHome, [this] { m_WifiPage.Opened(); });
     m_WifiPage.Wire(parts);
@@ -394,7 +396,8 @@ void SmartHome::Refresh()
 bool SmartHome::TilesFree() const
 {
     return m_HasHome && !m_SetupPage.IsOpen() && !m_Pages.SetupWanted() && !m_Pages.WifiWanted() &&
-           !m_ArtScreen.IsUp() && !m_ArtScreen.IsDark() && !m_Edit.Guiding() && !m_SceneKeeper.IsOpen();
+           !m_ArtScreen.IsUp() && !m_ArtScreen.IsDark() && !m_Edit.Guiding() && !m_WeatherPage.IsOpen() &&
+           !m_SceneKeeper.IsOpen();
 }
 
 // Any touch (or click, or key) wakes the panel, and a touch ripples where it
@@ -690,7 +693,13 @@ void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
     }
     // Not while somebody is at it: three seconds after the last touch
     m_Watch.Update(seconds, news, m_SetupPage.IsOpen() || m_SceneKeeper.IsOpen() || m_Idle < 3.0f);
-    m_Live.Update(seconds, news);
+    m_Live.Update(seconds, news, m_WifiPage.IsOnline(), m_Clock.Text());
+    m_Board.Rest(m_Live.Rests());
+    if (m_ArtScreen.IsUp() || m_Pages.SetupWanted() || m_Pages.WifiWanted())
+    {
+        m_WeatherPage.Close();
+    }
+    m_WeatherPage.Update(news, m_Live.Weather(), m_Live.Rests(), m_Clock);
     m_SceneKeeper.Update(seconds);
     m_Rail.Update(seconds);
     const int hour = m_Clock.Now().hour;

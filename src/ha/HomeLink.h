@@ -10,6 +10,7 @@
 
 #include "ha/Entity.h"
 #include "ha/FindHome.h"
+#include "ha/Forecast.h"
 #include "ha/HomeSetup.h"
 #include "ha/Lists.h"
 #include "ha/MediaFolder.h"
@@ -114,6 +115,8 @@ public:
         std::vector<CallAnswer> answers{};
         // Of the list asked for (Look), each time it changes
         std::optional<ListAnswer> list{};
+        // The weather to come (Watch), by the hour, by the day or both
+        std::vector<ForecastNews> forecasts{};
         // What it was asked about its Media (Media)
         std::vector<MediaAnswer> media{};
         // What the panel left there to be kept (Keep), each time the link is
@@ -143,6 +146,8 @@ public:
     // Has it done as soon as it can be. Dropped while not online, which is the
     // false: a light must not switch minutes later, when the link is back.
     bool Call(ServiceCall call);
+    // Whether one was dropped since this was last asked.
+    bool TakeDropped() { return m_Dropped.exchange(false); }
 
     LinkState State() const { return m_State; }
 
@@ -157,6 +162,10 @@ public:
     // A list to have in the news while it is wanted, and again as it changes;
     // nothing to stop. One at a time.
     void Look(std::optional<ListAsk> ask);
+
+    // The weather to come, in the news while it is wanted and again as it
+    // changes: the entity it is of, or nothing to stop.
+    void Watch(std::optional<std::string> weather);
 
     // What is in a folder of its Media, or where a picture there is. The answer
     // is in the news, also when the link goes first. False while not online:
@@ -181,6 +190,7 @@ private:
     // The list wanted, asked anew when it changed or the link is new
     void SendLook();
     void ReadList(const JsonView& message, bool event);
+    void SendWatch();
     void SendMedia();
     void SendNote();
     void AskEnergy();
@@ -221,6 +231,9 @@ private:
     // The list being asked for, and the id it went out with
     std::optional<ListAsk> m_Looking;
     int m_LookId = 0;
+    // The ids the weather by the hour and by the day went out with
+    int m_HourlyId = 0;
+    int m_DailyId = 0;
     // The server's clock, and when it said it: a calendar's events are from
     // now. The board's own may not be set.
     std::optional<ServerTime> m_ServerTime;
@@ -240,6 +253,7 @@ private:
     // Shared.
     std::atomic<bool> m_Stop{ false };
     std::atomic<bool> m_Network{ false };
+    std::atomic<bool> m_Dropped{ false };
     std::atomic<LinkState> m_State{ LinkState::Off };
     std::mutex m_Mutex;
     // Under m_Mutex
@@ -249,6 +263,8 @@ private:
     std::optional<SetupJob> m_Job;
     std::optional<ListAsk> m_Look;
     bool m_LookChanged = false;
+    std::optional<std::string> m_Watch;
+    bool m_WatchChanged = false;
     // The setup to go on with (Change)
     std::optional<HomeSetup> m_Next;
     // For a screen that knows nothing yet

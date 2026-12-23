@@ -8,6 +8,7 @@
 #include "ha/Details.h"
 #include "ha/HomeLink.h"
 #include "ha/Kept.h"
+#include "ha/Reach.h"
 #include "home/House.h"
 #include "live/HomePictures.h"
 #include "live/LiveDoor.h"
@@ -46,8 +47,14 @@ public:
                std::function<void(int room)> changed);
     // Other rooms and devices, with the same at the top (SameTop).
     void Change(const HomeSetup& setup);
-    // `news`: from the link, when there is some.
-    void Update(float seconds, const HomeLink::News* news);
+    // `news`: from the link, when there is some. `network`: the panel is in its
+    // Wi-Fi. `time`: what the clock says.
+    void Update(float seconds, const HomeLink::News* news, bool network, const std::string& time);
+    // The home cannot be reached: what shows is how it was.
+    bool Rests() const { return m_Reach.Rests(); }
+    // The weather outside, once it is known
+    const Entity* Weather() const { return Find(m_Setup.weather); }
+    const std::string& WeatherId() const { return m_Setup.weather; }
     // How many new devices wait for a place: the header says so
     void SetWaiting(size_t count) { m_Waiting = count; }
 
@@ -96,12 +103,18 @@ private:
     void TakeDay(const EnergyDay& day);
     void ShowWeather();
     void ShowNotice();
+    // Whether the home gets what somebody does now. If not the panel says so,
+    // and shows what is.
+    bool Gets();
+    void Rest(bool rests);
     const Entity* Find(std::string_view id) const { return m_Things.Find(id); }
     // Somebody set something: the panel shows it at once.
     void Changed();
 
     HomeSetup m_Setup;
     LiveThings m_Things;
+    Reach m_Reach;
+    bool m_Resting = false;
     HomeLink* m_Link = nullptr;
     std::optional<Panel> m_Panel;
     std::function<void(int)> m_Changed;

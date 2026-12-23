@@ -15,12 +15,15 @@ public:
     void Wire(const Parts& parts, const HomeSetup& setup, HomeLink& link);
     // Nothing while Home Assistant has not said.
     void Show(const Entity* vacuum);
+    // The home cannot be reached: it is not there then.
+    void Rest(bool rests);
 
 private:
     Entity m_Vacuum;
     Deki::Object* m_Chip = nullptr;
     Deki2D::TextComponent* m_Text = nullptr;
     Deki2D::SpriteComponent* m_Icon = nullptr;
+    bool m_Rests = false;
 };
 
 }

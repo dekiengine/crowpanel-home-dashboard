@@ -24,7 +24,7 @@ public:
     void Place(const FaceFrame& frame);
     // The number and the line only as they are measured. Nothing when the
     // meter does not say.
-    void Update(float seconds, std::optional<float> watts);
+    void Update(float seconds, std::optional<float> watts, bool rests);
 
 private:
     Deki2D::TextComponent* m_Text = nullptr;

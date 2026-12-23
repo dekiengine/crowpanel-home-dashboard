@@ -28,6 +28,8 @@ public:
         std::function<void()> settings;
         // The notice, while it opens something
         std::function<void()> notice;
+        // The weather outside, while it shows
+        std::function<void()> weather;
     };
     void Wire(const Parts& parts, Taps taps);
     // The degrees outside, such as "12°"; empty while they are not known.
@@ -48,6 +50,8 @@ public:
     // A line in place of the date, about something in the way; empty for none.
     // `opens`: a tap on it does something.
     void SetNotice(const std::string& notice, bool opens = false);
+    // A quiet line after the date; empty for none.
+    void SetQuiet(const std::string& line);
     void ShowFps(bool show) { m_ShowFps = show; m_ShownSecond = -1; }
 
 private:
@@ -73,6 +77,8 @@ private:
     std::array<Deki::Object*, 6> m_WeatherIcons{};
     std::optional<Sky> m_ShownSky;
     std::string m_Notice;
+    std::string m_Quiet;
+    Deki::Object* m_WeatherTap = nullptr;
     Deki::Object* m_NoticeTap = nullptr;
 
     bool m_ShowFps = false;

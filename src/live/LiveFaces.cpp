@@ -179,10 +179,11 @@ void LiveFaces::CancelInput()
 
 void LiveFaces::Command(int which, std::string_view command)
 {
-    const Music& music = m_Music[static_cast<size_t>(which)];
-    if (!m_Rests && music.player)
+    Music& music = m_Music[static_cast<size_t>(which)];
+    if (!m_Rests && music.player && !m_Link->Call(PlayerCall(music.place.id, *music.player, command)))
     {
-        m_Link->Call(PlayerCall(music.place.id, *music.player, command));
+        // It did not happen: the card is to show what is
+        music.player.reset();
     }
 }
 
@@ -219,6 +220,7 @@ void LiveFaces::ShowPlayer(int which, std::optional<double> now)
     music.player = *player;
     MediaCard::Track track;
     track.known = player->Available();
+    track.heard = true;
     track.playing = player->state == "playing";
     track.player = Drawable(player->name);
     track.title = Drawable(player->title);
@@ -242,7 +244,8 @@ void LiveFaces::ShowDay(const EnergyDay& day)
     m_Energy.ShowDay(day, m_Solar);
 }
 
-void LiveFaces::Update(float seconds, std::optional<double> now, std::optional<float> watts)
+// `rests`: the home cannot be reached, and nobody knows how far a song is.
+void LiveFaces::Update(float seconds, std::optional<double> now, std::optional<float> watts, bool rests)
 {
     for (int i = 0; i < kMusic; ++i)
     {
@@ -257,12 +260,12 @@ void LiveFaces::Update(float seconds, std::optional<double> now, std::optional<f
         {
             ShowPlayer(i, now);
         }
-        if (!music.place.id.empty())
+        if (!music.place.id.empty() && !rests)
         {
             music.card.Update(seconds);
         }
     }
-    m_Power.Update(seconds, watts);
+    m_Power.Update(seconds, watts, rests);
 }
 
 }

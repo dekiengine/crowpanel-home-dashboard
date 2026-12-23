@@ -18,7 +18,7 @@ namespace Home
 class IconArt
 {
 public:
-    static constexpr size_t kCount = 51;
+    static constexpr size_t kCount = 53;
     // The rest are not for somebody to pick
     static constexpr size_t kToPick = 36;
     static constexpr std::string_view NameOf(size_t icon) { return kNames[icon]; }
@@ -45,12 +45,11 @@ public:
 private:
     // The same as ICON_ART in gen_scene.py
     static constexpr std::array<std::string_view, kCount> kNames{
-        "house",  "bulb",   "flame", "blinds", "plug",   "fan",    "dots",      "star", "leaf",
-        "car",    "door",   "window", "lock",  "unlock", "shield", "camera",    "person", "washer",
-        "tv",     "film",   "play",  "pause",  "bell",   "drop",   "thermo",    "gauge", "bolt",
-        "solar",  "sun",    "moon",  "cloud_sun", "wind", "snow",  "vacuum",    "wifi", "spark",
-        "close",  "plus",   "picture", "pencil", "up",    "down",   "stop",    "prev",   "next", "power",
-        "calendar", "list", "check", "forward", "back",
+        "house",  "bulb",  "flame",    "blinds", "plug",   "fan",     "dots",   "star",  "leaf",      "car",  "door",
+        "window", "lock",  "unlock",   "shield", "camera", "person",  "washer", "tv",    "film",      "play", "pause",
+        "bell",   "drop",  "thermo",   "gauge",  "bolt",   "solar",   "sun",    "moon",  "cloud_sun", "wind", "snow",
+        "vacuum", "wifi",  "spark",    "close",  "plus",   "picture", "pencil", "up",    "down",      "stop", "prev",
+        "next",   "power", "calendar", "list",   "check",  "forward", "back",   "cloud", "rain",
     };
     static constexpr size_t kStar = 7;
     static_assert(kNames[kStar] == "star");

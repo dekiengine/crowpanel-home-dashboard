@@ -112,6 +112,9 @@ struct Entity
     std::optional<float> features;
 
     std::optional<float> battery;
+    // A weather's; its rain is in `unit`
+    std::optional<float> wind{};
+    std::string windUnit{};
     std::string unit;
     // What kind of sensor or cover it is: "door", "moisture", "garage"...
     std::string cls{};

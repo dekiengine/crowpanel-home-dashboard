@@ -206,6 +206,10 @@ std::string_view LiveStills::Says(const Want& want) const
     {
         return {};
     }
+    if (m_Rests)
+    {
+        return "Not connected";
+    }
     switch (still->trouble)
     {
         case Trouble::None: return "Getting the picture...";
