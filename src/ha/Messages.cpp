@@ -55,7 +55,8 @@ const std::string_view kShortListTemplate =
               "'script','switch','fan','input_boolean','humidifier','water_heater'] or (s.domain == 'sensor' and "
               "s.attributes.get('device_class') in ['temperature','humidity','power','energy']) or (s.domain == "
               "'binary_sensor' and s.attributes.get('device_class') in ['door','window','garage_door','moisture',"
-              "'smoke','occupancy','motion','sound',none]) or (s.domain == 'event' and s.attributes.get('device_class') == "
+              "'smoke','gas','carbon_monoxide','occupancy','motion','sound',none]) or (s.domain == 'event' and "
+              "s.attributes.get('device_class') == "
               "'doorbell')");
 
 #undef HOME_LIST

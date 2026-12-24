@@ -9,6 +9,7 @@
 #include "ha/HomeLink.h"
 #include "ha/Kept.h"
 #include "ha/Reach.h"
+#include "ha/Warnings.h"
 #include "home/House.h"
 #include "live/HomePictures.h"
 #include "live/LiveDoor.h"
@@ -55,6 +56,8 @@ public:
     // The weather outside, once it is known
     const Entity* Weather() const { return Find(m_Setup.weather); }
     const std::string& WeatherId() const { return m_Setup.weather; }
+    // Water, smoke or gas at home
+    Warnings& Warned() { return m_Warnings; }
     // How many new devices wait for a place: the header says so
     void SetWaiting(size_t count) { m_Waiting = count; }
 
@@ -113,6 +116,7 @@ private:
 
     HomeSetup m_Setup;
     LiveThings m_Things;
+    Warnings m_Warnings;
     Reach m_Reach;
     bool m_Resting = false;
     HomeLink* m_Link = nullptr;

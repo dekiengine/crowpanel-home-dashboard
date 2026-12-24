@@ -99,13 +99,14 @@ on the first page, keeps what you changed. Only a new name for a
 device changes Home Assistant. Something new at home has to be in Home Assistant first, and
 then it is on the panel by itself.
 
-The gear at the top has all the settings, in four parts:
+The gear at the top has all the settings, in five parts:
 
 - **Pages and rooms**: the rooms, the pages of the menu, the scene buttons, the
   weather, lock and vacuum at the top of the screen, the blinds, and the meters
   that count for the energy.
 - **Screen**: how bright it is, what it does at night, and the art it shows while
   nobody uses it.
+- **Warnings**: which sensors for water, smoke and gas the panel warns of.
 - **Connection**: Wi-Fi and Home Assistant.
 - **Help and reset**: the short guide, and **Reset to default**. That puts the
   pages, tiles and settings of the panel back as they came, after it has asked.
@@ -259,6 +260,23 @@ panel asks for it. It sends it to Home Assistant once and does not keep it. Do
 you not want to type it each time? Then set a default code for the lock in Home
 Assistant, in the lock's own settings. Know that anybody at the panel can open
 the door then.
+
+### Water, smoke and gas
+
+A leak sensor that gets wet, or a smoke or gas alarm that goes off, takes the
+whole screen: what it is, in which room and since when. It comes up over
+everything, also when the screen is off at night. **I have seen it** puts it
+away.
+
+- While it goes on, the line under the greeting keeps saying so in red. Tap that
+  to see the warning again.
+- If it is over before anybody saw it, the warning stays and says so.
+- There is nothing to set up. The panel takes the sensors of the kinds moisture,
+  smoke, gas and carbon monoxide from Home Assistant, also those you hid. To get
+  no warning from one, such as a rain sensor, take its tick away under
+  **Warnings** in the settings.
+- It makes no sound. It needs Home Assistant and your Wi-Fi to work, so it is no
+  replacement for a smoke alarm that is loud by itself.
 
 ## Good to know
 

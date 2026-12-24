@@ -2,6 +2,7 @@
 
 #include "ha/NewDevices.h"
 #include "ha/Places.h"
+#include "ha/Warnings.h"
 
 #include <algorithm>
 #include <utility>
@@ -277,6 +278,21 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
             next.loose = std::move(rest);
         }
     }
+
+    // Hidden or not: that a tile is not wanted says nothing of a leak
+    std::vector<NamedEntity> alarms;
+    for (const ListedDevice& d : devices)
+    {
+        if (DangerOf(d.id, d.cls) && alarms.size() < kMaxAlarms)
+        {
+            alarms.push_back({ .name = std::string(list.RoomOf(d)), .entity = std::string(d.id) });
+        }
+    }
+    if (whole || !alarms.empty())
+    {
+        next.alarms = std::move(alarms);
+    }
+    std::erase_if(next.muted, gone);
 
     // What the home has no more leaves the pages and the buttons. Not what the
     // house draws or used today: the energy page can name what the list has not

@@ -65,7 +65,7 @@ void Header::HideWeather()
     }
 }
 
-void Header::SetNotice(const std::string& notice, bool opens)
+void Header::SetNotice(const std::string& notice, bool opens, bool alarms)
 {
     SetShown(m_NoticeTap, opens);
     if (notice != m_Notice)
@@ -74,7 +74,7 @@ void Header::SetNotice(const std::string& notice, bool opens)
         m_ShownSecond = -1;
         if (m_Date)
         {
-            m_Date->SetColor(notice.empty() ? kDim : kWarm);
+            m_Date->SetColor(notice.empty() ? kDim : alarms ? kRed : kWarm);
         }
     }
 }

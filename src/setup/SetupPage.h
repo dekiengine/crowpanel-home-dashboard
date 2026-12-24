@@ -142,9 +142,10 @@ private:
     void ShowNew(SetupView& view);
     // The new devices, each to choose where it shows
     std::vector<SetupLine> NewLines();
-    // All there is to set, in four parts
+    // All there is to set, in five parts
     void ShowSettings(SetupView& view);
     void ShowScreen(SetupView& view);
+    void ShowWarnings(SetupView& view);
     void ShowConnection(SetupView& view);
     void ShowHelp(SetupView& view);
     SetupLine SignInLine();

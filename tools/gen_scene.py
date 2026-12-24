@@ -814,6 +814,8 @@ def inspector(panel):
 
 # What the panel shows while nobody uses it, over everything (ArtScreen)
 ART = 70
+# And over that
+WARNING = 80
 
 
 def art_page():
@@ -957,6 +959,30 @@ def weather_page():
         rect('Weather day bar %d' % i, left + 312, y - 3, right - 62, y + 3, TRACK, radius=3, order=42, parent=day)
         shape(obj('Weather day span %d' % i, left + 440, y, day), 60, 6, AMBER, radius=3, order=43)
         text('Weather day high %d' % i, right - 50, right - 4, y, '', 'semibold', 16, align='Right', order=42, parent=day)
+
+
+def warning_page():
+    """Water, smoke or gas: over everything, also the art. Only its button puts it away."""
+    page = obj('Warning page', SW / 2, SH / 2)
+    page.active = False
+    back = obj('Warning back', SW / 2, SH / 2, page)
+    shape(back, SW, SH + PAST * 2, '#3A0E14FF', order=WARNING)
+    collider(back, SW, SH + PAST * 2)
+    cx = SW / 2
+    ring = obj('Warning ring', cx, 126, page)
+    shape(ring, 116, 116, '#FF5C5C00', kind='Ellipse', order=WARNING + 1)
+    dot = obj('Warning dot', cx, 126, page)
+    shape(dot, 116, 116, '#FF5C5CFF', kind='Ellipse', order=WARNING + 2)
+    for art in ('drop', 'flame', 'cloud'):
+        sprite('Warning ' + art, cx, 126, 'large_' + art, 78, 78, tint=WHITE, order=WARNING + 3, parent=page).active = False
+    text('Warning what', 40, SW - 40, 252, '', 'semibold', 56, align='Center', order=WARNING + 2, parent=page, h=72)
+    text('Warning where', 112, SW - 112, 314, '', 'semibold', 30, align='Center', order=WARNING + 2, parent=page, h=42)
+    text('Warning since', 112, SW - 112, 354, '', 'regular', 18, '#E3C4C8FF', align='Center', order=WARNING + 2,
+         parent=page)
+    text('Warning advice', 40, SW - 40, 408, '', 'medium', 22, align='Center', order=WARNING + 2, parent=page, h=34)
+    text('Warning more', 112, SW - 112, 446, '', 'medium', 17, AMBER, align='Center', order=WARNING + 2, parent=page)
+    chip('Warning seen', cx - 150, 486, cx + 150, 550, 'I have seen it', TEXT, DARK_TEXT, order=WARNING + 2, size=20,
+         kind='semibold', parent=page)
 
 
 def build():
@@ -1263,6 +1289,7 @@ def build():
         r.active = False
 
     art_page()
+    warning_page()
 
     app = obj('App', SW / 2, SH / 2)
     app.add('SmartHome', fadeSpeed=6.0)

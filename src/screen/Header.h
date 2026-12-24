@@ -48,8 +48,8 @@ public:
     void ShowWeather(std::optional<float> degrees, Sky sky);
     void HideWeather();
     // A line in place of the date, about something in the way; empty for none.
-    // `opens`: a tap on it does something.
-    void SetNotice(const std::string& notice, bool opens = false);
+    // `opens`: a tap on it does something. `alarms`: in red.
+    void SetNotice(const std::string& notice, bool opens = false, bool alarms = false);
     // A quiet line after the date; empty for none.
     void SetQuiet(const std::string& line);
     void ShowFps(bool show) { m_ShowFps = show; m_ShownSecond = -1; }

@@ -102,6 +102,7 @@ void LiveHome::Change(const HomeSetup& setup)
     m_Setup.token.clear();
     m_Panel->house.Load(setup.rooms);
     m_Faces.Change(setup);
+    m_Warnings.Look(m_Setup, m_Things.All(), {});
     if (scenes)
     {
         m_Panel->scenes.Load(NamesOf(setup.scenes));
@@ -330,6 +331,7 @@ void LiveHome::Update(float seconds, const HomeLink::News* news, bool network, c
     if (news)
     {
         Take(*news);
+        m_Warnings.Look(m_Setup, m_Things.All(), time);
     }
     if (const std::optional<std::string> learned = m_Things.LearnedBlinds())
     {
@@ -445,7 +447,11 @@ void LiveHome::ShowNotice()
     Header& header = m_Panel->header;
     const bool signsIn = m_Link->State() == LinkState::BadToken;
     header.SetQuiet(signsIn ? std::string() : m_Reach.Says());
-    if (signsIn)
+    if (m_Warnings.GoesOn())
+    {
+        header.SetNotice(Drawable(m_Warnings.Notice()) + " · tap to see", true, true);
+    }
+    else if (signsIn)
     {
         // It does not come back by itself
         header.SetNotice("Home Assistant: sign in again");

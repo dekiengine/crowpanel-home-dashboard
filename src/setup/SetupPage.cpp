@@ -3,10 +3,12 @@
 #include "common/Style.h"
 #include "ha/Places.h"
 #include "ha/Thing.h"
+#include "ha/Warnings.h"
 #include "ha/Words.h"
 
 #include <algorithm>
 #include <format>
+#include <optional>
 #include <utility>
 
 namespace Home
@@ -382,6 +384,10 @@ void SetupPage::ShowSettings(SetupView& view)
         part("house", "Pages and rooms", "Also scene buttons, weather, blinds and energy", &SetupPage::ShowMain);
     }
     part("sun", "Screen", "Brightness, night and art", &SetupPage::ShowScreen);
+    if (home)
+    {
+        part("bell", "Warnings", "Water, smoke and gas", &SetupPage::ShowWarnings);
+    }
     part("wifi", "Connection", "Wi-Fi and Home Assistant", &SetupPage::ShowConnection);
     if (home)
     {
@@ -398,6 +404,43 @@ void SetupPage::ShowScreen(SetupView& view)
                                    .value = m_Art.Summary(),
                                    .end = SetupRow::End::Open },
                           .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { m_Art.ShowArt(v); }); } });
+}
+
+// The sensors that light the panel up when they go off.
+void SetupPage::ShowWarnings(SetupView& view)
+{
+    view.title = "Warnings";
+    const bool any = !m_State.draft.alarms.empty();
+    view.note = [any]
+    {
+        return std::string(any ? "When one of these goes off, the panel lights up and says so. It makes no sound."
+                               : "Home Assistant has no leak, smoke or gas sensor yet. One you add there comes here.");
+    };
+    CloseButtons(view);
+    std::vector<SetupLine> lines;
+    for (const NamedEntity& alarm : m_State.draft.alarms)
+    {
+        const ListedDevice* device = m_State.home.Find(alarm.entity);
+        const std::optional<Danger> danger = device ? DangerOf(device->id, device->cls) : std::nullopt;
+        std::vector<std::string>& muted = m_State.draft.muted;
+        const auto off = std::ranges::find(muted, alarm.entity);
+        lines.push_back({ .row = { .icon = std::string(danger ? DangerIcon(*danger) : "bell"),
+                                   .name = m_State.NameOf(alarm.entity),
+                                   .note = !alarm.name.empty() ? alarm.name
+                                           : danger            ? std::string(DangerWord(*danger))
+                                                               : std::string(),
+                                   .end = SetupRow::End::Tick,
+                                   .ticked = off == muted.end() },
+                          .tap = [this, id = alarm.entity](RowTap)
+                          {
+                              if (std::erase(m_State.draft.muted, id) == 0)
+                              {
+                                  m_State.draft.muted.push_back(id);
+                              }
+                              m_Screens.Redraw();
+                          } });
+    }
+    m_Screens.LinesOf(view, std::move(lines));
 }
 
 // Out of the settings to something else on the panel; not while there is

@@ -170,6 +170,11 @@ struct HomeSetup
     // In no area, and not on the panel when it began to follow the home: off
     // until Home Assistant has it in an area, or somebody shows it
     std::vector<std::string> parked{};
+    // The sensors that warn of water, smoke or gas (Warnings.h), each with its
+    // room's name, wherever they are and whatever is hidden
+    std::vector<NamedEntity> alarms{};
+    // Those of them somebody wants no warning from
+    std::vector<std::string> muted{};
 
     bool Configured() const { return !server.empty() && !token.empty(); }
     // Every entity named, each once.
@@ -187,6 +192,7 @@ inline constexpr size_t kMaxRoomTiles = 64;
 inline constexpr size_t kMaxKept = 400;
 inline constexpr size_t kMaxHidden = 400;
 inline constexpr size_t kMaxLoose = 96;
+inline constexpr size_t kMaxAlarms = 48;
 // The menu scrolls: as many as anybody is likely to want
 inline constexpr size_t kMaxPages = 12;
 inline constexpr size_t kMaxPageDevices = 48;

@@ -29,6 +29,7 @@
 #include "ha/Reach.h"
 #include "ha/RoomPicture.h"
 #include "ha/Thing.h"
+#include "ha/Warnings.h"
 #include "ha/Words.h"
 #include "net/Http.h"
 #include "net/Json.h"
@@ -2808,6 +2809,124 @@ void TestNewDevices()
     CHECK(Home::NewDevicesText(12) == "12 new devices");
 }
 
+void TestWarnings()
+{
+    using Home::Danger;
+    CHECK(Home::DangerOf("binary_sensor.sink", "moisture") == Danger::Water);
+    CHECK(Home::DangerOf("binary_sensor.hall", "smoke") == Danger::Smoke);
+    CHECK(Home::DangerOf("binary_sensor.boiler", "carbon_monoxide") == Danger::Monoxide);
+    // How damp a plant is, in percent; and a door
+    CHECK(!Home::DangerOf("sensor.plant", "moisture"));
+    CHECK(!Home::DangerOf("binary_sensor.door", "door") && !Home::DangerOf("binary_sensor.any", ""));
+
+    // The home says which there are: also one that is hidden or in no room
+    const Home::HomeList list("deki\n"
+                              "A\tkitchen\tKitchen\n"
+                              "E\tlight.k\tLamp\tkitchen\t\t\n"
+                              "E\tbinary_sensor.sink\tSink\tkitchen\tmoisture\t\n"
+                              "E\tbinary_sensor.smoke\tSmoke alarm\t\tsmoke\t\n"
+                              "E\tbinary_sensor.door\tDoor\tkitchen\tdoor\t\n");
+    Home::HomeSetup setup;
+    setup.server = "http://ha";
+    setup.token = "t";
+    setup.hidden = { "binary_sensor.sink" };
+    setup.muted = { "binary_sensor.gone" };
+    setup = Home::Follow(setup, list);
+    CHECK(setup.alarms.size() == 2 && setup.muted.empty());
+    const auto sink = std::ranges::find(setup.alarms, "binary_sensor.sink", &Home::NamedEntity::entity);
+    CHECK(sink != setup.alarms.end() && sink->name == "Kitchen");
+    CHECK(std::ranges::contains(setup.Entities(), "binary_sensor.smoke"));
+    setup.muted = { "binary_sensor.smoke" };
+    CHECK(Home::FromJson(Home::JsonView::Parse(Home::ToJson(setup))) == setup);
+    setup.muted.clear();
+
+    const auto sensor = [](const char* state, const char* cls, const char* name)
+    {
+        Home::Entity e;
+        e.state = state;
+        e.cls = cls;
+        e.name = name;
+        return e;
+    };
+    Home::Entities home{ { "binary_sensor.sink", sensor("off", "moisture", "Under the sink") },
+                         { "binary_sensor.smoke", sensor("off", "smoke", "Smoke alarm") },
+                         { "binary_sensor.door", sensor("on", "door", "Door") } };
+    Home::Warnings warnings;
+    // Before Home Assistant said anything, and while all is well
+    warnings.Look(setup, {}, "12:00");
+    warnings.Look(setup, home, "12:00");
+    CHECK(warnings.ToShow().empty() && !warnings.GoesOn() && warnings.Notice().empty());
+
+    home["binary_sensor.sink"].state = "on";
+    warnings.Look(setup, home, "12:01");
+    CHECK(warnings.ToShow().size() == 1);
+    const Home::Warning leak = warnings.ToShow().front();
+    CHECK(leak.danger == Danger::Water && leak.room == "Kitchen" && leak.name == "Under the sink" && leak.on);
+    CHECK(leak.since == "12:01");
+    // The same again is no other one, and it keeps its time
+    warnings.Look(setup, home, "12:02");
+    CHECK(warnings.ToShow() == std::vector{ leak });
+    // The worst first
+    home["binary_sensor.smoke"].state = "on";
+    warnings.Look(setup, home, "12:03");
+    CHECK(warnings.ToShow().size() == 2 && warnings.ToShow()[0].danger == Danger::Smoke);
+    // One that was seen and goes on is under a new one, not above it
+    home["binary_sensor.sink"].state = "off";
+    home["binary_sensor.smoke"].state = "on";
+    warnings.See();
+    warnings.Look(setup, home, "12:03");
+    CHECK(warnings.ToShow().empty());
+    home["binary_sensor.sink"].state = "on";
+    warnings.Look(setup, home, "12:01");
+    CHECK(warnings.ToShow().size() == 2 && warnings.ToShow()[0].danger == Danger::Water);
+
+    // The worse one is over: what goes on is first
+    home["binary_sensor.smoke"].state = "off";
+    warnings.ShowAgain();
+    warnings.Look(setup, home, "12:04");
+    CHECK(warnings.ToShow().size() == 2 && warnings.ToShow()[0].danger == Danger::Water && !warnings.ToShow()[1].on);
+    home["binary_sensor.smoke"].state = "on";
+    warnings.Look(setup, home, "12:04");
+
+    // Seen, but still so: in the header, until it is over
+    warnings.See();
+    CHECK(warnings.ToShow().empty() && warnings.GoesOn());
+    CHECK(warnings.Notice() == "Smoke: Smoke alarm and 1 more");
+    home["binary_sensor.smoke"].state = "off";
+    warnings.Look(setup, home, "12:05");
+    CHECK(warnings.Notice() == "Water leak: Kitchen");
+    // A tap on that shows it again
+    warnings.ShowAgain();
+    CHECK(warnings.ToShow() == std::vector{ leak } && !warnings.GoesOn());
+    warnings.See();
+    // Out of reach is not dry
+    home["binary_sensor.sink"].state = "unavailable";
+    warnings.Look(setup, home, "12:06");
+    CHECK(warnings.GoesOn());
+    home["binary_sensor.sink"].state = "off";
+    warnings.Look(setup, home, "12:07");
+    CHECK(!warnings.GoesOn() && warnings.Notice().empty());
+
+    // It comes back when it happens again; over before anybody saw it, it waits
+    home["binary_sensor.sink"].state = "on";
+    warnings.Look(setup, home, "13:00");
+    home["binary_sensor.sink"].state = "off";
+    warnings.Look(setup, home, "13:10");
+    CHECK(warnings.ToShow().size() == 1 && !warnings.ToShow()[0].on && warnings.ToShow()[0].since == "13:00");
+    warnings.See();
+    CHECK(warnings.ToShow().empty() && !warnings.GoesOn());
+
+    // On already when the panel started: nobody knows since when
+    home["binary_sensor.sink"].state = "on";
+    Home::Warnings late;
+    late.Look(setup, home, "14:00");
+    CHECK(late.ToShow().size() == 1 && late.ToShow()[0].since.empty());
+    // Somebody wants none from that one
+    setup.muted = { "binary_sensor.sink" };
+    late.Look(setup, home, "14:01");
+    CHECK(late.ToShow().empty() && !late.GoesOn());
+}
+
 void TestFollow()
 {
     using Ids = std::vector<std::string>;
@@ -3392,6 +3511,7 @@ int main()
     TestRenaming();
     TestArranging();
     TestFollow();
+    TestWarnings();
     std::printf("%d checks, %d failed\n", s_Checked, s_Failed);
     return s_Failed == 0 ? 0 : 1;
 }

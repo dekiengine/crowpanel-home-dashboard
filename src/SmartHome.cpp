@@ -129,9 +129,19 @@ void SmartHome::Wire()
     m_RoomArt.Wire(parts);
     m_Header.Wire(parts, { .wifiChip = [this] { m_Pages.ShowWifi(!m_Pages.WifiWanted()); },
                            .settings = [this] { m_SetupPage.Open(SetupPage::At::Settings); },
-                           .notice = [this] { m_SetupPage.Open(SetupPage::At::New); },
+                           .notice =
+                               [this]
+                           {
+                               if (m_Live.Warned().GoesOn())
+                               {
+                                   m_Live.Warned().ShowAgain();
+                                   return;
+                               }
+                               m_SetupPage.Open(SetupPage::At::New);
+                           },
                            .weather = [this] { m_WeatherPage.Open(m_Live.WeatherId()); } });
     m_WeatherPage.Wire(parts, m_Art, m_Link);
+    m_WarningPage.Wire(parts, [this] { m_Live.Warned().See(); });
     WireEdit(parts);
     m_Pages.Wire(parts, m_HasHome, [this] { m_WifiPage.Opened(); });
     m_WifiPage.Wire(parts);
@@ -397,7 +407,7 @@ bool SmartHome::TilesFree() const
 {
     return m_HasHome && !m_SetupPage.IsOpen() && !m_Pages.SetupWanted() && !m_Pages.WifiWanted() &&
            !m_ArtScreen.IsUp() && !m_ArtScreen.IsDark() && !m_Edit.Guiding() && !m_WeatherPage.IsOpen() &&
-           !m_SceneKeeper.IsOpen();
+           !m_WarningPage.IsOpen() && !m_SceneKeeper.IsOpen();
 }
 
 // Any touch (or click, or key) wakes the panel, and a touch ripples where it
@@ -700,6 +710,16 @@ void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
         m_WeatherPage.Close();
     }
     m_WeatherPage.Update(news, m_Live.Weather(), m_Live.Rests(), m_Clock);
+    const std::vector<Warning> warnings = m_Live.Warned().ToShow();
+    if (!warnings.empty())
+    {
+        // Out of the dark and the art, and over what somebody was at
+        m_WeatherPage.Close();
+        m_Idle = 0.0f;
+        m_DarkNow = false;
+        m_ArtScreen.Touched();
+    }
+    m_WarningPage.Update(seconds, warnings);
     m_SceneKeeper.Update(seconds);
     m_Rail.Update(seconds);
     const int hour = m_Clock.Now().hour;
@@ -744,6 +764,10 @@ float SmartHome::ScreenTarget() const
     if (m_DarkNow || (night && set.night == Night::Off))
     {
         return 0.0f;
+    }
+    if (m_WarningPage.IsOpen())
+    {
+        return 1.0f;
     }
     float light = 1.0f;
     if (set.light == Light::Room)

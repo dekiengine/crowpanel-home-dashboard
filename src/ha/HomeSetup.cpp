@@ -368,6 +368,10 @@ std::vector<std::string> HomeSetup::Entities() const
         add(blind.entity);
     }
     std::ranges::for_each(loose, add);
+    for (const NamedEntity& alarm : alarms)
+    {
+        add(alarm.entity);
+    }
     for (const MenuPage& page : menu)
     {
         std::ranges::for_each(page.devices, add);
@@ -410,7 +414,8 @@ std::string ToJson(const HomeSetup& setup)
            ",\"menu\":" + MenuList(setup.menu) + ",\"widgets\":true";
     EachSingle(setup, [&out](std::string_view name, const std::string& id) { out += "," + Field(name, id); });
     out += std::string(",\"follows\":") + (setup.follows ? "true" : "false") + ",\"hidden\":" + IdList(setup.hidden) +
-           ",\"loose\":" + IdList(setup.loose) + ",\"parked\":" + IdList(setup.parked);
+           ",\"loose\":" + IdList(setup.loose) + ",\"parked\":" + IdList(setup.parked) +
+           ",\"alarms\":" + NamedList(setup.alarms) + ",\"muted\":" + IdList(setup.muted);
     return out + "}";
 }
 
@@ -457,6 +462,8 @@ HomeSetup FromJson(const JsonView& json)
     ReadIds(json["hidden"], kMaxHidden, setup.hidden);
     ReadIds(json["loose"], kMaxLoose, setup.loose);
     ReadIds(json["parked"], kMaxHidden, setup.parked);
+    ReadNamed(json["alarms"], kMaxAlarms, setup.alarms);
+    ReadIds(json["muted"], kMaxAlarms, setup.muted);
     // Kept when the panel had a page of cards: what was on it is on a page like
     // any other now. One somebody had hidden stays away
     if (!json["widgets"].Valid() && setup.Configured() && (more || setup.menu.empty()))

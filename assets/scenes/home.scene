@@ -42027,6 +42027,476 @@
           }
         },
         {
+          "active": false,
+          "children": [
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::ShapeComponent",
+                  "properties": {
+                    "kind": "Rectangle",
+                    "width": 64.0,
+                    "height": 50.0,
+                    "color": "#3A0E14FF",
+                    "cornerRadius": 0.0,
+                    "lineWidth": 0.0,
+                    "sortingOrder": 80,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false
+                  }
+                },
+                {
+                  "type": "DekiInput::InputCollider",
+                  "properties": {
+                    "width": 64.0,
+                    "height": 50.0,
+                    "consumeInput": true,
+                    "paddingBottom": 0.0,
+                    "paddingLeft": 0.0,
+                    "paddingRight": 0.0,
+                    "paddingTop": 0.0
+                  }
+                }
+              ],
+              "id": 1234,
+              "name": "Warning back",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 0.0
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::ShapeComponent",
+                  "properties": {
+                    "kind": "Ellipse",
+                    "width": 7.25,
+                    "height": 7.25,
+                    "color": "#FF5C5C00",
+                    "cornerRadius": 0.0,
+                    "lineWidth": 0.0,
+                    "sortingOrder": 81,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false
+                  }
+                }
+              ],
+              "id": 1235,
+              "name": "Warning ring",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 10.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::ShapeComponent",
+                  "properties": {
+                    "kind": "Ellipse",
+                    "width": 7.25,
+                    "height": 7.25,
+                    "color": "#FF5C5CFF",
+                    "cornerRadius": 0.0,
+                    "lineWidth": 0.0,
+                    "sortingOrder": 82,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false
+                  }
+                }
+              ],
+              "id": 1236,
+              "name": "Warning dot",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 10.875
+              }
+            },
+            {
+              "active": false,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::SpriteComponent",
+                  "properties": {
+                    "sprite": "2ebb3a1c-cfaa-3f63-648f-70d0825fdbaf",
+                    "width": 4.875,
+                    "height": 4.875,
+                    "tintColor": "#F4F6FAFF",
+                    "sortingOrder": 83,
+                    "renderMode": "Normal",
+                    "alphaMode": "Blend",
+                    "ignoreClip": false,
+                    "flipHorizontal": false,
+                    "flipVertical": false
+                  }
+                }
+              ],
+              "id": 1237,
+              "name": "Warning drop",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 10.875
+              }
+            },
+            {
+              "active": false,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::SpriteComponent",
+                  "properties": {
+                    "sprite": "03cca2f4-d6cd-2b1a-64cc-87d08293b0e2",
+                    "width": 4.875,
+                    "height": 4.875,
+                    "tintColor": "#F4F6FAFF",
+                    "sortingOrder": 83,
+                    "renderMode": "Normal",
+                    "alphaMode": "Blend",
+                    "ignoreClip": false,
+                    "flipHorizontal": false,
+                    "flipVertical": false
+                  }
+                }
+              ],
+              "id": 1238,
+              "name": "Warning flame",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 10.875
+              }
+            },
+            {
+              "active": false,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::SpriteComponent",
+                  "properties": {
+                    "sprite": "2f1b4af4-ef53-dfe4-64cc-7fd08293a34a",
+                    "width": 4.875,
+                    "height": 4.875,
+                    "tintColor": "#F4F6FAFF",
+                    "sortingOrder": 83,
+                    "renderMode": "Normal",
+                    "alphaMode": "Blend",
+                    "ignoreClip": false,
+                    "flipHorizontal": false,
+                    "flipVertical": false
+                  }
+                }
+              ],
+              "id": 1239,
+              "name": "Warning cloud",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 10.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::TextComponent",
+                  "properties": {
+                    "text": "",
+                    "font": {
+                      "guid": "a98702c7-6777-e50b-a3c1-a05a5435e56c",
+                      "source": "d74ff9f2-c643-44e9-a8c8-58dbee324d61"
+                    },
+                    "fontSize": 56,
+                    "width": 59.0,
+                    "height": 4.5,
+                    "color": "#EEF2F8FF",
+                    "align": "Center",
+                    "verticalAlign": "Middle",
+                    "pixelScale": 1,
+                    "sortingOrder": 82,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false,
+                    "decorationColor": "#000000FF"
+                  }
+                }
+              ],
+              "id": 1240,
+              "name": "Warning what",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": 3.0
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::TextComponent",
+                  "properties": {
+                    "text": "",
+                    "font": {
+                      "guid": "a98702c7-6777-e50b-a3c1-a05a5435e56c",
+                      "source": "d74ff9f2-c643-44e9-a8c8-58dbee324d61"
+                    },
+                    "fontSize": 30,
+                    "width": 50.0,
+                    "height": 2.625,
+                    "color": "#EEF2F8FF",
+                    "align": "Center",
+                    "verticalAlign": "Middle",
+                    "pixelScale": 1,
+                    "sortingOrder": 82,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false,
+                    "decorationColor": "#000000FF"
+                  }
+                }
+              ],
+              "id": 1241,
+              "name": "Warning where",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": -0.875
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::TextComponent",
+                  "properties": {
+                    "text": "",
+                    "font": {
+                      "guid": "394c475f-bf20-d86a-6adb-ad18993675d4",
+                      "source": "31e1d123-aff2-48db-bb38-aecad841cd37"
+                    },
+                    "fontSize": 18,
+                    "width": 50.0,
+                    "height": 1.6875,
+                    "color": "#E3C4C8FF",
+                    "align": "Center",
+                    "verticalAlign": "Middle",
+                    "pixelScale": 1,
+                    "sortingOrder": 82,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false,
+                    "decorationColor": "#000000FF"
+                  }
+                }
+              ],
+              "id": 1242,
+              "name": "Warning since",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": -3.375
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::TextComponent",
+                  "properties": {
+                    "text": "",
+                    "font": {
+                      "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
+                      "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
+                    },
+                    "fontSize": 22,
+                    "width": 59.0,
+                    "height": 2.125,
+                    "color": "#EEF2F8FF",
+                    "align": "Center",
+                    "verticalAlign": "Middle",
+                    "pixelScale": 1,
+                    "sortingOrder": 82,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false,
+                    "decorationColor": "#000000FF"
+                  }
+                }
+              ],
+              "id": 1243,
+              "name": "Warning advice",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": -6.75
+              }
+            },
+            {
+              "active": true,
+              "children": [],
+              "components": [
+                {
+                  "type": "Deki2D::TextComponent",
+                  "properties": {
+                    "text": "",
+                    "font": {
+                      "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
+                      "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
+                    },
+                    "fontSize": 17,
+                    "width": 50.0,
+                    "height": 1.59375,
+                    "color": "#FFB454FF",
+                    "align": "Center",
+                    "verticalAlign": "Middle",
+                    "pixelScale": 1,
+                    "sortingOrder": 82,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false,
+                    "decorationColor": "#000000FF"
+                  }
+                }
+              ],
+              "id": 1244,
+              "name": "Warning more",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": -9.125
+              }
+            },
+            {
+              "active": true,
+              "children": [
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::TextComponent",
+                      "properties": {
+                        "text": "I have seen it",
+                        "font": {
+                          "guid": "a98702c7-6777-e50b-a3c1-a05a5435e56c",
+                          "source": "d74ff9f2-c643-44e9-a8c8-58dbee324d61"
+                        },
+                        "fontSize": 20,
+                        "width": 18.75,
+                        "height": 1.875,
+                        "color": "#0A0E15FF",
+                        "align": "Center",
+                        "verticalAlign": "Middle",
+                        "pixelScale": 1,
+                        "sortingOrder": 84,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false,
+                        "decorationColor": "#000000FF"
+                      }
+                    }
+                  ],
+                  "id": 1246,
+                  "name": "Warning seen text",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                }
+              ],
+              "components": [
+                {
+                  "type": "Deki2D::ShapeComponent",
+                  "properties": {
+                    "kind": "Rectangle",
+                    "width": 18.75,
+                    "height": 4.0,
+                    "color": "#EEF2F8FF",
+                    "cornerRadius": 1.125,
+                    "lineWidth": 0.0,
+                    "sortingOrder": 82,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false
+                  }
+                },
+                {
+                  "type": "DekiInput::InputCollider",
+                  "properties": {
+                    "width": 18.75,
+                    "height": 4.0,
+                    "consumeInput": true,
+                    "paddingBottom": 0.0,
+                    "paddingLeft": 0.0,
+                    "paddingRight": 0.0,
+                    "paddingTop": 0.0
+                  }
+                },
+                {
+                  "type": "Deki2D::ButtonComponent",
+                  "properties": {
+                    "inputCollider": 1245,
+                    "isEnabled": true,
+                    "state": "Normal"
+                  }
+                }
+              ],
+              "id": 1245,
+              "name": "Warning seen",
+              "transform": {
+                "rotation": 0.0,
+                "scaleX": 1.0,
+                "scaleY": 1.0,
+                "x": 0.0,
+                "y": -13.625
+              }
+            }
+          ],
+          "components": [],
+          "id": 1233,
+          "name": "Warning page",
+          "transform": {
+            "rotation": 0.0,
+            "scaleX": 1.0,
+            "scaleY": 1.0,
+            "x": 0.0,
+            "y": 0.0
+          }
+        },
+        {
           "active": true,
           "children": [],
           "components": [
@@ -42037,7 +42507,7 @@
               }
             }
           ],
-          "id": 1233,
+          "id": 1247,
           "name": "App",
           "transform": {
             "rotation": 0.0,

@@ -52,6 +52,8 @@ std::string_view KindWord(std::string_view id, std::string_view cls)
         Word{ "binary_sensor", "presence", "Presence sensor" },
         Word{ "binary_sensor", "moisture", "Leak sensor" },
         Word{ "binary_sensor", "smoke", "Smoke alarm" },
+        Word{ "binary_sensor", "gas", "Gas alarm" },
+        Word{ "binary_sensor", "carbon_monoxide", "Gas alarm" },
         Word{ "binary_sensor", "", "Sensor" },
         Word{ "sensor", "temperature", "Thermometer" },
         Word{ "sensor", "humidity", "Humidity sensor" },

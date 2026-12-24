@@ -37,6 +37,7 @@
 #include "screen/ScreenBrightness.h"
 #include "screen/ScreenSettings.h"
 #include "screen/TouchFeedback.h"
+#include "screen/WarningPage.h"
 #include "screen/Welcome.h"
 #include "screen/WeatherPage.h"
 #include "screen/WiFiPage.h"
@@ -149,6 +150,7 @@ private:
     Home::Header m_Header;
     Home::Pages m_Pages;
     Home::WeatherPage m_WeatherPage;
+    Home::WarningPage m_WarningPage;
     Home::Rail m_Rail;
     Home::IconArt m_Art;
     Home::RoomArt m_RoomArt;

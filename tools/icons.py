@@ -14,6 +14,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 # Pixels: the largest the scene draws them. Smaller ones are shrunk (gen_scene.sprite)
 SIZE = 48
+# Those a warning shows large (WarningPage), and how large
+LARGE = ('drop', 'flame', 'cloud')
+LARGE_SIZE = 78
 # Drawn this many times larger
 OVER = 8
 # Units across
@@ -86,7 +89,7 @@ class Icon:
             self.line(pts, w or STROKE, self.holes)
 
     # -- result ---------------------------------------------------------------
-    def render(self):
+    def render(self, side=SIZE):
         # The shapes' outline: each shape less itself shrunk by a stroke.
         size = int(round(STROKE * K)) | 1
         inner = self.shapes.filter(ImageFilter.MinFilter(size))
@@ -94,8 +97,8 @@ class Icon:
         fill = inner.point(lambda v: int(v * FILL))
         a = ImageChops.lighter(ImageChops.lighter(outline, fill), self.lines)
         a = ImageChops.subtract(a, self.holes)
-        a = a.resize((SIZE, SIZE), Image.BOX)
-        img = Image.new('RGBA', (SIZE, SIZE), (255, 255, 255, 0))
+        a = a.resize((side, side), Image.BOX)
+        img = Image.new('RGBA', (side, side), (255, 255, 255, 0))
         img.putalpha(a)
         return img
 
@@ -652,16 +655,18 @@ ICONS = {
 }
 
 
-def render(name):
+def render(name, side=SIZE):
     i = Icon()
     ICONS[name](i)
-    return i.render()
+    return i.render(side)
 
 
 def render_all(save):
     for name in ICONS:
         # Drawn at many sizes, all smaller: shrunk softly, or thin lines break
         save(render(name), 'icon_' + name, filter='Trilinear')
+    for name in LARGE:
+        save(render(name, LARGE_SIZE), 'large_' + name)
 
 
 def sheet(path):
