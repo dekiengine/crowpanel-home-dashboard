@@ -1,13 +1,21 @@
 #include "screen/Header.h"
 
+#include "ha/Words.h"
+
 #include <cmath>
 #include <format>
 #include <numbers>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Home
 {
+
+namespace
+{
+constexpr std::array<std::string_view, 3> kAlarmIcons{ "drop", "flame", "cloud" };
+}
 
 void Header::Wire(const Parts& parts, Taps taps)
 {
@@ -19,8 +27,15 @@ void Header::Wire(const Parts& parts, Taps taps)
     m_BellChip = ObjectOf(parts.Button("Bell chip", std::move(taps.bell)));
     m_BellIcon = parts.Get<Deki2D::SpriteComponent>("Bell chip icon");
     m_BellDot = parts.Get<Deki2D::ShapeComponent>("Bell chip dot");
-    m_NoticeTap = ObjectOf(parts.Button("Notice", std::move(taps.notice)));
+    m_NoticeTap = ObjectOf(parts.Button("Notice", taps.notice));
     SetShown(m_NoticeTap, false);
+    m_Alarm = ObjectOf(parts.Button("Alarm", std::move(taps.notice)));
+    for (size_t i = 0; i < kAlarmIcons.size(); ++i)
+    {
+        m_AlarmIcons[i] = parts.Find("Alarm " + std::string(kAlarmIcons[i]));
+    }
+    m_AlarmWhat = parts.Get<Deki2D::TextComponent>("Alarm what");
+    m_AlarmWhere = parts.Get<Deki2D::TextComponent>("Alarm where");
     m_WeatherTap = ObjectOf(parts.Button("Weather chip", std::move(taps.weather)));
     m_WifiIcons = { parts.Find("Wifi chip off"), parts.Find("Wifi chip low"), parts.Find("Wifi chip mid"),
                     parts.Find("Wifi chip full") };
@@ -68,7 +83,7 @@ void Header::HideWeather()
     }
 }
 
-void Header::SetNotice(const std::string& notice, bool opens, bool alarms)
+void Header::SetNotice(const std::string& notice, bool opens)
 {
     SetShown(m_NoticeTap, opens);
     if (notice != m_Notice)
@@ -77,9 +92,37 @@ void Header::SetNotice(const std::string& notice, bool opens, bool alarms)
         m_ShownSecond = -1;
         if (m_Date)
         {
-            m_Date->SetColor(notice.empty() ? kDim : alarms ? kRed : kWarm);
+            m_Date->SetColor(notice.empty() ? kDim : kWarm);
         }
     }
+}
+
+void Header::SetAlarm(const std::vector<Warning>& warnings)
+{
+    if (warnings == m_ShownAlarm)
+    {
+        return;
+    }
+    m_ShownAlarm = warnings;
+    const bool shown = !warnings.empty();
+    if (shown)
+    {
+        const Warning& first = warnings.front();
+        for (size_t i = 0; i < kAlarmIcons.size(); ++i)
+        {
+            SetShown(m_AlarmIcons[i], kAlarmIcons[i] == DangerIcon(first.danger));
+        }
+        SetText(m_AlarmWhat, DangerWord(first.danger));
+        std::string where = Drawable(first.room.empty() ? first.name : first.room);
+        if (const size_t more = warnings.size() - 1; more > 0)
+        {
+            where += std::format("{}{} more", where.empty() ? "" : "  ·  ", more);
+        }
+        SetTextFit(m_AlarmWhere, where);
+    }
+    SetShown(m_Alarm, shown);
+    SetShown(ObjectOf(m_Greeting), !shown);
+    SetShown(ObjectOf(m_Date), !shown);
 }
 
 void Header::SetBell(Bell bell)

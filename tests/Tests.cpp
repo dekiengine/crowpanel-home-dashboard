@@ -2855,7 +2855,7 @@ void TestWarnings()
     // Before Home Assistant said anything, and while all is well
     warnings.Look(setup, {}, "12:00");
     warnings.Look(setup, home, "12:00");
-    CHECK(warnings.ToShow().empty() && !warnings.GoesOn() && warnings.Notice().empty());
+    CHECK(warnings.ToShow().empty() && !warnings.GoesOn() && warnings.Ongoing().empty());
 
     home["binary_sensor.sink"].state = "on";
     warnings.Look(setup, home, "12:01");
@@ -2891,12 +2891,10 @@ void TestWarnings()
     // Seen, but still so: in the header, until it is over
     warnings.See();
     CHECK(warnings.ToShow().empty() && warnings.GoesOn());
-    CHECK(warnings.Notice() == "Smoke: Smoke alarm and 1 more");
-    // Behind the bell are both, the worst first
+    // In the header and behind the bell are both, the worst first
     CHECK(warnings.Ongoing().size() == 2 && warnings.Ongoing()[0].danger == Danger::Smoke);
     home["binary_sensor.smoke"].state = "off";
     warnings.Look(setup, home, "12:05");
-    CHECK(warnings.Notice() == "Water leak: Kitchen");
     CHECK(warnings.Ongoing().size() == 1 && warnings.Ongoing()[0].entity == leak.entity);
     // A tap on that shows it again
     warnings.ShowAgain();
@@ -2908,7 +2906,7 @@ void TestWarnings()
     CHECK(warnings.GoesOn());
     home["binary_sensor.sink"].state = "off";
     warnings.Look(setup, home, "12:07");
-    CHECK(!warnings.GoesOn() && warnings.Notice().empty() && warnings.Ongoing().empty());
+    CHECK(!warnings.GoesOn() && warnings.Ongoing().empty());
 
     // It comes back when it happens again; over before anybody saw it, it waits
     home["binary_sensor.sink"].state = "on";

@@ -8,12 +8,14 @@
 #include "common/HomeClock.h"
 #include "common/Parts.h"
 #include "common/Style.h"
+#include "ha/Warnings.h"
 #include "screen/WiFiPage.h"
 
 #include <array>
 #include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace Home
 {
@@ -28,7 +30,7 @@ public:
         std::function<void()> settings;
         // The bell beside the gear
         std::function<void()> bell;
-        // The notice, while it opens something
+        // The notice, while it opens something, and the alarm
         std::function<void()> notice;
         // The weather outside, while it shows
         std::function<void()> weather;
@@ -50,8 +52,11 @@ public:
     void ShowWeather(std::optional<float> degrees, Sky sky);
     void HideWeather();
     // A line in place of the date, about something in the way; empty for none.
-    // `opens`: a tap on it does something. `alarms`: in red.
-    void SetNotice(const std::string& notice, bool opens = false, bool alarms = false);
+    // `opens`: a tap on it does something.
+    void SetNotice(const std::string& notice, bool opens = false);
+    // Water, smoke or gas that goes on, the worst first: a red card in place
+    // of the greeting and the date. None for no card.
+    void SetAlarm(const std::vector<Warning>& warnings);
     // The bell, which opens the notifications
     enum class Bell
     {
@@ -100,6 +105,13 @@ private:
     std::string m_Quiet;
     Deki::Object* m_WeatherTap = nullptr;
     Deki::Object* m_NoticeTap = nullptr;
+
+    Deki::Object* m_Alarm = nullptr;
+    // As kAlarmIcons has them
+    std::array<Deki::Object*, 3> m_AlarmIcons{};
+    Deki2D::TextComponent* m_AlarmWhat = nullptr;
+    Deki2D::TextComponent* m_AlarmWhere = nullptr;
+    std::vector<Warning> m_ShownAlarm;
 
     bool m_ShowFps = false;
     float m_FpsSeconds = 0.0f;

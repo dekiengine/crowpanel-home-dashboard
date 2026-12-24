@@ -450,9 +450,11 @@ void LiveHome::ShowNotice()
     header.SetBell(m_Warnings.GoesOn()        ? Header::Bell::Alarm
                    : signsIn || m_Waiting > 0 ? Header::Bell::News
                                               : Header::Bell::Quiet);
+    header.SetAlarm(m_Warnings.Ongoing());
     if (m_Warnings.GoesOn())
     {
-        header.SetNotice(Drawable(m_Warnings.Notice()) + " · tap to see", true, true);
+        // The alarm is in its place
+        header.SetNotice({});
     }
     else if (signsIn)
     {

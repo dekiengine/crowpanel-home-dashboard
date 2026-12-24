@@ -68,8 +68,6 @@ public:
     void See();
     // They want to see again what goes on
     void ShowAgain();
-    // "Water leak: Kitchen", for the header; empty for none that goes on
-    std::string Notice() const;
 
 private:
     // In Danger's order, the newest of each last

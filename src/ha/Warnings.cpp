@@ -152,21 +152,4 @@ void Warnings::ShowAgain()
     std::ranges::for_each(m_All, [](Warning& one) { one.seen = false; });
 }
 
-std::string Warnings::Notice() const
-{
-    const auto found = std::ranges::find_if(m_All, [](const Warning& one) { return one.seen && one.on; });
-    if (found == m_All.end())
-    {
-        return {};
-    }
-    const std::string& where = found->room.empty() ? found->name : found->room;
-    std::string out(DangerWord(found->danger));
-    if (!where.empty())
-    {
-        out += ": " + where;
-    }
-    const auto more = std::ranges::count_if(m_All, [](const Warning& one) { return one.seen && one.on; }) - 1;
-    return more > 0 ? out + " and " + std::to_string(more) + " more" : out;
-}
-
 }  // namespace Home

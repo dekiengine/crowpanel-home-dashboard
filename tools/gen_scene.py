@@ -1011,6 +1011,17 @@ def build():
     notice = rect('Notice', 16, 16, 312, 80, CLEAR, radius=20, order=0)
     button(notice, 296, 64)
     notice.active = False
+    # In place of both while there is water, smoke or gas: what, and where
+    alarm = rect('Alarm', 14, 13, 312, 71, '#C22F3BFF', radius=18, order=0)
+    button(alarm, 298, 64)
+    alarm.active = False
+    dot = obj('Alarm dot', 44, 42, alarm)
+    shape(dot, 38, 38, '#FFFFFF2E', kind='Ellipse', order=1)
+    for icon in ('drop', 'flame', 'cloud'):
+        sprite('Alarm ' + icon, 44, 42, 'icon_' + icon, 22, 22, tint=WHITE, order=2, parent=dot).active = False
+    text('Alarm what', 74, 278, 32, '', 'semibold', 18, WHITE, order=2, parent=alarm)
+    text('Alarm where', 74, 278, 54, '', 'medium', 14, '#FFE1E1FF', order=2, parent=alarm)
+    sprite('Alarm open', 294, 42, 'icon_chevron', 18, 18, tint='#FFFFFFB4', order=2, parent=alarm)
 
     # The door and the vacuum, each only while there is something to see to
     door = rect('Door', 322, 24, 452, 64, CLEAR, radius=20, order=0)

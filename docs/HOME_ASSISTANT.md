@@ -273,8 +273,8 @@ whole screen: what it is, in which room and since when. It comes up over
 everything, also when the screen is off at night. **I have seen it** puts it
 away.
 
-- While it goes on, the line under the greeting keeps saying so in red. Tap that
-  to see the warning again.
+- While it goes on, a red card stands at the top left in place of the greeting.
+  Tap it to see the warning again.
 - If it is over before anybody saw it, the warning stays and says so.
 - There is nothing to set up. The panel takes the sensors of the kinds moisture,
   smoke, gas and carbon monoxide from Home Assistant, also those you hid. To get
