@@ -3,6 +3,7 @@
 #include "ha/HomeRename.h"
 
 #include "ha/Places.h"
+#include "ha/Thing.h"
 
 #include <algorithm>
 #include <array>
@@ -343,6 +344,32 @@ std::vector<std::string> ApplyEvent(const JsonView& event, Entities& entities)
     return touched;
 }
 
+namespace
+{
+void TakeWays(const RoomPlan& room, const Entities& entities, RoomState& out)
+{
+    for (const std::string& id : room.devices)
+    {
+        const Entity* device = Find(entities, id);
+        const bool lock = DomainOf(id) == "lock";
+        if (!device || !device->Available() || !(lock || (DomainOf(id) == "cover" && IsWayIn(device->cls))))
+        {
+            continue;
+        }
+        ++out.ways;
+        if (device->state != (lock ? "locked" : "closed"))
+        {
+            ++out.waysOpen;
+            out.way = lock ? std::string("Unlocked") : std::string(KindWord(id, device->cls)) + " open";
+        }
+    }
+    if (out.waysOpen > 1)
+    {
+        out.way = std::to_string(out.waysOpen) + " open";
+    }
+}
+}
+
 RoomState StateOf(const RoomPlan& room, const Entities& entities)
 {
     RoomState out;
@@ -370,6 +397,7 @@ RoomState StateOf(const RoomPlan& room, const Entities& entities)
             out.running += device && device->state == "on" ? 1 : 0;
         }
     }
+    TakeWays(room, entities, out);
     return out;
 }
 

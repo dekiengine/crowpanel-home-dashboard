@@ -61,9 +61,12 @@ std::string SetupState::NoteOf(const ListedDevice& device) const
     const std::string_view room = home.RoomOf(device);
     const std::string_view kind = KindWord(device.id, device.cls);
     std::string out = room.empty() ? std::string(kind) : std::format("{} · {}", room, kind);
-    const bool twin = std::ranges::any_of(
-        home.Devices(), [&device](const ListedDevice& other)
-        { return other.id != device.id && other.name == device.name && other.room == device.room; });
+    const bool twin = std::ranges::any_of(home.Devices(),
+                                          [&device, kind](const ListedDevice& other)
+                                          {
+                                              return other.id != device.id && other.name == device.name &&
+                                                     other.room == device.room && KindWord(other.id, other.cls) == kind;
+                                          });
     return twin ? std::format("{} · {}", out, device.id) : out;
 }
 

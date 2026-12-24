@@ -316,7 +316,8 @@ void MenuScreens::AddPage(std::function<void(size_t)> then)
                      .capital = true,
                      .done = [this, then = std::move(then)](const std::string& typed)
                      {
-                         const size_t page = AddToMenu({ .kind = MenuPage::Kind::Own, .name = typed, .icon = "star" });
+                         const size_t page = AddToMenu(
+                             { .kind = MenuPage::Kind::Own, .name = typed, .icon = std::string(IconFor(typed)) });
                          if (then)
                          {
                              then(page);

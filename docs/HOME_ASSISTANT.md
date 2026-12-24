@@ -114,7 +114,8 @@ The gear at the top has all the settings, in four parts:
 ## Your rooms
 
 - **Home** has a tile for every room. Its bulb has the colour of the light while
-  that is on. Tap the bulb to switch the room's lights.
+  that is on. Tap the bulb to switch the room's lights. A garage door or a gate
+  that is open, or a door that is unlocked, is named on the tile.
 - The little picture on it goes by the room's name. Want another, or none? Hold
   the menu, then tap the room and **Picture**.
 - Tap the tile to go into the room. All its devices are there: lamps, heating,
@@ -202,8 +203,8 @@ Put what you like together on a page: the garden, the laundry, all your cameras.
 
 1. Hold the menu and tap **Add page** at its end. With
    cameras at home there is also **Cameras**, ready made.
-2. Give it a name and an icon, and find the devices for it by name. Any of these
-   can be on it: lamps, plugs, fans, heaters, blinds, garage doors, locks,
+2. Give it a name. Its icon goes by the name, and you can pick another. Then find
+   the devices for it. Any of these can be on it: lamps, plugs, fans, heaters, blinds, garage doors, locks,
    cameras, scenes, buttons, music players, and sensors such as windows, leaks,
    the washing machine or the power it uses.
 3. To arrange the page, hold its button in the menu. Drag the tiles and pull their
@@ -267,7 +268,10 @@ the door then.
   What a home battery takes and gives is not counted.
 - The time comes from your Home Assistant, which knows where you live. There is
   nothing to set, not for summer time either.
-- If Home Assistant does not answer, the panel says so at the top and keeps
+- Tap the weather at the top for the next hours and days, from Home Assistant's
+  own forecast.
+- If Home Assistant does not answer, the tiles turn dim and keep what they last
+  showed, and the line under the greeting says since when. The panel keeps
   trying until it is back.
 - Unlocking the front door takes two taps, so nobody does it by accident.
 - With an `http://` address the link is not encrypted, and neither is signing

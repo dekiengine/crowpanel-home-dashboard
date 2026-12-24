@@ -617,11 +617,31 @@ def star(i):
     i.shape(pts)
 
 
+def clock(i):
+    i.disc(12, 12, 9.4)
+    i.line([(12, 6.8), (12, 12), (15.6, 14.2)], w=1.7)
+
+
+def help_(i):
+    i.disc(12, 12, 9.4)
+    i.line(i.arc_pts(12, 9.6, 2.7, 180, 400) + [(12, 13.6)], w=1.7)
+    i.line([(12, 16.9), (12, 16.95)], w=2.0)
+
+
+def again(i):
+    # Most of a circle, and the arrow's head where it comes round
+    i.arc(12, 12.4, 7.8, -30, 265)
+    x, y = i.arc_pts(12, 12.4, 7.8, -30, 265)[-1]
+    for turn in (138, 222):
+        a = math.radians(265 + 90 + turn)
+        i.line([(x, y), (x + 4.0 * math.cos(a), y + 4.0 * math.sin(a))])
+
+
 ICONS = {
     'gear': gear, 'pencil': pencil, 'picture': picture, 'up': up, 'down': down, 'door': door, 'window': window, 'thermo': thermo, 'gauge': gauge, 'person': person, 'shield': shield,
     'leaf': leaf, 'washer': washer, 'car': car, 'tv': tv, 'star': star, 'calendar': calendar, 'list': list_,
     'bulb': bulb, 'sun': sun, 'moon': moon, 'film': film, 'away': away, 'bolt': bolt, 'drop': drop,
-    'flame': flame, 'cloud_sun': cloud_sun, 'cloud': cloud, 'rain': rain,
+    'flame': flame, 'cloud_sun': cloud_sun, 'cloud': cloud, 'rain': rain, 'clock': clock, 'help': help_, 'again': again,
     'lock': lock, 'unlock': unlock, 'plus': plus, 'minus': minus,
     'vacuum': vacuum, 'snow': snow, 'wifi': wifi, 'wifi_mid': wifi_mid, 'wifi_low': wifi_low,
     'wifi_off': wifi_off, 'play': play, 'pause': pause, 'next': next_, 'prev': prev, 'mic': mic, 'bell': bell,

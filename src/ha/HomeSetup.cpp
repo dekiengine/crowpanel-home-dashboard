@@ -485,6 +485,31 @@ std::vector<MenuPage> MenuOf(const std::vector<MenuPage>& menu, const std::funct
     return out;
 }
 
+std::string_view IconFor(std::string_view name)
+{
+    using Pair = std::pair<std::string_view, std::string_view>;
+    static constexpr std::array<Pair, 30> kWords{ {
+        { "camera", "camera" }, { "garden", "leaf" },    { "plant", "leaf" },     { "outside", "leaf" },
+        { "light", "bulb" },    { "lamp", "bulb" },      { "heat", "flame" },     { "climate", "thermo" },
+        { "blind", "blinds" },  { "curtain", "blinds" }, { "laundry", "washer" }, { "wash", "washer" },
+        { "garage", "car" },    { "car", "car" },        { "music", "play" },     { "media", "play" },
+        { "movie", "film" },    { "cinema", "film" },    { "tv", "tv" },          { "door", "door" },
+        { "window", "window" }, { "secur", "shield" },   { "safe", "shield" },    { "alarm", "shield" },
+        { "energy", "bolt" },   { "power", "bolt" },     { "solar", "solar" },    { "water", "drop" },
+        { "night", "moon" },    { "sleep", "moon" },
+    } };
+    std::string small(name);
+    for (char& c : small)
+    {
+        c = c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
+    }
+    // At the start of a word: no car in "Oscar"
+    const auto fits = [&small](const Pair& pair)
+    { return small.starts_with(pair.first) || small.contains(" " + std::string(pair.first)); };
+    const auto found = std::ranges::find_if(kWords, fits);
+    return found != kWords.end() ? found->second : std::string_view("star");
+}
+
 MenuPage Dressed(MenuPage page)
 {
     const PageKind& kind = *std::ranges::find(kPageKinds, page.kind, &PageKind::kind);

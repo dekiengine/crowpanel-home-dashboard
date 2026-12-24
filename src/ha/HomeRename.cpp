@@ -101,6 +101,12 @@ std::string_view WithoutKind(std::string_view name, std::string_view entity)
         std::string_view rest = name.substr(0, at - 1);
         // Two blanks before it: the device's own name ended in one
         const bool doubled = !rest.empty() && rest.back() == ' ';
+        // Home Assistant writes the kind with a capital: "Living room fan" is
+        // what somebody called it
+        if (!doubled && name[at] >= 'a' && name[at] <= 'z')
+        {
+            continue;
+        }
         while (!rest.empty() && rest.back() == ' ')
         {
             rest.remove_suffix(1);

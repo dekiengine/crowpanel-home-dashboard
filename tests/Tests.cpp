@@ -1708,7 +1708,7 @@ void TestPlaces()
         return out;
     };
     // The lights as one first, and the blind called after the room
-    CHECK(ids(InRoom(setup, 0)) == "light.a+ light.a light.b climate.k switch.tv climate.old lock.back cover.k");
+    CHECK(ids(InRoom(setup, 0)) == "light.a+ light.a light.b climate.k climate.old cover.k switch.tv lock.back");
     CHECK(ids(InRoom(setup, 1)) == "light.a" && InRoom(setup, 2).empty() && InRoom(setup, -1).empty());
     const std::vector<int> both{ 0, 1 };
     const std::vector<int> second{ 1 };
@@ -1716,6 +1716,12 @@ void TestPlaces()
     CHECK(ids(OfKind(setup, Kind::Heating, both)) == "climate.k climate.old");
     CHECK(ids(OfKind(setup, Kind::Plugs, both)) == "switch.tv" && OfKind(setup, Kind::Plugs, second).empty());
     CHECK(ids(OfKind(setup, Kind::Blinds, {})) == "cover.k cover.left");
+    // A floor with nothing of a kind is not offered, whatever is in no room
+    HomeSetup loose = setup;
+    loose.loose = { "climate.attic" };
+    CHECK(HasIn(loose, Kind::Heating, both) && !HasIn(loose, Kind::Heating, second));
+    CHECK(IconFor("Cameras") == "camera" && IconFor("My garden") == "leaf" && IconFor("Oscar") == "star" &&
+          IconFor("") == "star");
     CHECK(HasKind(setup, Kind::Plugs) && !HasKind(HomeSetup{}, Kind::Lights));
 
     // What keeps the home safe and what plays: of every room, then the cards'
@@ -3300,7 +3306,29 @@ void TestNames()
     CHECK(WithoutKind("L\xC3\xA1mpara de cabecera  Light", "light.lamp") == "L\xC3\xA1mpara de cabecera");
     CHECK(WithoutKind("Bedside lamp Light", "light.lamp") == "Bedside lamp");
     CHECK(WithoutKind("Blinds Curtain", "cover.blinds") == "Blinds Curtain");
-    CHECK(WithoutKind("Left blinds curtain", "cover.blinds") == "Left blinds");
+    CHECK(WithoutKind("Left blinds Curtain", "cover.blinds") == "Left blinds");
+    // What somebody called it themselves stays
+    CHECK(WithoutKind("Living room fan", "fan.living") == "Living room fan");
+    Home::Entities named;
+    named["fan.a"] = { .state = "off", .name = "Living room" };
+    named["fan.b"] = { .state = "off", .name = "Living room fan" };
+    CHECK(Home::ThingOf(Home::Spot{ .ids = { "fan.a" }, .room = "Living room", .roomAt = 0 }, named, {}).name == "Fan");
+    CHECK(Home::ThingOf(Home::Spot{ .ids = { "fan.b" }, .room = "Living room", .roomAt = 0 }, named, {}).name == "Fan");
+    // The ways into a room
+    Home::RoomPlan garden{
+        .name = "Garden", .floor = {}, .lights = {}, .climate = {}, .temperature = {}, .humidity = {}
+    };
+    garden.devices = { "cover.gate", "cover.pergola", "lock.shed" };
+    named["cover.gate"] = { .state = "closed", .name = "Gate", .cls = "gate" };
+    named["cover.pergola"] = { .state = "open", .name = "Pergola", .cls = "shade" };
+    named["lock.shed"] = { .state = "locked", .name = "Shed" };
+    CHECK(Home::StateOf(garden, named).ways == 2 && Home::StateOf(garden, named).way.empty());
+    named["cover.gate"].state = "unavailable";
+    CHECK(Home::StateOf(garden, named).ways == 1 && Home::StateOf(garden, named).way.empty());
+    named["cover.gate"].state = "open";
+    CHECK(Home::StateOf(garden, named).way == "Gate open");
+    named["lock.shed"].state = "unlocked";
+    CHECK(Home::StateOf(garden, named).way == "2 open" && Home::StateOf(garden, named).waysOpen == 2);
     // Not what is a name of its own, nor another kind's word
     CHECK(WithoutKind("Night Light", "light.night") == "Night Light");
     CHECK(WithoutKind("Hall light switch", "light.hall") == "Hall light switch");

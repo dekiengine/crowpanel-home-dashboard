@@ -43,7 +43,7 @@ ICON_ART = ('house', 'bulb', 'flame', 'blinds', 'plug', 'fan', 'dots', 'star', '
             'unlock', 'shield', 'camera', 'person', 'washer', 'tv', 'film', 'play', 'pause', 'bell', 'drop', 'thermo',
             'gauge', 'bolt', 'solar', 'sun', 'moon', 'cloud_sun', 'wind', 'snow', 'vacuum', 'wifi', 'spark', 'close', 'plus', 'picture',
             'pencil', 'up', 'down', 'stop', 'prev', 'next', 'power', 'calendar', 'list', 'check', 'forward', 'back',
-            'cloud', 'rain')
+            'cloud', 'rain', 'clock', 'help', 'again')
 
 # The rooms' pictures (rooms/make_rooms.py), as kRoomPictures has them, and their size
 ROOM_ART = ('sofa', 'tv', 'bed', 'kids', 'kitchen', 'dining', 'bath', 'toilet', 'desk', 'hall', 'stairs', 'washer', 'car',
@@ -1057,7 +1057,7 @@ def build():
              ('pencil', 'Tap a pencil', 'Rename a page, give it another icon, or take it off'),
              ('bulb', 'Drag a tile', 'It goes where you drop it. Pull its corner to make it bigger'),
              ('plus', 'Tap Show more', 'Lights, cameras, music, energy: tick what this page shows'),
-             ('house', 'Home fills itself', 'Your rooms, as Home Assistant has them. Its pencil has the rest'))
+             ('house', 'Home fills itself', 'It shows your rooms and devices from Home Assistant'))
     for i, (icon, head, line) in enumerate(steps):
         y = 192 + 62 * i
         dot = obj('Edit guide dot %d' % i, 282, y, card)
@@ -1065,7 +1065,7 @@ def build():
         sprite('Edit guide icon %d' % i, 282, y, 'icon_' + icon, 22, 22, tint=DARK_TEXT, order=43, parent=dot)
         text('Edit guide head %d' % i, 322, 770, y - 11, head, 'semibold', 17, order=42, parent=card)
         text('Edit guide line %d' % i, 322, 770, y + 12, line, 'regular', 14, '#AEB9CBFF', order=42, parent=card)
-    text('Edit guide foot', 254, 600, 512, 'New devices are added in Home Assistant, not here. Only Rename changes something there.',
+    text('Edit guide foot', 254, 600, 512, 'New devices are added in Home Assistant, not here. Renaming a device renames it there too.',
          'regular', 14, DIM, order=42, parent=card, h=44)
     chip('Edit guide ok', 616, 490, 770, 536, 'Got it', ACCENT, DARK_TEXT, order=42, size=16, kind='semibold',
          parent=card)

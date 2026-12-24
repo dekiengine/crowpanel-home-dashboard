@@ -66,9 +66,9 @@ void ScreenScreens::Show(SetupView& view, SetupLine art)
     {
         const auto place = [](const auto& hours, int hour)
         { return static_cast<size_t>(std::ranges::find(hours, hour) - hours.begin()); };
-        choice("gauge", "The night starts", {}, Hours(kNightFrom), place(kNightFrom, m_Settings->from),
+        choice("clock", "The night starts", {}, Hours(kNightFrom), place(kNightFrom, m_Settings->from),
                [this](size_t i) { m_Settings->from = kNightFrom[i]; });
-        choice("gauge", "The night ends", {}, Hours(kNightUntil), place(kNightUntil, m_Settings->until),
+        choice("clock", "The night ends", {}, Hours(kNightUntil), place(kNightUntil, m_Settings->until),
                [this](size_t i) { m_Settings->until = kNightUntil[i]; });
     }
     lines.push_back(std::move(art));

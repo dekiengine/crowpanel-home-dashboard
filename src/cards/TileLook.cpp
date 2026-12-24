@@ -32,7 +32,12 @@ std::string RoomSays(const House::Room& r)
     {
         add(!r.lightKnown ? "No answer" : r.on && !r.dims ? "On" : LightText(r.on, r.brightness));
     }
-    if (r.air == Air::Heating || r.air == Air::Cooling)
+    // What is open says more than the heating: there is room for two
+    if (!r.way.empty())
+    {
+        add(r.way);
+    }
+    else if (r.air == Air::Heating || r.air == Air::Cooling)
     {
         add(r.air == Air::Heating ? "Heating" : "Cooling");
     }
@@ -40,7 +45,7 @@ std::string RoomSays(const House::Room& r)
     {
         add(std::format("{} on", r.running));
     }
-    return !out.empty() ? out : r.others == 0 ? std::string() : std::string("All off");
+    return !out.empty() ? out : r.others > 0 ? "All off" : r.ways > 0 ? "All closed" : std::string();
 }
 
 Deki::Color SwatchColour(const Swatch& colour)
@@ -59,11 +64,13 @@ TileLook LookOf(const House::Room& r)
              .says = RoomSays(r),
              .corner = r.now ? Degrees(*r.now) : std::string(),
              .icon = r.hasLight              ? "bulb"
+                     : r.waysOpen > 0        ? "door"
                      : r.air == Air::Cooling ? "snow"
                      : r.hasClimate          ? "flame"
                                              : "house",
              .colour = r.hasLight && r.tint    ? SwatchColour(*r.tint)
                        : r.hasLight            ? kToneChip[r.tone]
+                       : r.waysOpen > 0        ? kWarm
                        : r.air == Air::Cooling ? kCool
                        : r.hasClimate          ? kWarm
                                                : kAccent };
@@ -93,9 +100,10 @@ float Lit(bool on, float percent)
 
 float LitOf(const House::Room& r)
 {
-    const bool on = r.hasLight     ? r.on && r.lightKnown
-                    : r.hasClimate ? r.air == Air::Heating || r.air == Air::Cooling
-                                   : r.running > 0;
+    const bool on = r.hasLight       ? r.on && r.lightKnown
+                    : r.waysOpen > 0 ? true
+                    : r.hasClimate   ? r.air == Air::Heating || r.air == Air::Cooling
+                                     : r.running > 0;
     return Lit(on, r.brightness);
 }
 

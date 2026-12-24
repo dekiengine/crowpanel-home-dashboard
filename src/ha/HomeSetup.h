@@ -195,6 +195,9 @@ inline constexpr size_t kMaxPageDevices = 48;
 // kind only those are in it that the home has something for (`has`).
 std::vector<MenuPage> MenuOf(const std::vector<MenuPage>& menu, const std::function<bool(MenuPage::Kind)>& has);
 
+// The icon that suits a page by a word in its name: a leaf for "Garden", and a
+// star for any other.
+std::string_view IconFor(std::string_view name);
 // A page with the name and icon its kind comes with, where it has none.
 MenuPage Dressed(MenuPage page);
 // The menu the panel starts with, without names: the rooms. The rest is for

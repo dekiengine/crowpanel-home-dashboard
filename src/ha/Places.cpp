@@ -92,6 +92,20 @@ std::vector<Spot> OfHome(const HomeSetup& setup, MenuPage::Kind kind)
 }
 }
 
+namespace
+{
+// What is alike is side by side in a room: what warms it, its blinds, what
+// plays, what is switched, what works by itself, what guards it
+size_t RankOf(const Spot& spot)
+{
+    static constexpr std::array<std::string_view, 16> kOrder{
+        "light",         "climate", "water_heater", "cover", "media_player", "fan",  "humidifier",          "switch",
+        "input_boolean", "vacuum",  "lawn_mower",   "valve", "camera",       "lock", "alarm_control_panel", "siren",
+    };
+    return static_cast<size_t>(std::ranges::find(kOrder, DomainOf(spot.ids.front())) - kOrder.begin());
+}
+}
+
 std::vector<Spot> InRoom(const HomeSetup& setup, int room)
 {
     std::vector<Spot> out;
@@ -127,6 +141,7 @@ std::vector<Spot> InRoom(const HomeSetup& setup, int room)
             add(blind.entity);
         }
     }
+    std::ranges::stable_sort(out, {}, RankOf);
     // As somebody put them; what is new since, after those
     const auto placeOf = [&plan](const Spot& spot)
     { return std::ranges::find(plan.order, KeyOf(spot)) - plan.order.begin(); };
@@ -294,6 +309,11 @@ std::vector<Spot> OfKind(const HomeSetup& setup, MenuPage::Kind kind, std::span<
         }
     }
     return out;
+}
+
+bool HasIn(const HomeSetup& setup, MenuPage::Kind kind, std::span<const int> rooms)
+{
+    return std::ranges::any_of(OfKind(setup, kind, rooms), [](const Spot& spot) { return spot.roomAt >= 0; });
 }
 
 std::vector<Spot> OnPage(const MenuPage& page)

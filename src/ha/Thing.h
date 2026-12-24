@@ -48,6 +48,8 @@ std::string Nice(std::string_view state);
 // What a device is, in plain words, for somebody who does not know its id:
 // "Light", "Thermostat", "Door sensor". `cls`: its device class, if any.
 std::string_view KindWord(std::string_view id, std::string_view cls);
+// A cover that keeps people out, rather than the sun
+bool IsWayIn(std::string_view cls);
 // The icon of its kind (IconArt): "bulb", "blinds", "thermo". Its tile has the
 // same, but for one that says how it is, such as an open lock.
 std::string_view KindIcon(std::string_view id, std::string_view cls);

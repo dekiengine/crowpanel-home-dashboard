@@ -36,7 +36,7 @@ bool Switches(std::string_view domain);
 bool Heats(std::string_view domain);
 
 // Everything in a room: its lights, as one first when there are several, its
-// heating, and the rest.
+// heating, and the rest by their kind.
 std::vector<Spot> InRoom(const HomeSetup& setup, int room);
 // As large as a device is when somebody puts it on a page: what has more to
 // show than a name gets the room for it.
@@ -58,6 +58,8 @@ std::string_view KeyOf(const Spot& spot);
 // Every device of one kind in `rooms`. The blinds, what keeps the home safe and
 // what plays are of the whole home.
 std::vector<Spot> OfKind(const HomeSetup& setup, MenuPage::Kind kind, std::span<const int> rooms);
+// Whether one of `rooms` has something of that kind.
+bool HasIn(const HomeSetup& setup, MenuPage::Kind kind, std::span<const int> rooms);
 // What somebody put on a page.
 std::vector<Spot> OnPage(const MenuPage& page);
 // A page of a kind as one of somebody's own, with the devices it has now, its

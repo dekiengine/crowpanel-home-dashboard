@@ -187,6 +187,11 @@ struct RoomState
     // How many of its other devices that can be switched are on, of how many
     int running = 0;
     int others = 0;
+    // Its ways in, a garage door, a gate or a lock, and how many of them are
+    // open; the one that is, when it is the only one: "Gate open"
+    int ways = 0;
+    int waysOpen = 0;
+    std::string way{};
 
     bool operator==(const RoomState&) const = default;
 };

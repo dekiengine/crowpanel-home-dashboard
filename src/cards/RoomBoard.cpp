@@ -148,10 +148,33 @@ void RoomBoard::FindFloors()
 
 int RoomBoard::Floors() const
 {
+    return m_Used.size() < 2 ? 0 : static_cast<int>(m_Used.size());
+}
+
+void RoomBoard::FindUsed()
+{
+    using Kind = MenuPage::Kind;
     const View view = m_Page.view;
-    const bool whole = view == View::Room || view == View::Blinds || view == View::Security || view == View::Media ||
-                       view == View::Own;
-    return whole || m_Floors.size() < 2 ? 0 : static_cast<int>(m_Floors.size());
+    const std::optional<Kind> kind = view == View::Lights    ? std::optional(Kind::Lights)
+                                     : view == View::Heating ? std::optional(Kind::Heating)
+                                     : view == View::Others  ? std::optional(Kind::Plugs)
+                                                             : std::nullopt;
+    m_Used.clear();
+    for (size_t f = 0; (kind || view == View::Home) && f < m_Floors.size(); ++f)
+    {
+        if (!kind || HasIn(*m_Setup, *kind, m_Floors[f].rooms))
+        {
+            m_Used.push_back(static_cast<int>(f));
+        }
+    }
+    if (!m_Used.empty() && !std::ranges::contains(m_Used, m_Floor))
+    {
+        m_Floor = m_Used.front();
+    }
+    if (m_FirstButton >= static_cast<int>(m_Used.size()))
+    {
+        m_FirstButton = 0;
+    }
 }
 
 bool RoomBoard::Narrow() const
@@ -211,6 +234,7 @@ void RoomBoard::Show(const Page& page)
         page.own.name == m_Page.own.name && page.editing == m_Page.editing && page.narrow == m_Page.narrow)
     {
         m_Page = page;
+        FindUsed();
         m_Spots = SpotsNow();
         m_Picked = -1;
         m_Events.shows(m_Spots);
@@ -233,6 +257,7 @@ void RoomBoard::Show(const Page& page)
         m_PickedRoom.clear();
     }
     m_Page = page;
+    FindUsed();
     if (!same)
     {
         ShowFloor(m_Floor, !stays);
@@ -435,9 +460,10 @@ void RoomBoard::ShowFloors(float room)
         }
         // With more floors than buttons the last one goes on to the next
         const bool more = floors > kButtons && b == kButtons - 1;
-        const int floor = m_FirstButton + b;
+        const int at = m_FirstButton + b;
+        const int floor = at < floors ? m_Used[at] : -1;
         button.text->width = most * px;
-        SetTextFit(button.text, more ? std::string("More") : floor < floors ? m_Floors[floor].name : std::string("-"));
+        SetTextFit(button.text, more ? std::string("More") : floor >= 0 ? m_Floors[floor].name : std::string("-"));
         const float width = Even(static_cast<float>(button.text->GetTextWidth()) + 1.0f) + 2.0f * kSide;
         o->SetWorldPosition((left + width * 0.5f - kScreenWidth * 0.5f) * px, o->GetWorldY());
         left += width;
@@ -481,10 +507,10 @@ void RoomBoard::PressButton(int button)
         ShowTop();
         return;
     }
-    const int floor = m_FirstButton + button;
-    if (floor < floors && floor != m_Floor)
+    const int at = m_FirstButton + button;
+    if (at < floors && m_Used[at] != m_Floor)
     {
-        ShowFloor(floor);
+        ShowFloor(m_Used[at]);
     }
 }
 

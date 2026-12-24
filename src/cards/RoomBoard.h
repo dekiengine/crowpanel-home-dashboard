@@ -287,10 +287,12 @@ private:
     };
 
     void FindFloors();
+    // Which of them have something on the page shown; the floor shown is one
+    void FindUsed();
     // What the page has, on the floor shown.
     std::vector<Spot> SpotsNow() const;
-    // The floors to pick from now: none with one, or for what is of one room or
-    // of the whole home, the blinds and somebody's own pages.
+    // How many floors there are to pick from now: none with one, or for what is
+    // of one room or of the whole home, the blinds and somebody's own pages.
     int Floors() const;
     TileLook LookOf(const Item& item) const;
     float LitOf(const Item& item) const;
@@ -397,6 +399,8 @@ private:
     std::array<Button, kButtons> m_Buttons{};
 
     std::vector<Floor> m_Floors;
+    // Those to pick from on this page, as places in m_Floors
+    std::vector<int> m_Used;
     // Reload: the next Show has other devices; the one picked before
     bool m_Reloaded = false;
     std::string m_WasPicked;

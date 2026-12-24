@@ -24,17 +24,18 @@ void RoomScreens::ShowRooms(SetupView& view)
 {
     view.title = "Rooms";
     view.note = []
-    {
-        return std::string("Your rooms are the areas of Home Assistant. Tap one for how it shows. The arrows move it.");
-    };
+    { return std::string("The areas of Home Assistant. Tap one for how it shows; the arrows move it."); };
     view.count = static_cast<int>(m_State.draft.rooms.size());
     view.row = [this](int i)
     {
         const RoomPlan& room = m_State.draft.rooms[static_cast<size_t>(i)];
         const size_t others = room.devices.size() + (room.climate.empty() ? 0 : 1);
+        const std::string lights = room.lights.empty() ? std::string() : Counted(room.lights.size(), "light", "lights");
+        const std::string rest =
+            lights.empty() ? Counted(others, "device", "devices") : Counted(others, "other device", "other devices");
         return SetupRow{ .name = room.name,
-                         .note = Counted(room.lights.size(), "light", "lights") + " · " +
-                                 Counted(others, "other device", "other devices"),
+                         .note =
+                             others == 0 && !lights.empty() ? lights : lights + (lights.empty() ? "" : " · ") + rest,
                          .value = room.floor,
                          .end = SetupRow::End::Open,
                          .up = i > 0,

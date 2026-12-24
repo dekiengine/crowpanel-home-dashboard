@@ -240,11 +240,15 @@ std::string_view SensorIcon(std::string_view cls)
     return cls == "illuminance" ? "sun" : "gauge";
 }
 
-// A cover that keeps people out, rather than the sun
+}
+
 bool IsWayIn(std::string_view cls)
 {
     return OneOf(cls, { "garage", "gate", "door" });
 }
+
+namespace
+{
 
 bool IsClosed(const Entity& cover)
 {
@@ -562,6 +566,13 @@ ThingState ThingOf(const Spot& spot, const Entities& entities, std::optional<dou
     if (!spot.tellsRoom)
     {
         out.name = spot.name.empty() ? ShortName(out.name, room) : Drawable(spot.name);
+        // Called as the room it is in: there it is the room's fan
+        if (!room.empty() && out.name == room && spot.ids.size() == 1)
+        {
+            const auto found = entities.find(spot.ids.front());
+            out.name = KindWord(spot.ids.front(),
+                                found != entities.end() ? std::string_view(found->second.cls) : std::string_view());
+        }
     }
     // Among other rooms' "Kitchen light" says it all; "Aquarium" does not
     else if (!Mentions(out.name, room))

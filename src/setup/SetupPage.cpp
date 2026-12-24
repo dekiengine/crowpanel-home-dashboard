@@ -254,8 +254,9 @@ void SetupPage::ShowMain(SetupView& view)
     {
         return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
                : isNew ? std::string("Tap Done to see it. Later, hold the menu on the left to change what you see.")
-               : m_SignIn.Busy() ? std::string("Getting your devices...")
-                                 : std::string("What the panel shows. Only a new name changes Home Assistant.");
+               : m_SignIn.Busy()
+                   ? std::string("Getting your devices...")
+                   : std::string("What shows on the panel. Renaming a device also renames it in Home Assistant.");
     };
     CloseButtons(view);
     using End = SetupRow::End;
@@ -384,7 +385,7 @@ void SetupPage::ShowSettings(SetupView& view)
     part("wifi", "Connection", "Wi-Fi and Home Assistant", &SetupPage::ShowConnection);
     if (home)
     {
-        part("star", "Help and reset", "A short guide, and back to how it came", &SetupPage::ShowHelp);
+        part("help", "Help and reset", "A short guide, and back to how it came", &SetupPage::ShowHelp);
     }
     m_Screens.LinesOf(view, std::move(lines));
 }
@@ -475,7 +476,7 @@ void SetupPage::ShowHelp(SetupView& view)
                       .tap = [this](RowTap) { GoOn(m_Events.guide); } });
     // It is made of what the home has, all of it
     const bool ready = !m_State.home.Empty() && m_State.home.IsWhole();
-    lines.push_back({ .row = { .icon = "back",
+    lines.push_back({ .row = { .icon = "again",
                                .name = "Reset to default",
                                .note = ready ? "Pages, tiles and settings of the panel as on the first day"
                                              : "As soon as Home Assistant has answered" },
