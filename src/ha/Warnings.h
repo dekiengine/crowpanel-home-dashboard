@@ -62,6 +62,8 @@ public:
     std::vector<Warning> ToShow() const;
     // Seen, but still so
     bool GoesOn() const;
+    // Those, the worst first
+    std::vector<Warning> Ongoing() const;
     // Somebody saw them all: what is over is gone
     void See();
     // They want to see again what goes on

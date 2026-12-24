@@ -99,7 +99,12 @@ on the first page, keeps what you changed. Only a new name for a
 device changes Home Assistant. Something new at home has to be in Home Assistant first, and
 then it is on the panel by itself.
 
-The gear at the top has all the settings, in five parts:
+The bell at the top has the notifications: water, smoke or gas that goes on, new
+devices that wait for a place, and a sign-in that is needed again. A dot on it says
+there is one, and the bell is red for water, smoke and gas. Tap a line to see to
+it; it goes from the list once that is done.
+
+The gear beside it has all the settings, in five parts:
 
 - **Pages and rooms**: the rooms, the pages of the menu, the scene buttons, the
   weather, lock and vacuum at the top of the screen, the blinds, and the meters

@@ -1,6 +1,7 @@
 #include "setup/SetupPage.h"
 
 #include "common/Style.h"
+#include "ha/NewDevices.h"
 #include "ha/Places.h"
 #include "ha/Thing.h"
 #include "ha/Warnings.h"
@@ -103,7 +104,7 @@ void SetupPage::Open(Where where)
             m_SignIn.ReadHome();
         }
     }
-    else if (where.at != At::Settings && where.at != At::Connection)
+    else if (where.at != At::Settings && where.at != At::Connection && where.at != At::Notices)
     {
         m_SignIn.Find();
         return;
@@ -148,6 +149,7 @@ void SetupPage::GoTo(const Where& where)
         case At::Rooms: m_Screens.Push([this](SetupView& view) { m_Rooms.ShowRooms(view); }); break;
         case At::Add: m_Picker.PickForPage(m_State.PlaceInMenu(where.page)); break;
         case At::New: m_Screens.Push([this](SetupView& view) { ShowNew(view); }); break;
+        case At::Notices: m_Screens.Push([this](SetupView& view) { ShowNotices(view); }); break;
         case At::Room: m_Screens.Push([this, index](SetupView& view) { m_Rooms.ShowRoom(view, index); }); break;
         case At::Blinds: m_Cards.PickBlinds(); break;
         case At::Blind: m_Screens.Push([this, index](SetupView& view) { m_Cards.ShowBlind(view, index); }); break;
@@ -239,7 +241,9 @@ void SetupPage::Update(float seconds, bool network)
     }
     const LinkState link = m_Link->State();
     const bool linked = std::exchange(m_LinkWas, link) != link;
-    if ((changed && m_Screens.AtFirst()) || ((changed || linked) && m_Screens.Shown().live))
+    const size_t warnings = m_Events.warnings().size();
+    const bool warned = std::exchange(m_WarningsWere, warnings) != warnings;
+    if ((changed && m_Screens.AtFirst()) || ((changed || linked || warned) && m_Screens.Shown().live))
     {
         m_Screens.Redraw();
     }
@@ -353,6 +357,57 @@ void SetupPage::ShowNew(SetupView& view)
     m_Screens.LinesOf(view, std::move(lines));
 }
 
+// Only what is so now: each is gone from here once it is seen to.
+void SetupPage::ShowNotices(SetupView& view)
+{
+    view.title = "Notifications";
+    view.live = true;
+    view.leaves = !m_State.Changed();
+    if (m_State.Changed())
+    {
+        CloseButtons(view);
+    }
+    using End = SetupRow::End;
+    std::vector<SetupLine> lines;
+    for (const Warning& warning : m_Events.warnings())
+    {
+        std::string note = warning.room.empty() ? warning.name : warning.room;
+        if (!warning.since.empty())
+        {
+            note += (note.empty() ? "Since " : " · since ") + warning.since;
+        }
+        lines.push_back({ .row = { .icon = std::string(DangerIcon(warning.danger)),
+                                   .name = std::string(DangerWord(warning.danger)),
+                                   .note = std::move(note),
+                                   .end = End::Open,
+                                   .warns = true },
+                          .tap = [this](RowTap) { GoOn(m_Events.warn); } });
+    }
+    if (m_Link->State() == LinkState::BadToken)
+    {
+        SetupLine line = SignInLine();
+        line.row.note = "Home Assistant does not know the panel any more";
+        lines.push_back(std::move(line));
+    }
+    if (!m_State.fresh.empty() && !m_State.freshSeen)
+    {
+        lines.push_back({ .row = { .icon = "plus",
+                                   .name = NewDevicesText(m_State.fresh.size()),
+                                   .note = "In Home Assistant. Choose where it shows",
+                                   .end = End::Open },
+                          .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { ShowNew(v); }); } });
+    }
+    view.note = [this, any = !lines.empty()]
+    {
+        return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
+               : any                        ? std::string("Tap one to see to it.")
+               : m_Link->State() == LinkState::Online
+                   ? std::string("Nothing right now.")
+                   : std::string("Your home does not answer right now, so the panel can't tell.");
+    };
+    m_Screens.LinesOf(view, std::move(lines));
+}
+
 void SetupPage::ShowSettings(SetupView& view)
 {
     view.title = "Settings";
@@ -386,7 +441,7 @@ void SetupPage::ShowSettings(SetupView& view)
     part("sun", "Screen", "Brightness, night and art", &SetupPage::ShowScreen);
     if (home)
     {
-        part("bell", "Warnings", "Water, smoke and gas", &SetupPage::ShowWarnings);
+        part("shield", "Warnings", "Water, smoke and gas", &SetupPage::ShowWarnings);
     }
     part("wifi", "Connection", "Wi-Fi and Home Assistant", &SetupPage::ShowConnection);
     if (home)

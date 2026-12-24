@@ -16,6 +16,9 @@ void Header::Wire(const Parts& parts, Taps taps)
     m_Clock = parts.Get<Deki2D::TextComponent>("Clock");
     parts.Button("Wifi chip", std::move(taps.wifiChip));
     parts.Button("Settings chip", std::move(taps.settings));
+    m_BellChip = ObjectOf(parts.Button("Bell chip", std::move(taps.bell)));
+    m_BellIcon = parts.Get<Deki2D::SpriteComponent>("Bell chip icon");
+    m_BellDot = parts.Get<Deki2D::ShapeComponent>("Bell chip dot");
     m_NoticeTap = ObjectOf(parts.Button("Notice", std::move(taps.notice)));
     SetShown(m_NoticeTap, false);
     m_WeatherTap = ObjectOf(parts.Button("Weather chip", std::move(taps.weather)));
@@ -76,6 +79,25 @@ void Header::SetNotice(const std::string& notice, bool opens, bool alarms)
         {
             m_Date->SetColor(notice.empty() ? kDim : alarms ? kRed : kWarm);
         }
+    }
+}
+
+void Header::SetBell(Bell bell)
+{
+    if (bell == m_Bell)
+    {
+        return;
+    }
+    m_Bell = bell;
+    SetShown(m_BellChip, bell != Bell::Hidden);
+    const Deki::Color colour = bell == Bell::Alarm ? kRed : kWarm;
+    if (m_BellIcon)
+    {
+        m_BellIcon->tintColor = bell == Bell::Alarm ? kRed : kDim;
+    }
+    if (m_BellDot)
+    {
+        m_BellDot->color = WithAlpha(colour, bell == Bell::Quiet ? 0.0f : 1.0f);
     }
 }
 

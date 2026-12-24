@@ -134,6 +134,13 @@ bool Warnings::GoesOn() const
     return std::ranges::any_of(m_All, [](const Warning& one) { return one.seen && one.on; });
 }
 
+std::vector<Warning> Warnings::Ongoing() const
+{
+    std::vector<Warning> out = m_All;
+    std::erase_if(out, [](const Warning& one) { return !one.seen || !one.on; });
+    return out;
+}
+
 void Warnings::See()
 {
     std::erase_if(m_All, [](const Warning& one) { return !one.on; });

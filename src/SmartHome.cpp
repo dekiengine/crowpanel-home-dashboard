@@ -129,6 +129,7 @@ void SmartHome::Wire()
     m_RoomArt.Wire(parts);
     m_Header.Wire(parts, { .wifiChip = [this] { m_Pages.ShowWifi(!m_Pages.WifiWanted()); },
                            .settings = [this] { m_SetupPage.Open(SetupPage::At::Settings); },
+                           .bell = [this] { m_SetupPage.Open(SetupPage::At::Notices); },
                            .notice =
                                [this]
                            {
@@ -177,6 +178,8 @@ void SmartHome::Wire()
                            m_Watch.Forget();
                            m_Live.SetWaiting(0);
                        },
+                       .warnings = [this] { return m_Live.Warned().Ongoing(); },
+                       .warn = [this] { m_Live.Warned().ShowAgain(); },
                        .reset = [this](const HomeSetup& setup) { return Reset(setup); },
                        .art = [this] { m_ArtScreen.ShowNow(); },
                        .dark = [this] { m_DarkNow = true; } });

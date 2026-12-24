@@ -447,6 +447,9 @@ void LiveHome::ShowNotice()
     Header& header = m_Panel->header;
     const bool signsIn = m_Link->State() == LinkState::BadToken;
     header.SetQuiet(signsIn ? std::string() : m_Reach.Says());
+    header.SetBell(m_Warnings.GoesOn()        ? Header::Bell::Alarm
+                   : signsIn || m_Waiting > 0 ? Header::Bell::News
+                                              : Header::Bell::Quiet);
     if (m_Warnings.GoesOn())
     {
         header.SetNotice(Drawable(m_Warnings.Notice()) + " · tap to see", true, true);

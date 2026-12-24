@@ -2,7 +2,7 @@
 
 // The header: the greeting, the date, the clock, the weather outside, and the
 // Wi-Fi chip that shows the connection and opens the Wi-Fi page, a gear for the
-// settings. A tap on the
+// settings and a bell for the notifications. A tap on the
 // clock shows the frames a second after the date, for filming the panel.
 
 #include "common/HomeClock.h"
@@ -26,6 +26,8 @@ public:
         std::function<void()> wifiChip;
         // The gear beside it
         std::function<void()> settings;
+        // The bell beside the gear
+        std::function<void()> bell;
         // The notice, while it opens something
         std::function<void()> notice;
         // The weather outside, while it shows
@@ -50,6 +52,18 @@ public:
     // A line in place of the date, about something in the way; empty for none.
     // `opens`: a tap on it does something. `alarms`: in red.
     void SetNotice(const std::string& notice, bool opens = false, bool alarms = false);
+    // The bell, which opens the notifications
+    enum class Bell
+    {
+        // No home yet, that could tell something
+        Hidden,
+        Quiet,
+        // Something waits
+        News,
+        // Water, smoke or gas
+        Alarm,
+    };
+    void SetBell(Bell bell);
     // A quiet line after the date; empty for none.
     void SetQuiet(const std::string& line);
     void ShowFps(bool show) { m_ShowFps = show; m_ShownSecond = -1; }
@@ -65,6 +79,12 @@ private:
     // Off, low, mid, full
     std::array<Deki::Object*, 4> m_WifiIcons{};
     Deki2D::ShapeComponent* m_WifiDot = nullptr;
+
+    Deki::Object* m_BellChip = nullptr;
+    Deki2D::SpriteComponent* m_BellIcon = nullptr;
+    Deki2D::ShapeComponent* m_BellDot = nullptr;
+    // As in the scene
+    Bell m_Bell = Bell::Hidden;
 
     std::optional<int> m_ShownMinute;
     int m_ShownSecond = -1;

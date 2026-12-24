@@ -1004,9 +1004,9 @@ def build():
     # ---- Header
     group('Group header', SW / 2, 44)
     text('Greeting', 28, 300, 36, 'Hello', 'semibold', 26)
-    # As far as the gear while the home cannot be reached: the door and the
+    # As far as the bell while the home cannot be reached: the door and the
     # vacuum are not there then
-    text('Date', 28, 680, 63, '', 'regular', 15, DIM)
+    text('Date', 28, 636, 63, '', 'regular', 15, DIM)
     # Over both, while the line under the greeting opens something (Header)
     notice = rect('Notice', 16, 16, 312, 80, CLEAR, radius=20, order=0)
     button(notice, 296, 64)
@@ -1026,6 +1026,14 @@ def build():
     robo.active = False
     sprite('Robot chip icon', 464, 44, 'icon_vacuum', 22, 22, tint=ACCENT, order=2, parent=robo)
     text('Robot text', 484, 600, 44, '', 'medium', 14, parent=robo, order=2)
+
+    # The notifications; there once there is a home
+    bell = obj('Bell chip', 664, 44)
+    shape(bell, 40, 40, CLEAR, kind='Ellipse')
+    button(bell, 48, 48)
+    sprite('Bell chip icon', 664, 44, 'icon_bell', 26, 26, tint=DIM, order=2, parent=bell)
+    shape(obj('Bell chip dot', 674, 34, bell), 9, 9, '#FFB45400', kind='Ellipse', order=3)
+    bell.active = False
 
     gear = obj('Settings chip', 714, 44)
     shape(gear, 40, 40, CLEAR, kind='Ellipse')

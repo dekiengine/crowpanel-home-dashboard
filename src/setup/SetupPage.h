@@ -14,6 +14,7 @@
 #include "common/Parts.h"
 #include "ha/HomeLink.h"
 #include "ha/HomeSetup.h"
+#include "ha/Warnings.h"
 #include "live/HomePhotos.h"
 #include "live/LiveLocks.h"
 #include "setup/ArtScreens.h"
@@ -57,6 +58,10 @@ public:
         std::function<const std::vector<std::string>&()> waiting;
         // Somebody saw those, and placed the ones they wanted
         std::function<void()> seen;
+        // Water, smoke or gas somebody saw, and that goes on
+        std::function<std::vector<Warning>()> warnings;
+        // That again, over the whole screen
+        std::function<void()> warn;
         // Keep this setup, and all that is set on the panel as it came. False
         // when it could not be kept.
         std::function<bool(const HomeSetup&)> reset;
@@ -100,6 +105,8 @@ public:
         Item,
         // What came to the home since somebody last looked
         New,
+        // All that wants to be seen to: what the bell opens
+        Notices,
     };
     struct Where
     {
@@ -142,6 +149,7 @@ private:
     void ShowNew(SetupView& view);
     // The new devices, each to choose where it shows
     std::vector<SetupLine> NewLines();
+    void ShowNotices(SetupView& view);
     // All there is to set, in five parts
     void ShowSettings(SetupView& view);
     void ShowScreen(SetupView& view);
@@ -161,6 +169,8 @@ private:
     bool m_Open = false;
     // How the link was last frame
     LinkState m_LinkWas = LinkState::Off;
+    // And how many warnings went on
+    size_t m_WarningsWere = 0;
 
     SetupScreens m_Screens;
     SetupState m_State;
