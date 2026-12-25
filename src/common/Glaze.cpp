@@ -88,8 +88,15 @@ Light EdgeAt(const GlazeSize& size, float round, const Finish& finish, float x, 
 {
     const auto shifted = [&](float dx, float dy) { return OutsideTile(size, round, x - dx, y - dy); };
     // Bright where the edge turns to the light, and softly under it
-    const float line = 0.95f * std::clamp(shifted(0.0f, 1.5f) + 0.5f, 0.0f, 1.0f);
-    const float side = 0.55f * std::clamp(shifted(1.5f, 0.0f) / 1.5f + 0.5f, 0.0f, 1.0f);
+    // How far it turns to the top and to the left: on a round edge the light
+    // ends where it turns away, or it would run on along the foot
+    const float own = shifted(0.0f, 0.0f);
+    const float top = shifted(0.0f, 1.5f);
+    const float left = shifted(1.5f, 0.0f);
+    const auto turned = [own](float moved) { return std::clamp((moved - own) * 1.1f, 0.0f, 1.0f); };
+    const float line = 0.95f * std::clamp(top + 0.5f, 0.0f, 1.0f) * turned(top);
+    const float side = 0.55f * std::clamp(left / 1.5f + 0.5f, 0.0f, 1.0f) * turned(left) *
+                       std::clamp(1.0f + (top - own) * 0.8f, 0.0f, 1.0f);
     const float soft = 0.85f * Blurred(shifted(0.0f, 9.0f) - 8.0f, 6.0f);
     const float dark = finish.foot * Blurred(shifted(0.0f, -7.0f) - 6.0f, 5.0f);
     const float right = finish.right * Blurred(shifted(-2.0f, 0.0f) - 1.0f, 1.5f);
@@ -536,6 +543,20 @@ private:
         return static_cast<uint8_t>((shadow + by * kStep / 64) / kStep * kStep);
     }
 
+    // Where it covers a part of a pixel, the rest of what is there is shadow:
+    // all of it in the ceramic's colour would make steps of a round edge
+    static uint16_t OverShadow(uint16_t colour, const Rim::Place& edge)
+    {
+        if (edge.covers == 255 || edge.all <= edge.covers)
+        {
+            return colour;
+        }
+        const auto mix = [&edge](int over, int under)
+        { return (over * edge.covers + under * (edge.all - edge.covers) + edge.all / 2) / edge.all; };
+        return static_cast<uint16_t>(mix(colour >> 11, kShadow >> 11) << 11 |
+                                     mix(colour >> 5 & 63, kShadow >> 5 & 63) << 5 | mix(colour & 31, kShadow & 31));
+    }
+
     Rim::Place EdgeOf(int x, int y) const
     {
         return m_Rim ? m_Rim->At(m_Size, x, y) : Rim::PlaceAt(m_Size, m_Round, m_Finish, x, y);
@@ -750,7 +771,7 @@ private:
                 put(kShadow, Solid ? edge.all : Dithered(edge.all, x, y));
                 continue;
             }
-            put(PixelAt(x, y, edge.light), edge.all);
+            put(OverShadow(PixelAt(x, y, edge.light), edge), edge.all);
             if (edge.covers == 255)
             {
                 first = std::min(first, x);
