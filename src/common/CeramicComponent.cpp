@@ -2,6 +2,7 @@
 
 #include "ShapeComponent.h"
 #include "common/Glaze.h"
+#include "common/Look.h"
 #include "common/Style.h"
 
 #include "deki-rendering/Fingerprint.h"
@@ -22,6 +23,9 @@ struct CeramicComponent::Piece
     // What it is painted for
     struct Key
     {
+        Key() = default;
+        Key(const CeramicComponent& of, const Deki2D::ShapeComponent& shape);
+
         GlazeSize size;
         float round = 0.0f;
         uint32_t colour = 0;
@@ -31,6 +35,7 @@ struct CeramicComponent::Piece
         float ring = 0.0f;
         float from = 0.0f;
         float to = 0.0f;
+        uint32_t ground = 0;
 
         bool operator==(const Key&) const = default;
     };
@@ -47,8 +52,12 @@ namespace
 {
 // Smaller ones have no room for the light, and are flat
 constexpr float kLeast = 24.0f;
-// All pieces together
-constexpr size_t kMostBytes = 7 * 1024 * 1024;
+// All pieces together. Every page's, so that going back to one paints nothing
+constexpr size_t kMostBytes = 6 * 1024 * 1024;
+// So many of them ahead of time, which leaves room for what a page brings along
+constexpr size_t kAheadBytes = 4 * 1024 * 1024;
+// Smaller ones are painted in time when they are needed
+constexpr int kAheadPixels = 30000;
 // So many different parts of the speckles there are to see
 constexpr uint32_t kParts = 4;
 
@@ -153,32 +162,79 @@ void CeramicComponent::MakeRoom(size_t bytes)
     }
 }
 
-bool CeramicComponent::Bake(const Deki2D::ShapeComponent& shape)
+CeramicComponent::Piece::Key::Key(const CeramicComponent& of, const Deki2D::ShapeComponent& shape)
 {
     const float ppm = PixelsPerMeter();
     const auto pixels = [ppm](float meters) { return static_cast<int>(std::lround(meters * ppm)); };
-    const bool ring = carved && shape.kind == Deki2D::ShapeKind::Arc;
-    const uint32_t part = speckles > 0 ? static_cast<uint32_t>(speckles) : static_cast<uint32_t>(GetOwner()->GetId());
-    Piece::Key key{ .size = { .width = pixels(shape.width), .height = pixels(shape.height) },
-                    .colour = Number(shape.color),
-                    .button = Far(shape.color, kAccent) < Far(shape.color, kChip),
-                    .seed = carved ? 0 : part % kParts + 1,
-                    .carved = carved,
-                    .ring = ring ? shape.lineWidth * ppm : 0.0f,
-                    .from = ring ? shape.startAngle : 0.0f,
-                    .to = ring ? shape.endAngle : 0.0f };
-    key.round = shape.kind == Deki2D::ShapeKind::Ellipse
-                    ? static_cast<float>(std::min(key.size.width, key.size.height)) * 0.5f
-                    : shape.cornerRadius * ppm;
+    const uint32_t part =
+        of.speckles > 0 ? static_cast<uint32_t>(of.speckles) : static_cast<uint32_t>(of.GetOwner()->GetId());
+    size.width = pixels(shape.width);
+    size.height = pixels(shape.height);
+    colour = Number(shape.color);
+    button = Far(shape.color, kAccent) < Far(shape.color, kChip);
+    carved = of.carved;
+    seed = carved ? 0 : part % kParts + 1;
+    if (carved && shape.kind == Deki2D::ShapeKind::Arc)
+    {
+        ring = shape.lineWidth * ppm;
+        from = shape.startAngle;
+        to = shape.endAngle;
+    }
+    if (of.OnPage())
+    {
+        size.below = std::min(of.pageBelow, GlazeSize::kBelow);
+        size.solid = true;
+        ground = Number(g_Look[Palette::Page]);
+    }
+    round = shape.kind == Deki2D::ShapeKind::Ellipse ? static_cast<float>(std::min(size.width, size.height)) * 0.5f
+                                                     : shape.cornerRadius * ppm;
+}
+
+CeramicComponent::Piece* CeramicComponent::Kept(const Deki2D::ShapeComponent& shape) const
+{
+    const Piece::Key key(*this, shape);
+    const auto same = std::ranges::find_if(s_Pieces, [&key](const auto& piece) { return piece->key == key; });
+    return same != s_Pieces.end() ? same->get() : nullptr;
+}
+
+bool CeramicComponent::PaintAhead()
+{
+    CeramicComponent* largest = nullptr;
+    int most = kAheadPixels;
+    for (CeramicComponent* each : s_All)
+    {
+        const Deki2D::ShapeComponent* shape = each->Shape();
+        if (!shape || shape->color.a == 0 || !Suits(*shape, each->carved) || each->GetOwner()->IsActiveInHierarchy())
+        {
+            continue;
+        }
+        const GlazeSize size = Piece::Key(*each, *shape).size;
+        const int pixels = size.width * size.height;
+        if (pixels > most && s_Bytes + size.Bytes() <= kAheadBytes && !each->Kept(*shape))
+        {
+            largest = each;
+            most = pixels;
+        }
+    }
+    if (!largest || !largest->Bake(*largest->Shape()))
+    {
+        return false;
+    }
+    largest->LetGo();
+    return true;
+}
+
+bool CeramicComponent::Bake(const Deki2D::ShapeComponent& shape)
+{
+    const Piece::Key key(*this, shape);
     if (m_Piece && m_Piece->key == key)
     {
         return true;
     }
     LetGo();
-    const auto same = std::ranges::find_if(s_Pieces, [&key](const auto& piece) { return piece->key == key; });
-    if (same != s_Pieces.end())
+    if (Piece* same = Kept(shape))
     {
-        m_Piece = same->get();
+        m_Piece = same;
         ++m_Piece->users;
         return true;
     }
@@ -191,10 +247,11 @@ bool CeramicComponent::Bake(const Deki2D::ShapeComponent& shape)
     auto piece = std::make_unique<Piece>();
     piece->key = key;
     if (!piece->pixels.Allocate(key.size.Bytes(), Deki::Memory::External) ||
-        !piece->spans.Allocate(static_cast<size_t>(key.size.Rows()) * 2, Deki::Memory::External))
+        (!key.size.solid && !piece->spans.Allocate(static_cast<size_t>(key.size.Rows()) * 2, Deki::Memory::External)))
     {
         return false;
     }
+    const Deki::Color ground = g_Look[Palette::Page];
     PaintGlaze({ .colour = { shape.color.r, shape.color.g, shape.color.b },
                  .button = key.button,
                  .round = key.round,
@@ -202,7 +259,8 @@ bool CeramicComponent::Bake(const Deki2D::ShapeComponent& shape)
                  .carved = carved,
                  .ring = key.ring,
                  .from = key.from,
-                 .to = key.to },
+                 .to = key.to,
+                 .ground = { ground.r, ground.g, ground.b } },
                key.size, all, piece->pixels.Data(), piece->spans.Data());
     piece->revision = QuadBlit::NextRevision();
     piece->users = 1;
@@ -240,7 +298,8 @@ bool CeramicComponent::RenderContent(const Deki::Object* owner, QuadBlit::Source
     }
     const GlazeSize& size = m_Piece->key.size;
     outSource = QuadBlit::MakeSource(m_Piece->pixels.Data(), size.Wide(), size.Rows(),
-                                     QuadBlit::PixelLayout::RGB565A8(), false, m_Piece->spans.Data());
+                                     size.solid ? QuadBlit::PixelLayout::RGB565() : QuadBlit::PixelLayout::RGB565A8(),
+                                     false, size.solid ? nullptr : m_Piece->spans.Data());
     outSource.pixelsPerMeter = PixelsPerMeter();
     outSource.revision = m_Piece->revision;
     outPivotX = 0.5f;
@@ -277,6 +336,7 @@ bool CeramicComponent::GetDrawKey(uint64_t& outKey) const
     f.Add(m_Piece ? m_Piece->revision : 0u);
     f.Add(static_cast<uint32_t>(speckles));
     f.Add(static_cast<uint32_t>(carved));
+    f.Add(OnPage() ? Number(g_Look[Palette::Page]) << 5 | static_cast<uint32_t>(pageBelow) : 0u);
     outKey = f.Value();
     return true;
 }

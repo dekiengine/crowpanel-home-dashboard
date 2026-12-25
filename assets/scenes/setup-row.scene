@@ -277,6 +277,7 @@
                       "type": "CeramicComponent",
                       "properties": {
                         "speckles": 0,
+                        "pageBelow": 0,
                         "sortingOrder": 49,
                         "alphaMode": "Blend",
                         "ignoreClip": false
@@ -366,6 +367,7 @@
                       "type": "CeramicComponent",
                       "properties": {
                         "speckles": 0,
+                        "pageBelow": 0,
                         "sortingOrder": 49,
                         "alphaMode": "Blend",
                         "ignoreClip": false
@@ -455,6 +457,7 @@
                       "type": "CeramicComponent",
                       "properties": {
                         "speckles": 0,
+                        "pageBelow": 0,
                         "sortingOrder": 49,
                         "alphaMode": "Blend",
                         "ignoreClip": false
@@ -511,6 +514,7 @@
                   "type": "CeramicComponent",
                   "properties": {
                     "speckles": 0,
+                    "pageBelow": 4,
                     "sortingOrder": 48,
                     "alphaMode": "Blend",
                     "ignoreClip": false

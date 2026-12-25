@@ -202,6 +202,8 @@ private:
     Home::TouchFeedback m_Touch;
     // Seconds since the screen was last touched
     float m_Idle = 0.0f;
+    // Until the next tile is painted ahead of time
+    float m_AheadIn = 0.0f;
     Home::ScreenBrightness m_Screen;
     Home::RoomLight m_RoomLight;
     // Somebody switched the screen off, until the next touch

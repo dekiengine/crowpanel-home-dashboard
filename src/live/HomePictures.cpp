@@ -26,17 +26,21 @@ constexpr size_t kMostBytes = 3 * 1024 * 1024;
 // Home Assistant itself gives a camera ten seconds
 constexpr int kTimeoutMs = 12000;
 
-std::unique_ptr<Deki2D::Sprite> SpriteOf(const std::vector<uint16_t>& pixels, int width, int height, float round)
+// The photo as a picture of that size, dark at its foot, with round corners or
+// none. Null where there is no memory for it. Straight into the sprite's own
+// pixels: a camera's moving picture comes through here many times a second.
+std::unique_ptr<Deki2D::Sprite> SpriteOf(const Photo& photo, int width, int height, int shade, float round)
 {
     using Format = Deki::Texture2D::TextureFormat;
     const size_t each = round > 0.0f ? 3 : 2;
+    const size_t count = static_cast<size_t>(width) * static_cast<size_t>(height);
     auto sprite = std::make_unique<Deki2D::Sprite>();
     sprite->width = width;
     sprite->height = height;
     sprite->format = round > 0.0f ? Format::RGB565A8 : Format::RGB565;
     sprite->hasTransparency = false;
     sprite->hasAlpha = round > 0.0f;
-    sprite->data = static_cast<uint8_t*>(Deki::Memory::Allocate(pixels.size() * each, Deki::Memory::External));
+    sprite->data = static_cast<uint8_t*>(Deki::Memory::Allocate(count * each, Deki::Memory::External));
 #ifdef DEKI_EDITOR
     sprite->allocatedWithBackend = true;
 #endif
@@ -44,23 +48,35 @@ std::unique_ptr<Deki2D::Sprite> SpriteOf(const std::vector<uint16_t>& pixels, in
     {
         return nullptr;
     }
+    auto* pixels = reinterpret_cast<uint16_t*>(sprite->data);
+    FillInto(photo, width, height, pixels);
+    Shade(pixels, width, height, shade);
     if (each == 2)
     {
-        std::memcpy(sprite->data, pixels.data(), pixels.size() * each);
         return sprite;
     }
-    uint8_t* out = sprite->data;
+    // Moved apart from the last on, for how much each covers
+    for (size_t i = count; i-- > 0;)
+    {
+        std::memmove(sprite->data + i * each, sprite->data + i * 2, 2);
+        sprite->data[i * each + 2] = 255;
+    }
     // Solid but in the corners: only there is it worked out
     const int corner = static_cast<int>(round) + 1;
     for (int y = 0; y < height; ++y)
     {
-        const bool cornerRow = y < corner || y >= height - corner;
-        for (int x = 0; x < width; ++x, out += each)
+        if (y >= corner && y < height - corner)
         {
-            std::memcpy(out, &pixels[static_cast<size_t>(y) * width + x], 2);
-            out[2] = cornerRow && (x < corner || x >= width - corner)
-                         ? static_cast<uint8_t>(Rounded(x, y, width, height, round) * 255.0f + 0.5f)
-                         : 255;
+            continue;
+        }
+        uint8_t* row = sprite->data + static_cast<size_t>(y) * static_cast<size_t>(width) * each;
+        for (int x = 0; x < width; ++x)
+        {
+            if (x < corner || x >= width - corner)
+            {
+                row[static_cast<size_t>(x) * each + 2] =
+                    static_cast<uint8_t>(Rounded(x, y, width, height, round) * 255.0f + 0.5f);
+            }
         }
     }
     // Which of each row is solid, for the renderer: drawn as a plain picture
@@ -200,34 +216,7 @@ HomePictures::Ready HomePictures::Picture(std::string_view file, const Want& wan
     {
         return { .trouble = Trouble::Unreadable };
     }
-    if (want.round <= 0.0f)
-    {
-        // Straight into the sprite's own pixels: a camera's moving picture
-        // comes through here many times a second
-        using Format = Deki::Texture2D::TextureFormat;
-        auto sprite = std::make_unique<Deki2D::Sprite>();
-        sprite->width = want.width;
-        sprite->height = want.height;
-        sprite->format = Format::RGB565;
-        sprite->hasTransparency = false;
-        sprite->hasAlpha = false;
-        sprite->data = static_cast<uint8_t*>(Deki::Memory::Allocate(
-            static_cast<size_t>(want.width) * want.height * sizeof(uint16_t), Deki::Memory::External));
-#ifdef DEKI_EDITOR
-        sprite->allocatedWithBackend = true;
-#endif
-        if (!sprite->data)
-        {
-            return { .trouble = Trouble::Unreadable };
-        }
-        auto* pixels = reinterpret_cast<uint16_t*>(sprite->data);
-        FillInto(photo, want.width, want.height, pixels);
-        Shade(pixels, want.width, want.height, want.shade);
-        return { .trouble = Trouble::None, .sprite = std::move(sprite) };
-    }
-    std::vector<uint16_t> pixels = Fill(photo, want.width, want.height);
-    Shade(pixels, want.width, want.height, want.shade);
-    Ready ready{ .sprite = SpriteOf(pixels, want.width, want.height, want.round) };
+    Ready ready{ .sprite = SpriteOf(photo, want.width, want.height, want.shade, want.round) };
     ready.trouble = ready.sprite ? Trouble::None : Trouble::Unreadable;
     return ready;
 }

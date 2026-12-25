@@ -155,8 +155,19 @@ def group(name, cx, cy, parent=None):
 TILE_COLOURS = ('#F4F0E8FF', '#E6D3B6FF', '#C8D3BCFF', '#C3D3DFFF', '#EED0C8FF', '#262930FF')
 BUTTON_COLOURS = ('#EC5A24FF', '#F0B32EFF', '#3C7F5BFF', '#2E66D0FF', '#7A52C8FF', '#D8436EFF')
 CERAMIC = {c[:7] for c in (CHIP, ACCENT, POPUP, RED, TRACK)}
+# What always lies on the plain page, and how many pixels of it are free below
+# for a shadow, less the two the next one's own light takes: these are drawn
+# with the page painted behind them (CeramicComponent)
+ON_PAGE = (('Tile ', 10), ('Face', 4), ('Scene ', 8), ('Setup icon ', 6), ('Setup picture ', 6), ('Colour card ', 6))
 # A field to type in lies in the page, not on it
 FLAT = ('Box', 'Setup pad box', 'Setup search')
+
+
+def page_below(o):
+    for name, below in ON_PAGE:
+        if o.name == name or name.endswith(' ') and o.name.startswith(name) and o.name[len(name):].isdigit():
+            return below
+    return 0
 
 
 def shape(o, w, h, color, kind='Rectangle', radius=0.0, line=0.0, order=0, flat=False, **extra):
@@ -167,7 +178,8 @@ def shape(o, w, h, color, kind='Rectangle', radius=0.0, line=0.0, order=0, flat=
     # the size and the colour (src/common/CeramicComponent.h)
     if (not flat and color[:7] in CERAMIC and color[7:] in ('FF', '00') and kind in ('Rectangle', 'Ellipse') and line == 0.0 and
             min(w, h) >= 36 and o.name not in FLAT and not o.components):
-        o.add('CeramicComponent', speckles=0, sortingOrder=order, alphaMode='Blend', ignoreClip=False)
+        o.add('CeramicComponent', speckles=0, pageBelow=page_below(o), sortingOrder=order, alphaMode='Blend',
+              ignoreClip=False)
     return o.add('Deki2D::ShapeComponent', **props)
 
 
@@ -209,6 +221,9 @@ def sprite(name, cx, cy, art, w, h, tint='#FFFFFFFF', order=0, parent=None):
 def backdrop(name, cx, cy, w, h, order, parent=None):
     """Behind a page, in the panel's colour."""
     o = obj(name, cx, cy, parent)
+    # Filled from one column, not through a mask of the page's size
+    # (src/common/PlainComponent.h). For what shows through it is no quicker
+    o.add('PlainComponent', sortingOrder=order, alphaMode='Blend', ignoreClip=False)
     shape(o, w, h, BG, order=order)
     return o
 

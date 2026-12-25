@@ -2884,10 +2884,43 @@ void TestGlaze()
         {
             for (int x = spans[static_cast<size_t>(y) * 2]; x < spans[static_cast<size_t>(y) * 2 + 1]; ++x)
             {
-                solid = solid && out[(static_cast<size_t>(y) * size.Wide() + x) * Home::GlazeSize::kBytes + 2] == 255;
+                solid = solid && out[(static_cast<size_t>(y) * size.Wide() + x) * 3 + 2] == 255;
             }
         }
         CHECK(solid && out[2] < 40);
+
+        // With the page painted behind it: the same ceramic, the page as it is
+        // where there is nothing, and what the other gives laid over the page
+        const Home::GlazeSize onPage{ .width = width, .height = height, .below = 10, .solid = true };
+        const Home::Rgb page{ 0xD6, 0xCE, 0xC5 };
+        constexpr uint16_t kPage = 0xD6 >> 3 << 11 | 0xCE >> 2 << 5 | 0xC5 >> 3;
+        CHECK(onPage.Bytes() == static_cast<size_t>(onPage.Wide() * (2 + height + 10) * 2));
+        std::vector<uint8_t> flat(onPage.Bytes() + 4, 0xAB);
+        Home::PaintGlaze({ .colour = { 0xF4, 0xF0, 0xE8 }, .round = 12.0f, .ground = page }, onPage, speckles.data(),
+                         flat.data(), nullptr);
+        CHECK(flat[onPage.Bytes()] == 0xAB && flat[onPage.Bytes() + 3] == 0xAB);
+        const auto at = [](const std::vector<uint8_t>& from, size_t byte)
+        { return static_cast<uint16_t>(from[byte] | from[byte + 1] << 8); };
+        int wrong = 0;
+        for (int y = 0; y < 2 + height; ++y)
+        {
+            for (int x = 0; x < onPage.Wide(); ++x)
+            {
+                const size_t i = static_cast<size_t>(y) * onPage.Wide() + x;
+                const uint16_t is = at(flat, i * 2);
+                const float covers = static_cast<float>(out[i * 3 + 2]) / 255.0f;
+                const uint16_t over = at(out, i * 3);
+                const auto near = [&](int shift, int mask)
+                {
+                    const float want = std::lerp(static_cast<float>(kPage >> shift & mask),
+                                                 static_cast<float>(over >> shift & mask), covers);
+                    return std::fabs(static_cast<float>(is >> shift & mask) - want) <= 1.1f;
+                };
+                wrong += covers >= 1.0f ? is != over : !near(11, 31) || !near(5, 63) || !near(0, 31);
+            }
+        }
+        CHECK(wrong == 0);
+        CHECK(at(flat, onPage.Bytes() - 2) == kPage);
     }
 }
 

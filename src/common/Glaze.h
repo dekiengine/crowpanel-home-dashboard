@@ -29,6 +29,8 @@ struct GlazeLook
     float ring = 0.0f;
     float from = 0.0f;
     float to = 0.0f;
+    // What it lies on, where its picture is solid
+    Rgb ground{};
 };
 
 // Its picture is a little larger than the ceramic, for the shadow.
@@ -37,15 +39,20 @@ struct GlazeSize
     static constexpr int kSide = 3;
     static constexpr int kAbove = 2;
     static constexpr int kBelow = 16;
-    // Of colour (RGB565), and of how much it covers
-    static constexpr int kBytes = 3;
 
     int width = 0;
     int height = 0;
+    // How far its shadow may reach under it
+    int below = kBelow;
+    // With what it lies on painted behind it, so that nothing shows through:
+    // drawn as a plain picture, which is a good deal quicker
+    bool solid = false;
 
     int Wide() const { return width + 2 * kSide; }
-    int Rows() const { return kAbove + height + kBelow; }
-    size_t Bytes() const { return static_cast<size_t>(Wide()) * static_cast<size_t>(Rows()) * kBytes; }
+    int Rows() const { return kAbove + height + below; }
+    // Of colour (RGB565), and where it is not solid of how much it covers
+    int PixelBytes() const { return solid ? 2 : 3; }
+    size_t Bytes() const { return static_cast<size_t>(Wide()) * static_cast<size_t>(Rows()) * PixelBytes(); }
     bool operator==(const GlazeSize&) const = default;
 };
 
@@ -53,7 +60,8 @@ struct GlazeSize
 inline constexpr int kSpeckleSide = 512;
 void PaintSpeckles(uint8_t* out);
 
-// `spans`: for every row from where to where it is solid.
+// `spans`: for every row from where to where it is solid; none for a picture
+// that is solid all over. What is carved is never that.
 void PaintGlaze(const GlazeLook& look, const GlazeSize& size, const uint8_t* speckles, uint8_t* out, int16_t* spans);
 
 }  // namespace Home

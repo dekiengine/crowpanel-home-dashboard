@@ -126,6 +126,7 @@
                   "type": "CeramicComponent",
                   "properties": {
                     "speckles": 0,
+                    "pageBelow": 4,
                     "sortingOrder": 1,
                     "alphaMode": "Blend",
                     "ignoreClip": false
