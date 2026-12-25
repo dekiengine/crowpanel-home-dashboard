@@ -1,14 +1,13 @@
 #pragma once
 
 // The screens of the setup, one on top of the other: each a list, a message,
-// the icons, the rooms' pictures or the keyboard. It draws the one on top and
+// the icons or the keyboard. It draws the one on top and
 // takes the taps on it; what is on each comes from the classes of the setup
 // that push them (SetupPage and the screens it is made of).
 
 #include "common/IconArt.h"
 #include "common/Parts.h"
 #include "common/TypeBox.h"
-#include "ha/RoomPicture.h"
 #include "setup/SetupList.h"
 
 #include <array>
@@ -71,14 +70,14 @@ struct SetupView
         List,
         Message,
         Icons,
-        // Those of the rooms
-        RoomPictures,
         Pictures,
         Typing,
         // The large numbers
         Pad,
         // The QR code a phone signs in with
         Phone,
+        // Those of the panel
+        Colours,
     };
     Kind kind = Kind::List;
     std::string title{};
@@ -99,7 +98,7 @@ struct SetupView
     SetupList::ReadRow row{};
     SetupList::Tapped tap{};
     SetupTyping typing{};
-    // The icons, or the rooms' pictures: the one picked now, and what to do
+    // The icons: the one picked now, and what to do
     // with another
     std::string icon{};
     std::function<void(const std::string&)> pickIcon{};
@@ -242,9 +241,6 @@ private:
     Deki2D::TextComponent* m_ShowText = nullptr;
     Deki2D::TextComponent* m_NextText = nullptr;
     std::array<Deki2D::ShapeComponent*, IconArt::kToPick> m_Icons{};
-    // First the one by its name, then none
-    Deki::Object* m_RoomPicturePart = nullptr;
-    std::array<Deki2D::ShapeComponent*, kRoomPictures.size() + 2> m_RoomPictures{};
 };
 
 }

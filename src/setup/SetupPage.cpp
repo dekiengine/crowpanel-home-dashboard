@@ -17,7 +17,7 @@ namespace Home
 
 void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, HomeLink& link,
                      const HomeSetup& setup, Gallery& gallery, ArtSettings& artSettings, HomePhotos& photos,
-                     ScreenSettings& screen, Events events)
+                     ScreenSettings& screen, ThemeChoice& colours, Events events)
 {
     m_Link = &link;
     m_Setup = &setup;
@@ -30,6 +30,7 @@ void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
                          [this](SetupView::Kind kind)
                      {
                          m_Art.Shows(kind);
+                         m_Colours.Shows(kind);
                          m_Code.Shows(kind);
                          m_SignIn.Shows(kind);
                      },
@@ -38,6 +39,7 @@ void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
     m_SignIn.Wire(parts, link, [this] { m_Screens.Restart([this](SetupView& view) { ShowMain(view); }); });
     m_Art.Wire(parts, gallery, artSettings, photos, [this] { m_Events.art(); });
     m_Screen.Wire(screen, [this] { m_Events.dark(); });
+    m_Colours.Wire(parts, colours, [this] { m_Events.colours(); });
     m_Code.Wire(parts, [this] { Close(); });
     m_Item.Wire(link, [this] { Close(); });
 
@@ -249,6 +251,7 @@ void SetupPage::Update(float seconds, bool network)
     }
     m_Screens.Update(seconds);
     m_Art.Update();
+    m_Colours.Update();
 }
 
 void SetupPage::ShowMain(SetupView& view)
@@ -438,6 +441,11 @@ void SetupPage::ShowSettings(SetupView& view)
     {
         part("house", "Pages and rooms", "Also scene buttons, weather, blinds and energy", &SetupPage::ShowMain);
     }
+    lines.push_back({ .row = { .icon = "brush",
+                               .name = "Colours",
+                               .note = "Of the tiles and the buttons",
+                               .end = SetupRow::End::Open },
+                      .tap = [this](RowTap) { m_Screens.Push([this](SetupView& v) { m_Colours.Show(v); }); } });
     part("sun", "Screen", "Brightness, night and art", &SetupPage::ShowScreen);
     if (home)
     {
@@ -583,7 +591,7 @@ void SetupPage::ShowHelp(SetupView& view)
                           if (ready)
                           {
                               m_Screens.Confirm("Reset the panel to default?",
-                                                "Your pages, tile sizes and order, room pictures, hidden devices, "
+                                                "Your pages, tile sizes and order, colours, hidden devices, "
                                                 "scene buttons, Art and screen settings go back to how they came. "
                                                 "This can't be undone.\nWi-Fi and your sign-in stay, and nothing "
                                                 "changes in Home Assistant.",

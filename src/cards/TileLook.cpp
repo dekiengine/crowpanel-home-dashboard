@@ -3,8 +3,8 @@
 #include "ha/Words.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
-#include <format>
 
 namespace Home
 {
@@ -20,6 +20,27 @@ Deki::Color Mix(const Deki::Color& a, const Deki::Color& b, float t)
     return Deki::Color(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b));
 }
 
+namespace
+{
+// What the tile does not show already: how bright it is, and whether it is on
+std::string Rest(const ThingState& thing)
+{
+    constexpr std::string_view kDot = " · ";
+    const size_t dot = thing.says.find(kDot);
+    const std::string_view first = std::string_view(thing.says).substr(0, dot);
+    const bool shown = thing.taps && (first == "On" || first == "Off" ||
+                                      (thing.levels && !first.ends_with("ing") && !first.ends_with("answer")));
+    return !shown ? thing.says : dot == std::string::npos ? std::string() : thing.says.substr(dot + kDot.size());
+}
+
+// Its button is lit: what is switched on, heats, or is an open blind; not a way in
+bool Fills(const ThingState& thing)
+{
+    constexpr std::array<std::string_view, 3> kOwnWay{ "door", "lock", "unlock" };
+    return thing.on && thing.taps && !thing.warns && std::ranges::find(kOwnWay, thing.icon) == kOwnWay.end();
+}
+}  // namespace
+
 std::string RoomSays(const House::Room& r)
 {
     std::string out;
@@ -30,22 +51,17 @@ std::string RoomSays(const House::Room& r)
     };
     if (r.hasLight)
     {
-        add(!r.lightKnown ? "No answer" : r.on && !r.dims ? "On" : LightText(r.on, r.brightness));
+        if (!r.lightKnown)
+        {
+            add("No answer");
+        }
     }
     // What is open says more than the heating: there is room for two
     if (!r.way.empty())
     {
         add(r.way);
     }
-    else if (r.air == Air::Heating || r.air == Air::Cooling)
-    {
-        add(r.air == Air::Heating ? "Heating" : "Cooling");
-    }
-    if (r.running > 0 && out.empty())
-    {
-        add(std::format("{} on", r.running));
-    }
-    return !out.empty() ? out : r.others > 0 ? "All off" : r.ways > 0 ? "All closed" : std::string();
+    return out;
 }
 
 Deki::Color SwatchColour(const Swatch& colour)
@@ -73,13 +89,16 @@ TileLook LookOf(const House::Room& r)
                        : r.waysOpen > 0        ? kWarm
                        : r.air == Air::Cooling ? kCool
                        : r.hasClimate          ? kWarm
-                                               : kAccent };
+                                               : kAccent,
+             .fills = r.hasLight ? r.on && r.lightKnown : r.waysOpen == 0 && !r.hasClimate && r.running > 0,
+             .level =
+                 r.hasLight && r.on && r.lightKnown && r.dims ? std::optional(r.brightness / 100.0f) : std::nullopt };
 }
 
 TileLook LookOf(const ThingState& thing)
 {
     return { .name = thing.name,
-             .says = thing.says,
+             .says = Rest(thing),
              .corner = thing.corner,
              .icon = thing.cools && thing.icon == "flame" ? std::string_view("snow") : thing.icon,
              .colour = thing.tint                                                     ? SwatchColour(*thing.tint)
@@ -87,7 +106,9 @@ TileLook LookOf(const ThingState& thing)
                        : thing.cools                                                  ? kCool
                        : thing.warns || thing.icon == "bulb" || thing.icon == "flame" ? kWarm
                        : thing.icon == "blinds"                                       ? kBlind
-                                                                                      : kAccent };
+                                                                                      : kAccent,
+             .fills = Fills(thing),
+             .level = thing.levels && thing.known ? std::optional(thing.percent / 100.0f) : std::nullopt };
 }
 
 namespace

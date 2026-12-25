@@ -144,10 +144,7 @@ void WeatherPage::ShowIcon(Deki2D::SpriteComponent* icon, const std::string& con
     {
         const std::string_view name = SkyIcon(condition);
         m_Art->Put(icon, name);
-        icon->tintColor = name == "sun"    ? Deki::Color(255, 213, 138)
-                          : name == "rain" ? kCool
-                          : name == "bolt" ? kWarm
-                                           : Deki::Color(201, 211, 226);
+        icon->tintColor = name == "sun" ? kWarm : name == "rain" ? kCool : name == "bolt" ? kWarm : kDim;
     }
 }
 

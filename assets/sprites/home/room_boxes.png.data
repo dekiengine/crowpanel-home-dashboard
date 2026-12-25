@@ -1,9 +1,0 @@
-{
-  "formatVersion": 1,
-  "guid": "f422cd6e-504f-c037-6da9-dc398acc1f87",
-  "settings": {
-    "texture": {
-      "filter": "Trilinear"
-    }
-  }
-}

@@ -105,7 +105,8 @@ void MediaCard::Place(const FaceFrame& frame)
         m_FillLeft = edge;
         m_FillWidth = EvenPixels(w - 2.0f * edge);
         m_FillAt = h - 98.0f;
-        m_Groove->width = m_FillWidth * OnePixel();
+        // The fill lies in it, with a wall all round
+        m_Groove->width = (m_FillWidth + 6.0f) * OnePixel();
         frame.Put(m_Groove->GetOwner(), m_FillLeft + m_FillWidth * 0.5f, m_FillAt);
     }
     frame.Put(m_Elapsed, edge, edge + 68.0f, m_FillAt + 16.0f);

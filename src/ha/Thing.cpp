@@ -371,6 +371,7 @@ void TakeState(std::string_view domain, const Entity& e, std::optional<double> n
         if (domain == "light")
         {
             out.percent = e.brightness ? *e.brightness / 2.55f : 100.0f;
+            out.levels = out.on && e.brightness;
             if (out.on && e.brightness)
             {
                 out.says = std::format("{}%", std::max(1, static_cast<int>(out.percent + 0.5f)));
@@ -398,6 +399,7 @@ void TakeState(std::string_view domain, const Entity& e, std::optional<double> n
     {
         TakeOpening(e, out);
         const bool wayIn = domain == "cover" && IsWayIn(e.cls);
+        out.levels = !wayIn && OpenOf(e).has_value();
         out.warns = wayIn && out.on;
         out.asks = wayIn && IsClosed(e) && !IsMoving(e);
     }
@@ -558,6 +560,7 @@ ThingState ThingOf(const Spot& spot, const Entities& entities, std::optional<dou
         out.known = lights.lightKnown;
         out.on = lights.on;
         out.percent = lights.brightness;
+        out.levels = lights.on && lights.dims;
         out.taps = out.known;
         out.says = !out.known    ? std::string("No answer")
                    : !lights.on  ? std::string("Off")

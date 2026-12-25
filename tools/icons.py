@@ -23,8 +23,8 @@ OVER = 8
 GRID = 24.0
 # Units
 STROKE = 1.8
-# The duotone fill's share of white
-FILL = 0.28
+# How solid a shape's inside is
+FILL = 1.0
 
 PX = SIZE * OVER
 # Canvas pixels a unit
@@ -297,7 +297,7 @@ def vacuum(i):
     i.arc(12, 12, 6.2, 200, 340, w=1.3)
     i.hole(disc=(12, 9.0, 2.6))
     ImageDraw.Draw(i.lines).ellipse([(12 - 1.6) * K, (9 - 1.6) * K, (12 + 1.6) * K, (9 + 1.6) * K], fill=255)
-    i.line([(9.4, 16.4), (14.6, 16.4)], w=1.3)
+    i.hole([(9.4, 16.4), (14.6, 16.4)], w=1.3)
 
 
 def snow(i):
@@ -538,13 +538,13 @@ def wind(i):
 def door(i):
     i.shape([(6.2, 3.2), (17.8, 3.2), (17.8, 20.6), (6.2, 20.6)])
     i.line([(3.4, 20.8), (20.6, 20.8)])
-    i.line([(14.4, 12.2), (14.4, 12.21)], w=2.4)
+    i.hole([(14.4, 12.2), (14.4, 12.21)], w=2.4)
 
 
 def window(i):
     i.rect(4.2, 3.6, 19.8, 20.4, 1.6)
-    i.line([(12, 4.4), (12, 19.6)])
-    i.line([(5.0, 12), (19.0, 12)])
+    i.hole([(12, 4.4), (12, 19.6)])
+    i.hole([(5.0, 12), (19.0, 12)])
 
 
 def thermo(i):
@@ -577,9 +577,9 @@ def leaf(i):
 
 def washer(i):
     i.rect(4.4, 2.8, 19.6, 21.2, 2.2)
-    i.arc(12, 13.6, 4.6, 0, 360)
-    i.line([(7.8, 6.2), (7.8, 6.21)], w=2.2)
-    i.line([(12.6, 6.2), (16.2, 6.2)])
+    i.hole(i.arc_pts(12, 13.6, 4.2, 0, 360))
+    i.hole([(7.8, 6.2), (7.8, 6.21)], w=2.2)
+    i.hole([(12.6, 6.2), (16.2, 6.2)])
 
 
 def car(i):
@@ -620,9 +620,17 @@ def star(i):
     i.shape(pts)
 
 
+def brush(i):
+    # A painter's palette, with four colours on it
+    i.disc(12, 12, 9.6)
+    i.hole(disc=(17.4, 17.8, 3.0))
+    for x, y in ((7.4, 12.6), (9.4, 7.8), (14.4, 7.2), (17.4, 11.0)):
+        i.hole(disc=(x, y, 1.6))
+
+
 def clock(i):
     i.disc(12, 12, 9.4)
-    i.line([(12, 6.8), (12, 12), (15.6, 14.2)], w=1.7)
+    i.hole([(12, 6.8), (12, 12), (15.6, 14.2)], w=1.7)
 
 
 def help_(i):
@@ -644,7 +652,7 @@ ICONS = {
     'gear': gear, 'pencil': pencil, 'picture': picture, 'up': up, 'down': down, 'door': door, 'window': window, 'thermo': thermo, 'gauge': gauge, 'person': person, 'shield': shield,
     'leaf': leaf, 'washer': washer, 'car': car, 'tv': tv, 'star': star, 'calendar': calendar, 'list': list_,
     'bulb': bulb, 'sun': sun, 'moon': moon, 'film': film, 'away': away, 'bolt': bolt, 'drop': drop,
-    'flame': flame, 'cloud_sun': cloud_sun, 'cloud': cloud, 'rain': rain, 'clock': clock, 'help': help_, 'again': again,
+    'flame': flame, 'cloud_sun': cloud_sun, 'cloud': cloud, 'rain': rain, 'clock': clock, 'brush': brush, 'help': help_, 'again': again,
     'lock': lock, 'unlock': unlock, 'plus': plus, 'minus': minus,
     'vacuum': vacuum, 'snow': snow, 'wifi': wifi, 'wifi_mid': wifi_mid, 'wifi_low': wifi_low,
     'wifi_off': wifi_off, 'play': play, 'pause': pause, 'next': next_, 'prev': prev, 'mic': mic, 'bell': bell,

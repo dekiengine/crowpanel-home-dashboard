@@ -7,7 +7,9 @@
 #include "art/OpeningArt.h"
 #include "art/Photo.h"
 #include "cards/TileGrid.h"
+#include "common/Glaze.h"
 #include "common/HomeClock.h"
+#include "common/Theme.h"
 #include "common/TextEdit.h"
 #include "ha/Can.h"
 #include "ha/Details.h"
@@ -27,7 +29,6 @@
 #include "ha/NewDevices.h"
 #include "ha/PanelMenu.h"
 #include "ha/Reach.h"
-#include "ha/RoomPicture.h"
 #include "ha/Thing.h"
 #include "ha/Warnings.h"
 #include "ha/Words.h"
@@ -2331,72 +2332,6 @@ void TestCodes()
     CHECK(list.Pick(Use::Tile, {}).size() == 2 && setup.rooms.size() == 1);
 }
 
-// The picture on a room's tile
-void TestRooms()
-{
-    const std::pair<std::string_view, std::string_view> rooms[] = {
-        { "Living room", "sofa" },
-        { "Salón", "sofa" },
-        { "Sala de estar", "sofa" },
-        { "Wohnzimmer", "sofa" },
-        { "Kitchen", "kitchen" },
-        { "Cocina", "kitchen" },
-        { "Küche", "kitchen" },
-        { "Master bedroom", "bed" },
-        { "Habitación de invitados", "bed" },
-        { "Schlafzimmer", "bed" },
-        { "Kids bedroom", "kids" },
-        { "Cuarto de los niños", "kids" },
-        { "Cuarto de baño", "bath" },
-        { "Guest bathroom", "bath" },
-        { "BAÑO", "bath" },
-        { "Bad", "bath" },
-        { "Guest toilet", "toilet" },
-        { "WC", "toilet" },
-        { "Aseo", "toilet" },
-        { "Dining room", "dining" },
-        { "Comedor", "dining" },
-        { "Office", "desk" },
-        { "Despacho", "desk" },
-        { "Hall", "hall" },
-        { "Pasillo", "hall" },
-        { "Stairs", "stairs" },
-        { "Utility room", "washer" },
-        { "Lavadero", "washer" },
-        { "Garage", "car" },
-        { "Garaje", "car" },
-        { "Jardín", "tree" },
-        { "Back garden", "tree" },
-        { "Terraza", "terrace" },
-        { "Balkon", "terrace" },
-        { "Trastero", "boxes" },
-        { "Attic", "boxes" },
-        { "Gimnasio", "gym" },
-        { "TV room", "tv" },
-        { "Robert", "corner" },
-        { "", "corner" },
-        { "寝室", "corner" },
-    };
-    for (const auto& [name, picture] : rooms)
-    {
-        if (PictureFor(name) != picture)
-        {
-            std::printf("%s has %s\n", std::string(name).c_str(), std::string(PictureFor(name)).c_str());
-        }
-        CHECK(PictureFor(name) == picture);
-    }
-    CHECK(PictureOf("", "Kitchen") == "kitchen" && PictureOf("car", "Kitchen") == "car");
-    CHECK(PictureOf(kNoPicture, "Kitchen").empty() && PictureOf("gone", "Kitchen") == "kitchen");
-    CHECK(PictureName("") == "By its name" && PictureName("none") == "None" && PictureName("bed") == "Bed");
-    for (const std::string_view picture : kRoomPictures)
-    {
-        CHECK(PictureName(picture) != PictureName(""));
-    }
-    HomeSetup setup = Sample();
-    setup.rooms.front().picture = "car";
-    CHECK(FromJson(JsonView::Parse(ToJson(setup))) == setup);
-}
-
 void TestPlainJpeg()
 {
     // A marker and its length, the length counting itself
@@ -2809,6 +2744,81 @@ void TestNewDevices()
     CHECK(Home::NewDevicesText(12) == "12 new devices");
 }
 
+void TestTheme()
+{
+    using Home::Palette;
+    using Home::Rgb;
+    CHECK(Home::PaletteOf({}) == Home::ScenePalette());
+    std::vector<Rgb> tiles(Home::kTileColours.begin(), Home::kTileColours.end());
+    std::vector<Rgb> buttons(Home::kButtonColours.begin(), Home::kButtonColours.end());
+    for (const Rgb& own : { Rgb{ 0, 0, 0 }, Rgb{ 255, 255, 255 }, Rgb{ 128, 128, 128 }, Rgb{ 60, 90, 40 } })
+    {
+        tiles.push_back(own);
+        buttons.push_back(own);
+    }
+    const auto apart = [](const Rgb& a, const Rgb& b)
+    {
+        const float x = Home::Luminance(a) + 0.05f;
+        const float y = Home::Luminance(b) + 0.05f;
+        return std::max(x, y) / std::min(x, y);
+    };
+    for (const Rgb& tile : tiles)
+    {
+        for (const Rgb& button : buttons)
+        {
+            const Palette look = Home::PaletteOf({ .tile = tile, .button = button });
+            bool alike = false;
+            for (size_t a = 0; a < look.colours.size(); ++a)
+            {
+                for (size_t b = a + 1; b < look.colours.size(); ++b)
+                {
+                    alike = alike || look.colours[a] == look.colours[b];
+                }
+            }
+            CHECK(!alike);
+            CHECK(apart(look[Palette::Text], look[Palette::Tile]) >= 4.5f);
+            CHECK(apart(look[Palette::Text], look[Palette::Page]) >= 4.5f);
+            // White tinted for the fades is the page, as the screen has it (one step off next to black or white)
+            const Rgb& page = look[Palette::Page];
+            const Rgb& fade = look[Palette::Fade];
+            CHECK(std::abs((31 * fade.r >> 8) - (page.r >> 3)) <= (page.r > 247 ? 1 : 0));
+            CHECK(std::abs((63 * fade.g >> 8) - (page.g >> 2)) <= (page.g > 251 ? 1 : 0));
+            CHECK(std::abs((31 * fade.b >> 8) - (page.b >> 3)) <= (page.b < 8 || page.b > 247 ? 1 : 0));
+            CHECK(apart(look[Palette::OnAccent], look[Palette::Accent]) >= 3.0f);
+            CHECK(apart(look[Palette::Dim], look[Palette::Tile]) >= 3.0f);
+            CHECK(Home::ThemeFromJson(JsonView::Parse(Home::ToJson({ .tile = tile, .button = button })), {}) ==
+                  (Home::ThemeChoice{ .tile = tile, .button = button }));
+        }
+    }
+    CHECK(Home::ThemeFromJson(JsonView::Parse(""), {}) == Home::ThemeChoice{});
+    CHECK(Home::ThemeFromJson(JsonView::Parse(R"({"tile":-4,"button":99999999})"), {}) == Home::ThemeChoice{});
+    CHECK(Home::FromHue(0.0f, 0.5f, 1.0f) == (Rgb{ 255, 0, 0 }) &&
+          Home::FromHue(0.3f, 1.0f, 1.0f) == (Rgb{ 255, 255, 255 }));
+}
+
+void TestGlaze()
+{
+    std::vector<uint8_t> speckles(static_cast<size_t>(Home::kSpeckleSide) * Home::kSpeckleSide);
+    Home::PaintSpeckles(speckles.data());
+    for (const auto& [width, height] : { std::pair{ 24, 24 }, std::pair{ 168, 132 }, std::pair{ 528, 40 } })
+    {
+        const Home::GlazeSize size{ .width = width, .height = height };
+        std::vector<uint8_t> out(size.Bytes());
+        std::vector<int16_t> spans(static_cast<size_t>(size.Rows()) * 2);
+        Home::PaintGlaze({ .colour = { 0xF4, 0xF0, 0xE8 }, .round = 12.0f }, size, speckles.data(), out.data(),
+                         spans.data());
+        bool solid = true;
+        for (int y = 0; y < size.Rows(); ++y)
+        {
+            for (int x = spans[static_cast<size_t>(y) * 2]; x < spans[static_cast<size_t>(y) * 2 + 1]; ++x)
+            {
+                solid = solid && out[(static_cast<size_t>(y) * size.Wide() + x) * Home::GlazeSize::kBytes + 2] == 255;
+            }
+        }
+        CHECK(solid && out[2] < 40);
+    }
+}
+
 void TestWarnings()
 {
     using Home::Danger;
@@ -2938,7 +2948,6 @@ void TestFollow()
     Home::RoomPlan living;
     living.name = "living room";
     living.lights = { "light.sofa", "light.desk" };
-    living.picture = "sofa";
     Home::RoomPlan attic;
     attic.name = "Attic";
     attic.lights = { "light.old" };
@@ -3010,8 +3019,8 @@ void TestFollow()
     // one last. The one the home has not is gone, an empty area is no room
     CHECK(next.rooms.size() == 3);
     CHECK(next.rooms[0].name == "Bedroom" && next.rooms[0].area == "bed");
-    CHECK(next.rooms[1].name == "Living Room" && next.rooms[1].area == "living" && next.rooms[1].picture == "sofa");
-    CHECK(next.rooms[2].name == "Jai Room" && next.rooms[2].picture.empty());
+    CHECK(next.rooms[1].name == "Living Room" && next.rooms[1].area == "living");
+    CHECK(next.rooms[2].name == "Jai Room");
     // What is in each is what the area has: theirs first, as they had them
     CHECK(next.rooms[1].lights == Ids{ "light.sofa", "light.corner" });
     CHECK(next.rooms[1].devices == Ids{ "switch.plug" });
@@ -3091,7 +3100,7 @@ void TestFollow()
                                "E\tlight.loose\tLoose lamp\tliving\t\t\n"
                                "E\tcamera.door\tDoor\t\t\t\n");
     const Home::HomeSetup moved = Home::Follow(next, later);
-    CHECK(moved.rooms.size() == 2 && moved.rooms[1].name == "Lounge" && moved.rooms[1].picture == "sofa");
+    CHECK(moved.rooms.size() == 2 && moved.rooms[1].name == "Lounge");
     CHECK(moved.rooms[1].lights == Ids{ "light.corner", "light.loose" });
     CHECK(moved.rooms[0].lights == Ids{ "light.bed", "light.sofa" } && moved.rooms[0].climate == "climate.bed");
     CHECK(moved.loose == Ids{ "camera.door" } && moved.blinds.size() == 1);
@@ -3174,8 +3183,7 @@ void TestFollow()
     const Home::HomeSetup came1st = Home::FirstSetup(list, "http://ha", "t");
     CHECK(came1st.Configured() && came1st.server == "http://ha" && came1st.token == "t" && came1st.follows);
     CHECK(came1st.rooms == suggested.rooms && came1st.hidden.empty() && Home::Follow(came1st, list) == came1st);
-    CHECK(std::ranges::all_of(came1st.rooms,
-                              [](const Home::RoomPlan& r) { return r.picture.empty() && r.order.empty(); }));
+    CHECK(std::ranges::all_of(came1st.rooms, [](const Home::RoomPlan& r) { return r.order.empty(); }));
 
     // The shorter list has not all there is: nothing leaves for not being in it
     const Home::HomeList part("deki\n"
@@ -3469,7 +3477,6 @@ int main()
     TestPanelMenu();
     TestTileGrid();
     TestOverview();
-    TestRooms();
     TestDetails();
     TestOpenings();
     TestPainter();
@@ -3513,6 +3520,8 @@ int main()
     TestArranging();
     TestFollow();
     TestWarnings();
+    TestTheme();
+    TestGlaze();
     std::printf("%d checks, %d failed\n", s_Checked, s_Failed);
     return s_Failed == 0 ? 0 : 1;
 }

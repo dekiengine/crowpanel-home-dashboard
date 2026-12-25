@@ -17,12 +17,6 @@ namespace
 constexpr float kSureSeconds = 4.0f;
 constexpr int kMaxTyped = 40;
 
-// The rooms' pictures to pick from, as their page has them.
-constexpr std::string_view RoomPictureAt(size_t at)
-{
-    return at == 0 ? std::string_view() : at == 1 ? kNoPicture : kRoomPictures[at - 2];
-}
-
 std::string Trimmed(const std::string& text)
 {
     const size_t from = text.find_first_not_of(' ');
@@ -90,21 +84,6 @@ void SetupScreens::Wire(const Parts& parts, const IconArt& art, TouchFeedback& t
                          }
                      });
         m_Icons[i] = parts.Get<Deki2D::ShapeComponent>(name);
-    }
-    m_RoomPicturePart = parts.Find("Setup rooms");
-    for (size_t i = 0; i < m_RoomPictures.size(); ++i)
-    {
-        const std::string name = std::format("Setup room {}", i);
-        parts.Button(name,
-                     [this, i]
-                     {
-                         if (const auto pick = m_View.pickIcon)
-                         {
-                             pick(std::string(RoomPictureAt(i)));
-                             Pop();
-                         }
-                     });
-        m_RoomPictures[i] = parts.Get<Deki2D::ShapeComponent>(name);
     }
 
     m_Ask = parts.Find("Setup ask");
@@ -291,21 +270,11 @@ void SetupScreens::Render()
     SetShown(m_ListPart, m_View.kind == Kind::List);
     SetShown(m_MessagePart, m_View.kind == Kind::Message);
     SetShown(m_IconPart, m_View.kind == Kind::Icons);
-    SetShown(m_RoomPicturePart, m_View.kind == Kind::RoomPictures);
     SetShown(m_TypingPart, m_View.kind == Kind::Typing);
     m_Hooks.shows(m_View.kind);
     switch (m_View.kind)
     {
         case Kind::List: m_List.Show(m_View.count, m_View.row, m_View.tap, step.offset); break;
-        case Kind::RoomPictures:
-            for (size_t i = 0; i < m_RoomPictures.size(); ++i)
-            {
-                if (m_RoomPictures[i])
-                {
-                    m_RoomPictures[i]->color = RoomPictureAt(i) == m_View.icon ? kChipOn : kChip;
-                }
-            }
-            break;
         case Kind::Icons:
             for (size_t i = 0; i < m_Icons.size(); ++i)
             {

@@ -113,6 +113,7 @@ SetupList::Slot& SetupList::SlotOf(Deki::Object* self)
     {
         return *known;
     }
+    DressNew(self);
     const size_t at = m_Slots.size();
     Slot slot{ .self = self, .body = self->FindChildByName("Row body") };
     Deki::Object* face = slot.body ? slot.body->FindChildByName("Face") : nullptr;

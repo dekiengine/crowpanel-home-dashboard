@@ -14,7 +14,6 @@
 #include "cards/TileGrid.h"
 #include "cards/TileLook.h"
 #include "common/IconArt.h"
-#include "common/RoomArt.h"
 #include "common/Parts.h"
 #include "common/Settle.h"
 #include "common/Style.h"
@@ -116,7 +115,6 @@ public:
         // Of the devices it said it shows
         const std::vector<ThingState>& things;
         const IconArt& art;
-        const RoomArt& rooms;
         // What the large tiles show
         LiveFaces& faces;
     };
@@ -155,6 +153,8 @@ public:
     const Page& Shown() const { return m_Page; }
     // The same devices, changed.
     void RefreshThings();
+    // The panel has other colours
+    void Recolour();
     // The room as the house has it now.
     void ShowStatus(int room);
 
@@ -201,6 +201,17 @@ private:
         bool IsNew() const { return room < 0 && thing < 0; }
     };
 
+    static constexpr size_t kParts = 5;
+    // A button for one device of a room
+    struct Part
+    {
+        Deki2D::ShapeComponent* shape = nullptr;
+        DekiInput::InputCollider* hit = nullptr;
+        Deki2D::SpriteComponent* icon = nullptr;
+        Deki2D::TextComponent* name = nullptr;
+        // Of m_Spots; -1 for the room itself, which has more than fits
+        int thing = -1;
+    };
     struct Tile
     {
         Deki2D::ShapeComponent* shape = nullptr;
@@ -209,8 +220,9 @@ private:
         DekiInput::InputCollider* badgeHit = nullptr;
         Deki2D::SpriteComponent* icon = nullptr;
         Deki2D::SpriteComponent* picture = nullptr;
-        // A room's, beside its button
-        Deki2D::SpriteComponent* side = nullptr;
+        // How bright or how far open it is
+        Deki2D::ShapeComponent* level = nullptr;
+        Deki2D::ShapeComponent* levelNow = nullptr;
         // The corner to pull, while the page is changed
         Deki2D::SpriteComponent* grip = nullptr;
         // Round the picked one while the page is changed: a picture hides its colour
@@ -218,6 +230,8 @@ private:
         Deki2D::TextComponent* corner = nullptr;
         Deki2D::TextComponent* name = nullptr;
         Deki2D::TextComponent* state = nullptr;
+        // What is in a room, on the room's tile
+        std::array<Part, kParts> parts{};
         // Of m_Items; -1 for none
         int item = -1;
         // It shows more than its name (LiveFaces)
@@ -355,9 +369,15 @@ private:
     void PutTile(Tile& tile, const Item& item);
     void ShowTile(Tile& tile);
     void ColourTile(Tile& tile);
+    void ShowParts(Tile& tile);
+    void ColourParts(Tile& tile);
+    void PressPart(const Tile& tile, const Part& part);
+    void ShowLevel(Tile& tile, std::optional<float> level);
     void PlaceRow(Row& row);
     const Item& ItemOn(const Tile& tile) const { return m_Items[static_cast<size_t>(tile.item)]; }
     const Spot& SpotOf(const Item& item) const { return m_Spots[static_cast<size_t>(item.thing)]; }
+    // One of the tiles can be picked: not a room
+    bool Picks() const { return m_Page.view != View::Home && !m_Spots.empty(); }
     // Every page but the rooms and what is in them is somebody's to fill
     bool Fills() const { return m_Page.view != View::Home && m_Page.view != View::Room; }
     void ShowFaces();
@@ -386,7 +406,6 @@ private:
     const HomeSetup* m_Setup = nullptr;
     const std::vector<ThingState>* m_Things = nullptr;
     const IconArt* m_Art = nullptr;
-    const RoomArt* m_RoomArt = nullptr;
     LiveFaces* m_Faces = nullptr;
     TouchFeedback* m_Touch = nullptr;
     Events m_Events;

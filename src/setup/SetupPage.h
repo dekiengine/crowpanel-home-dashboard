@@ -20,6 +20,7 @@
 #include "setup/ArtScreens.h"
 #include "setup/ScreenScreens.h"
 #include "setup/CardScreens.h"
+#include "setup/ColourScreens.h"
 #include "setup/DevicePicker.h"
 #include "setup/ItemScreen.h"
 #include "setup/LockCodeScreen.h"
@@ -69,11 +70,14 @@ public:
         std::function<void()> art;
         // The screen off, until a touch
         std::function<void()> dark;
+        // The panel in other colours, at once
+        std::function<void()> colours;
     };
 
     // `setup`: what the panel runs on. It is read whenever the page opens.
     void Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, HomeLink& link, const HomeSetup& setup,
-              Gallery& gallery, ArtSettings& artSettings, HomePhotos& photos, ScreenSettings& screen, Events events);
+              Gallery& gallery, ArtSettings& artSettings, HomePhotos& photos, ScreenSettings& screen,
+              ThemeChoice& colours, Events events);
 
     // Where to open it: at one of the lists, or at the one thing somebody
     // tapped to change (EditMode), and then it closes after that.
@@ -183,6 +187,7 @@ private:
     PlaceScreens m_Places{ m_Screens, m_State, m_Menu };
     ArtScreens m_Art{ m_Screens };
     ScreenScreens m_Screen{ m_Screens };
+    ColourScreens m_Colours{ m_Screens };
     LockCodeScreen m_Code{ m_Screens };
     ItemScreen m_Item{ m_Screens };
 

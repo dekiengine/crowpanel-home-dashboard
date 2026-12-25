@@ -75,7 +75,7 @@ void TouchFeedback::UpdateRipples(float seconds)
         const float size = WholePixels(0.6f + 4.6f * e);
         ripple.shape->width = size;
         ripple.shape->height = size;
-        ripple.shape->color = WithAlpha(kWhite, ripple.t >= 1.0f ? 0.0f : (1.0f - e) * 0.45f);
+        ripple.shape->color = WithAlpha(kText, ripple.t >= 1.0f ? 0.0f : (1.0f - e) * 0.25f);
     }
 }
 
@@ -131,7 +131,7 @@ void TouchFeedback::UpdateLight()
                 // First frame of the press, or the colour was set anew
                 p.rest = p.shape->color;
             }
-            p.shown = Lighter(p.rest, 22);
+            p.shown = Held(p.rest);
             p.shape->color = p.shown;
             p.lit = true;
         }

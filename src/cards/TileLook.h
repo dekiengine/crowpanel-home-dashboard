@@ -7,6 +7,7 @@
 #include "ha/Thing.h"
 #include "home/House.h"
 
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -21,6 +22,10 @@ struct TileLook
     std::string corner;
     std::string_view icon{};
     Deki::Color colour{};
+    // The whole tile is lit, as somebody switched it on
+    bool fills = false;
+    // How bright, or how far open, 0 to 1
+    std::optional<float> level{};
 };
 
 // How lit a room with its light at its lowest is drawn

@@ -8,6 +8,7 @@
 #include "ShapeComponent.h"
 #include "SpriteComponent.h"
 #include "TextComponent.h"
+#include "common/Look.h"
 
 #include <algorithm>
 #include <cmath>
@@ -19,21 +20,25 @@
 namespace Home
 {
 
-inline const Deki::Color kAccent(59, 195, 255);
-inline const Deki::Color kChip(28, 37, 52);
-inline const Deki::Color kChipOn(24, 74, 108);
+// They change with the colours somebody picks (Look.h)
+inline const Deki::Color& kAccent = g_Look[Palette::Accent];
+inline const Deki::Color& kChip = g_Look[Palette::Tile];
+inline const Deki::Color& kChipOn = g_Look[Palette::On];
 // The picked one of several: a room's tile, a section of the menu
-inline const Deki::Color kPicked(48, 62, 88);
-inline const Deki::Color kText(238, 242, 248);
-inline const Deki::Color kDim(135, 147, 166);
-inline const Deki::Color kWarm(255, 180, 84);
-inline const Deki::Color kCool(120, 190, 255);
-inline const Deki::Color kGreen(74, 222, 128);
-inline const Deki::Color kRed(255, 92, 92);
-inline const Deki::Color kTrack(38, 48, 67);
-inline const Deki::Color kWhite(255, 255, 255);
+inline const Deki::Color& kPicked = g_Look[Palette::Picked];
+inline const Deki::Color& kText = g_Look[Palette::Text];
+inline const Deki::Color& kTold = g_Look[Palette::Told];
+inline const Deki::Color& kDim = g_Look[Palette::Dim];
+inline const Deki::Color& kWarm = g_Look[Palette::Warm];
+inline const Deki::Color& kCool = g_Look[Palette::Cool];
+inline const Deki::Color& kGreen = g_Look[Palette::Green];
+inline const Deki::Color& kRed = g_Look[Palette::Red];
+inline const Deki::Color& kTrack = g_Look[Palette::Track];
+inline const Deki::Color& kGroove = g_Look[Palette::Groove];
+inline const Deki::Color& kBadgeOff = g_Look[Palette::BadgeOff];
 // On the accent colour
-inline const Deki::Color kDarkText(10, 14, 21);
+inline const Deki::Color& kDarkText = g_Look[Palette::OnAccent];
+inline const Deki::Color kWhite(255, 255, 255);
 
 // Eases towards `to`, at `rate` a second.
 inline float Approach(float from, float to, float rate, float seconds)
@@ -62,8 +67,15 @@ inline float EaseInOut(float t)
 
 inline Deki::Color Lighter(const Deki::Color& c, int by)
 {
-    const auto up = [by](uint8_t v) { return static_cast<uint8_t>(std::min(255, v + by)); };
+    const auto up = [by](uint8_t v) { return static_cast<uint8_t>(std::clamp(v + by, 0, 255)); };
     return Deki::Color(up(c.r), up(c.g), up(c.b), c.a);
+}
+
+// As it is under a finger: a light one goes darker, a dark one lighter.
+inline Deki::Color Held(const Deki::Color& c)
+{
+    const bool light = c.r * 2 + c.g * 5 + c.b > 8 * 110;
+    return light ? Lighter(c, -18) : Lighter(c, 22);
 }
 
 inline Deki::Color WithAlpha(Deki::Color c, float alpha)

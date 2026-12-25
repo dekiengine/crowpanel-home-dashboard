@@ -18,9 +18,9 @@
                       "type": "Deki2D::SpriteComponent",
                       "properties": {
                         "sprite": "1b50b8d4-2225-68b0-7712-5192591d96bd",
-                        "width": 1.75,
-                        "height": 1.75,
-                        "tintColor": "#8793A6FF",
+                        "width": 1.875,
+                        "height": 1.875,
+                        "tintColor": "#73706BFF",
                         "sortingOrder": 2,
                         "renderMode": "Normal",
                         "alphaMode": "Blend",
@@ -34,46 +34,10 @@
                   "name": "Icon",
                   "transform": {
                     "rotation": 0.0,
-                    "scaleX": 0.58333,
-                    "scaleY": 0.58333,
+                    "scaleX": 0.625,
+                    "scaleY": 0.625,
                     "x": 0.0,
-                    "y": 0.625
-                  }
-                },
-                {
-                  "active": true,
-                  "children": [],
-                  "components": [
-                    {
-                      "type": "Deki2D::TextComponent",
-                      "properties": {
-                        "text": "Home",
-                        "font": {
-                          "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
-                          "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
-                        },
-                        "fontSize": 13,
-                        "width": 5.0,
-                        "height": 1.21875,
-                        "color": "#8793A6FF",
-                        "align": "Center",
-                        "verticalAlign": "Middle",
-                        "pixelScale": 1,
-                        "sortingOrder": 2,
-                        "alphaMode": "Blend",
-                        "ignoreClip": false,
-                        "decorationColor": "#000000FF"
-                      }
-                    }
-                  ],
-                  "id": 5,
-                  "name": "Name",
-                  "transform": {
-                    "rotation": 0.0,
-                    "scaleX": 1.0,
-                    "scaleY": 1.0,
-                    "x": 0.0,
-                    "y": -1.25
+                    "y": 0.0
                   }
                 },
                 {
@@ -89,7 +53,7 @@
                             "sprite": "e6086a76-367d-937e-a92f-7591e510ddca",
                             "width": 0.9375,
                             "height": 0.9375,
-                            "tintColor": "#0A0E15FF",
+                            "tintColor": "#FFFEFCFF",
                             "sortingOrder": 5,
                             "renderMode": "Normal",
                             "alphaMode": "Blend",
@@ -99,7 +63,7 @@
                           }
                         }
                       ],
-                      "id": 7,
+                      "id": 6,
                       "name": "Pencil icon",
                       "transform": {
                         "rotation": 0.0,
@@ -117,7 +81,7 @@
                         "kind": "Ellipse",
                         "width": 1.625,
                         "height": 1.625,
-                        "color": "#3BC3FFFF",
+                        "color": "#EC5A24FF",
                         "cornerRadius": 0.0,
                         "lineWidth": 0.0,
                         "sortingOrder": 4,
@@ -140,32 +104,41 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 6,
+                        "inputCollider": 5,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 6,
+                  "id": 5,
                   "name": "Pencil",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
                     "scaleY": 1.0,
-                    "x": 1.6875,
-                    "y": 1.375
+                    "x": 1.5625,
+                    "y": 1.4375
                   }
                 }
               ],
               "components": [
                 {
+                  "type": "CeramicComponent",
+                  "properties": {
+                    "speckles": 0,
+                    "sortingOrder": 1,
+                    "alphaMode": "Blend",
+                    "ignoreClip": false
+                  }
+                },
+                {
                   "type": "Deki2D::ShapeComponent",
                   "properties": {
                     "kind": "Rectangle",
-                    "width": 4.75,
-                    "height": 4.125,
-                    "color": "#1C253400",
-                    "cornerRadius": 1.125,
+                    "width": 3.5,
+                    "height": 3.5,
+                    "color": "#F4F0E800",
+                    "cornerRadius": 1.0,
                     "lineWidth": 0.0,
                     "sortingOrder": 1,
                     "alphaMode": "Blend",

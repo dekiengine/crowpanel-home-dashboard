@@ -101,6 +101,7 @@ Rail::Slot& Rail::SlotOf(Deki::Object* self)
     {
         return *known;
     }
+    DressNew(self);
     const size_t at = m_Slots.size();
     Slot slot{ .self = self, .body = self->FindChildByName("Row body") };
     slot.face = slot.body ? slot.body->FindChildByName("Face") : nullptr;
@@ -109,7 +110,6 @@ Rail::Slot& Rail::SlotOf(Deki::Object* self)
         slot.shape = slot.face->GetComponent<Deki2D::ShapeComponent>();
         slot.hit = slot.face->GetComponent<DekiInput::InputCollider>();
         slot.icon = In<Deki2D::SpriteComponent>(slot.face, "Icon");
-        slot.name = In<Deki2D::TextComponent>(slot.face, "Name");
         slot.pencil = slot.face->FindChildByName("Pencil");
         slot.pencilHit = slot.pencil ? slot.pencil->GetComponent<DekiInput::InputCollider>() : nullptr;
         const auto wire = [this, at](Deki::Object* o, bool pencil)
@@ -162,16 +162,11 @@ void Rail::Fill(Slot& slot)
     }
     const bool adds = slot.item == static_cast<int>(m_Menu.size());
     const bool shown = !adds && slot.item == m_Page;
-    slot.shape->color = shown ? kPicked : adds ? kChip : WithAlpha(kChip, 0.0f);
+    slot.shape->color = shown ? kAccent : adds ? kChip : WithAlpha(kChip, 0.0f);
     if (slot.icon)
     {
         m_Art->Put(slot.icon, adds ? "plus" : m_Menu[static_cast<size_t>(slot.item)].icon);
-        slot.icon->tintColor = shown ? kAccent : adds ? kText : kDim;
-    }
-    if (slot.name)
-    {
-        SetTextFit(slot.name, adds ? std::string("Add page") : Drawable(m_Menu[static_cast<size_t>(slot.item)].name));
-        slot.name->SetColor(shown || adds ? kText : kDim);
+        slot.icon->tintColor = shown ? kDarkText : adds ? kText : kDim;
     }
     SetShown(slot.pencil, m_Edit && !adds);
     // Its pencil bounces while the pages can be changed

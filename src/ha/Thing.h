@@ -27,6 +27,8 @@ struct ThingState
     // Drawn lit
     bool on = false;
     float percent = 60.0f;
+    // `percent` is how bright it is or how far it is open
+    bool levels = false;
     // Something to look after: a leak, smoke, a door left open
     bool warns = false;
     // An air conditioner at work

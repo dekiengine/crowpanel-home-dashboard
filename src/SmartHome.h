@@ -24,6 +24,7 @@
 #include "cards/TileSide.h"
 #include "art/ArtScreen.h"
 #include "common/HomeClock.h"
+#include "common/Look.h"
 #include "ha/PanelMenu.h"
 #include "home/House.h"
 #include "live/HomePhotos.h"
@@ -102,6 +103,7 @@ private:
     void Refresh();
     void ReadArt();
     void KeepArt();
+    void ShowColours();
 
     void WireBoard(const Home::Parts& parts);
     void OnInput(const DekiInput::InputEvent& event);
@@ -153,7 +155,6 @@ private:
     Home::WarningPage m_WarningPage;
     Home::Rail m_Rail;
     Home::IconArt m_Art;
-    Home::RoomArt m_RoomArt;
     Home::EditMode m_Edit;
     // Of m_Menu, the one that shows
     int m_Page = 0;
@@ -194,6 +195,8 @@ private:
     Home::ArtSettings m_KeptArt;
     Home::ScreenSettings m_ScreenSettings;
     Home::ScreenSettings m_KeptScreen;
+    Home::ThemeChoice m_Colours;
+    Home::ThemeChoice m_KeptColours;
     Home::ArtScreen m_ArtScreen;
     Home::SetupPage m_SetupPage;
     Home::TouchFeedback m_Touch;

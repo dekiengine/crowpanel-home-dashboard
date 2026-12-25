@@ -144,7 +144,6 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
         room.floor = levels ? std::string(r.floor) : std::string();
         if (before)
         {
-            room.picture = before->picture;
             room.size = before->size;
             room.order = before->order;
             room.sizes = before->sizes;
@@ -250,7 +249,6 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
         room.name = "Home";
         if (before != setup.rooms.end())
         {
-            room.picture = before->picture;
             room.size = before->size;
             room.order = before->order;
             room.sizes = before->sizes;

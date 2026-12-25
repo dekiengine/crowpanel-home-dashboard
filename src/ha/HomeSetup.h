@@ -48,8 +48,6 @@ struct RoomPlan
     std::string humidity;
     // What else there is to switch in it: plugs, fans, a second heater
     std::vector<std::string> devices{};
-    // The one on its tile (RoomPicture.h); empty for the one by its name
-    std::string picture{};
     // Its own tile among the rooms, and inside it the order of the tiles and
     // the size of those somebody changed
     TileSize size = TileSize::Small;

@@ -398,8 +398,7 @@ std::string ToJson(const HomeSetup& setup)
         out += (i > 0 ? ",{" : "{") + Field("area", room.area) + "," + Field("name", room.name) + "," +
                Field("floor", room.floor) + ",\"lights\":" + IdList(room.lights) +
                ",\"devices\":" + IdList(room.devices) + "," + Field("climate", room.climate) + "," +
-               Field("temperature", room.temperature) + "," + Field("humidity", room.humidity) + "," +
-               Field("picture", room.picture);
+               Field("temperature", room.temperature) + "," + Field("humidity", room.humidity);
         if (room.size != TileSize::Small)
         {
             out += "," + Field("size", kSizeKeys[static_cast<size_t>(room.size)]);
@@ -436,7 +435,6 @@ HomeSetup FromJson(const JsonView& json)
             room.climate = ReadEntity(item["climate"]);
             room.temperature = ReadEntity(item["temperature"]);
             room.humidity = ReadEntity(item["humidity"]);
-            room.picture = Cut(item["picture"].Text(), kMaxName);
             const auto size = std::ranges::find(kSizeKeys, item["size"].Text());
             room.size = size != kSizeKeys.end() ? static_cast<TileSize>(size - kSizeKeys.begin()) : TileSize::Small;
             ReadIds(item["order"], kMaxRoomTiles, room.order);

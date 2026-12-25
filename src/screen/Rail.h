@@ -65,7 +65,6 @@ private:
         Deki::Object* pencil = nullptr;
         Deki2D::ShapeComponent* shape = nullptr;
         Deki2D::SpriteComponent* icon = nullptr;
-        Deki2D::TextComponent* name = nullptr;
         DekiInput::InputCollider* hit = nullptr;
         DekiInput::InputCollider* pencilHit = nullptr;
         // Of the menu; its size for the button that adds a page; -1 for none

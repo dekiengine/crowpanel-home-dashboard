@@ -64,8 +64,8 @@ gear at the top has it too, under **Help and reset**:
   already shows the size it will get. Rooms, the devices inside a room and every other page
   work the same.
 
-- Tap a **room** for its picture, which of its lights and devices show, and the
-  thermostat and sensors on its tile. Its name, and what is in it, you change
+- Tap a **room** for which of its lights and devices show, and the
+  thermostat and sensors of its tile. Its name, and what is in it, you change
   in Home Assistant.
 - Tap a **button at the bottom** to change what it does.
 - The **button in the menu** with the pencil is the page you are on. Tap it to
@@ -104,11 +104,13 @@ devices that wait for a place, and a sign-in that is needed again. A dot on it s
 there is one, and the bell is red for water, smoke and gas. Tap a line to see to
 it; it goes from the list once that is done.
 
-The gear beside it has all the settings, in five parts:
+The gear beside it has all the settings, in six parts:
 
 - **Pages and rooms**: the rooms, the pages of the menu, the scene buttons, the
   weather, lock and vacuum at the top of the screen, the blinds, and the meters
   that count for the energy.
+- **Colours**: one for the tiles and one for the buttons, out of six each or any
+  of your own. Beside them you see at once how it looks.
 - **Screen**: how bright it is, what it does at night, and the art it shows while
   nobody uses it.
 - **Warnings**: which sensors for water, smoke and gas the panel warns of.
@@ -119,11 +121,10 @@ The gear beside it has all the settings, in five parts:
 
 ## Your rooms
 
-- **Home** has a tile for every room. Its bulb has the colour of the light while
-  that is on. Tap the bulb to switch the room's lights. A garage door or a gate
-  that is open, or a door that is unlocked, is named on the tile.
-- The little picture on it goes by the room's name. Want another, or none? Hold
-  the menu, then tap the room and **Picture**.
+- **Home** has a tile for every room, with a button for each of its lights, blinds,
+  plugs and speakers. What is on is lit; a tap switches it. The heating's button
+  opens the room, and so does the last one when there are more. A garage door or a
+  gate that is open, or a door that is unlocked, is named on the tile.
 - Tap the tile to go into the room. All its devices are there: lamps, heating,
   blinds, plugs, the music. The arrow at the top goes back.
 - Tap a device and the right side of the screen has all there is to set on it:

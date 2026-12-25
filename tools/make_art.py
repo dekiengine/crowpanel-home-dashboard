@@ -1,6 +1,5 @@
-"""Draws the panel's art: the icons (icons.py), the glow behind a lit button,
-and the pages' backdrops and pictures (page_art.py). Run from anywhere; writes
-into assets/sprites/home.
+"""Draws the panel's art: the icons (icons.py), the glow behind a lit button
+and a few soft shapes. Run from anywhere; writes into assets/sprites/home.
 
 Each PNG gets a .data file with a GUID derived from its name, so the scene
 generator can refer to it before the editor has seen it.
@@ -64,35 +63,33 @@ def haze():
     save(out, 'haze')
 
 
-def backdrop(cards):
-    """The screen behind `cards` (screen pixels), the cards baked in: near
-    black with soft glows of colour, dithered so RGB565 shows no bands. The
-    whole 1024x600 screen."""
-    import numpy as np
-    w, h = 1024, 600
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    out = np.zeros((h, w, 3), np.float32) + np.array([8, 11, 18], np.float32)
-    for cx, cy, r, col in ((140, 30, 560, (34, 86, 150)), (990, 610, 520, (92, 52, 150)),
-                           (560, 330, 640, (16, 64, 78))):
-        g = np.exp(-((xx - cx) ** 2 + (yy - cy) ** 2) / (r * r) * 2.2)
-        out += g[..., None] * np.array(col, np.float32) * 0.55
-    k = 4
+def fades():
+    """White that comes in from the top, tinted in the engine as the page is:
+    over the tiles that go on below."""
+    for name, w in (('fade_wide', 528), ('fade_narrow', 384)):
+        img = Image.new('RGBA', (w, 42), (255, 255, 255, 0))
+        for y in range(42):
+            a = round(255 * min(1.0, y / 36) ** 1.3)
+            img.paste((255, 255, 255, a), (0, y, w, y + 1))
+        save(img, name)
+
+
+def rainbow():
+    """All colours round a middle, for the piece that stands for one's own (ColourScreens)."""
+    w, h, k = 72, 118, 4
+    img = Image.new('RGB', (w, h))
+    stops = ((232, 96, 74), (233, 178, 60), (95, 165, 107), (62, 134, 201), (125, 92, 198), (215, 80, 127))
+    px = img.load()
+    for y in range(h):
+        for x in range(w):
+            t = (math.degrees(math.atan2(x - w / 2, h / 2 - y)) - 200) % 360 / 360 * len(stops)
+            c, n = stops[int(t) % len(stops)], stops[(int(t) + 1) % len(stops)]
+            px[x, y] = tuple(round(a + (b - a) * (t % 1)) for a, b in zip(c, n))
     mask = Image.new('L', (w * k, h * k), 0)
-    edge = Image.new('L', (w * k, h * k), 0)
-    md, ed = ImageDraw.Draw(mask), ImageDraw.Draw(edge)
-    for x0, y0, x1, y1 in cards:
-        md.rounded_rectangle([x0 * k, y0 * k, x1 * k - 1, y1 * k - 1], radius=18 * k, fill=255)
-        ed.rounded_rectangle([x0 * k, y0 * k, x1 * k - 1, y1 * k - 1], radius=18 * k, outline=255, width=k)
-    mask = np.asarray(mask.resize((w, h), Image.LANCZOS)).astype(np.float32)[..., None] / 255.0
-    edge = np.asarray(edge.resize((w, h), Image.LANCZOS)).astype(np.float32)[..., None] / 255.0
-    card = np.array([17, 24, 36], np.float32)
-    out = out * (1 - mask * 0.84) + card * mask * 0.84
-    # A faint sheen down each card, lighter at the top.
-    sheen = np.clip(1.0 - yy / h, 0, 1)[..., None] * 6.0
-    out += mask * sheen
-    out = out * (1 - edge * 0.10) + 255.0 * edge * 0.10
-    out += np.random.default_rng(3).uniform(-3.5, 3.5, out.shape)
-    return Image.fromarray(out.clip(0, 255).astype(np.uint8))
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, w * k - 1, h * k - 1], radius=14 * k, fill=255)
+    img = img.convert('RGBA')
+    img.putalpha(mask.resize((w, h), Image.LANCZOS))
+    save(img, 'rainbow')
 
 
 def main():
@@ -101,9 +98,8 @@ def main():
     icons.render_all(save)
     soft_glow()
     haze()
-    # The pages' backdrops, the header's, and the second page's pictures.
-    import page_art
-    page_art.main()
+    fades()
+    rainbow()
     print('art written to', OUT)
 
 

@@ -22,8 +22,6 @@ public:
         std::string name;
         // The level it is on, or empty
         std::string floor;
-        // On its tile (RoomPicture.h), or empty
-        std::string_view picture;
     };
 
     void Load(const std::vector<RoomPlan>& rooms);

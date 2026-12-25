@@ -38,8 +38,6 @@ constexpr float kLeastDrawing = 90.0f;
 constexpr int kPictureWidth = static_cast<int>(kWide);
 constexpr int kPictureHeight = 192;
 constexpr float kPictureRound = 16.0f;
-// What a bar runs in, on a card
-const Deki::Color kGroove(53, 65, 89);
 
 struct Face
 {
@@ -435,7 +433,7 @@ void Inspector::ShowBars()
         }
         if (bar.dot)
         {
-            bar.dot->color = lit ? kWhite : kDim;
+            bar.dot->color = lit ? kWhite : kChip;
         }
     }
 }
@@ -469,7 +467,7 @@ void Inspector::ShowHeat()
     }
     if (m_Indicator)
     {
-        m_Indicator->color = colour;
+        m_Indicator->color = cooling ? kCool : kAccent;
     }
 }
 

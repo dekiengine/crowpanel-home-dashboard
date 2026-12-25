@@ -75,18 +75,6 @@ void RoomScreens::ShowRoom(SetupView& view, size_t at)
     lines.push_back({ .row = { .icon = "house",
                                .name = room.floor.empty() ? room.name : room.name + " · " + room.floor,
                                .note = "An area of Home Assistant: name it, and move devices in or out, there" } });
-    open("picture", "Picture", std::string(PictureName(room.picture)),
-         [this, at]
-         {
-             m_Screens.Push(
-                 [this, at](SetupView& v)
-                 {
-                     v.kind = SetupView::Kind::RoomPictures;
-                     v.title = "Picture";
-                     v.icon = m_State.draft.rooms[at].picture;
-                     v.pickIcon = [this, at](const std::string& picked) { m_State.draft.rooms[at].picture = picked; };
-                 });
-         });
     // Those of this area, to show or not
     open("bulb", "Lights shown", m_State.NamesOf(room.lights),
          [this, at]

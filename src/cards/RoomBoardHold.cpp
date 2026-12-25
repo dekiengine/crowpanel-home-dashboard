@@ -184,6 +184,13 @@ void RoomBoard::Take()
                     hit->CancelInput();
                 }
             }
+            for (const Part& part : tile.parts)
+            {
+                if (part.hit)
+                {
+                    part.hit->CancelInput();
+                }
+            }
         }
     }
     m_Faces->CancelInput();

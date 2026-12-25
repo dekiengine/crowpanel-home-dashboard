@@ -24,6 +24,7 @@ namespace
 {
 constexpr const char* kArtFile = "art.json";
 constexpr const char* kScreenFile = "screen.json";
+constexpr const char* kColourFile = "colours.json";
 // There once the guide to changing the panel was read
 constexpr const char* kGuideFile = "edit-guide.txt";
 // assets/scenes/home.scene
@@ -126,7 +127,6 @@ void SmartHome::Wire()
                       { m_Touch.AddPress(button, shape); });
 
     m_Art.Wire(parts);
-    m_RoomArt.Wire(parts);
     m_Header.Wire(parts, { .wifiChip = [this] { m_Pages.ShowWifi(!m_Pages.WifiWanted()); },
                            .settings = [this] { m_SetupPage.Open(SetupPage::At::Settings); },
                            .bell = [this] { m_SetupPage.Open(SetupPage::At::Notices); },
@@ -150,6 +150,7 @@ void SmartHome::Wire()
     m_Camera = parts.Get<DekiRendering::CameraComponent>("Camera");
     m_ArtScreen.Wire(parts, m_Gallery);
     m_SetupPage.Wire(parts, m_Art, m_Touch, m_Link, m_Setup, m_Gallery, m_ArtSettings, m_Photos, m_ScreenSettings,
+                     m_Colours,
                      { .save =
                            [this](const HomeSetup& setup)
                        {
@@ -182,7 +183,8 @@ void SmartHome::Wire()
                        .warn = [this] { m_Live.Warned().ShowAgain(); },
                        .reset = [this](const HomeSetup& setup) { return Reset(setup); },
                        .art = [this] { m_ArtScreen.ShowNow(); },
-                       .dark = [this] { m_DarkNow = true; } });
+                       .dark = [this] { m_DarkNow = true; },
+                       .colours = [this] { ShowColours(); } });
     m_HasHome ? WireHome(parts) : WireWelcome(parts);
 }
 
@@ -228,7 +230,6 @@ void SmartHome::WireBoard(const Parts& parts)
                    .setup = m_Setup,
                    .things = m_Live.Tiles(),
                    .art = m_Art,
-                   .rooms = m_RoomArt,
                    .faces = m_Live.Faces() },
                  m_Touch,
                  { .shows = [this](std::vector<Spot> spots) { m_Live.ShowTiles(std::move(spots)); },
@@ -310,6 +311,9 @@ void SmartHome::ReadArt()
     const std::string screen = Store::Read(kScreenFile);
     m_ScreenSettings = ScreenFromJson(JsonView::Parse(screen), before);
     m_KeptScreen = screen.empty() ? ScreenSettings{} : m_ScreenSettings;
+    m_Colours = ThemeFromJson(JsonView::Parse(Store::Read(kColourFile)), {});
+    m_KeptColours = m_Colours;
+    StartLook(GetOwner()->GetOwnerScene(), PaletteOf(m_Colours));
 }
 
 void SmartHome::KeepArt()
@@ -321,6 +325,20 @@ void SmartHome::KeepArt()
     if (m_ArtSettings != m_KeptArt && Store::Write(kArtFile, ToJson(m_ArtSettings)))
     {
         m_KeptArt = m_ArtSettings;
+    }
+    if (m_Colours != m_KeptColours && Store::Write(kColourFile, ToJson(m_Colours)))
+    {
+        m_KeptColours = m_Colours;
+    }
+}
+
+// All of the panel, as it is, in the colours that are picked.
+void SmartHome::ShowColours()
+{
+    ChangeLook(GetOwner()->GetOwnerScene(), PaletteOf(m_Colours));
+    if (m_HasHome)
+    {
+        m_Board.Recolour();
     }
 }
 
@@ -352,6 +370,8 @@ bool SmartHome::Reset(const HomeSetup& setup)
     }
     m_ArtSettings = ArtSettings{ .on = true };
     m_ScreenSettings = ScreenSettings{};
+    m_Colours = ThemeChoice{};
+    ShowColours();
     m_Watch.Forget();
     m_Live.SetWaiting(0);
     m_Watch.LookAgain();

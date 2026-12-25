@@ -16,6 +16,8 @@ Made with [Deki Engine](https://dekiengine.com).
 - **Pages of their own:** lights, climate, blinds, and pages you make yourself.
 - **Edit on the panel.** Arrange how it shows: move, resize, hide and show
   tiles, make pages and scene buttons, with a finger.
+- **In your colours.** Pick one for the tiles and one for the buttons; the rest
+  follows.
 - **Cameras** as moving video on a tile.
 - **Art on the wall.** While nobody uses it, the panel shows a photo: yours from
   Home Assistant, or one of those that come with it. The first
