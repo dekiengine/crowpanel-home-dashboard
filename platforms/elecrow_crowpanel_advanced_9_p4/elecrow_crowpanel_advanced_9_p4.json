@@ -27,7 +27,17 @@
       "CONFIG_MBEDTLS_ERROR_STRINGS=n",
       "CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT=y",
       "CONFIG_LWIP_IPV6=n",
-      "CONFIG_LWIP_DHCPS=n"
+      "CONFIG_LWIP_DHCPS=n",
+      "CONFIG_ESP_ERR_TO_NAME_LOOKUP=n",
+      "CONFIG_LOG_DEFAULT_LEVEL_WARN=y"
+    ],
+    "sizeOptimizedSources": [
+      "src",
+      "!src/SmartHome.cpp",
+      "!src/common",
+      "!src/cards/RoomBoard.cpp",
+      "!src/live/VideoFrames.cpp",
+      "!src/screen/TouchFeedback.cpp"
     ],
     "wifiCoprocessor": "esp32c6",
     "wifiCoprocessorSdkconfig": [
