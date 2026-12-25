@@ -392,8 +392,7 @@ void LiveFaces::Update(float seconds, std::optional<double> now, const HomeClock
     }
     if (m_Slots.front().place.shown)
     {
-        m_Clock.Tell(clock.Text(), clock.IsReal() ? HomeClock::Date(clock.Now()) : std::string(),
-                     m_Things->Find(m_WeatherId));
+        m_Clock.Tell(clock.Text(), clock.Today(), m_Things->Find(m_WeatherId));
     }
     if (m_Slots[3].place.shown)
     {

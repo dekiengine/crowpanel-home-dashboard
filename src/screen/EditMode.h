@@ -75,7 +75,6 @@ private:
     Deki::Object* m_Add = nullptr;
     Deki2D::TextComponent* m_Hint = nullptr;
     // The round pencil on the room's cover
-    Deki::Object* m_RoomDot = nullptr;
     Deki2D::TextComponent* m_RoomName = nullptr;
 };
 

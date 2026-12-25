@@ -41,6 +41,9 @@ public:
     void Show(const std::vector<Want>& wants);
     // The home cannot be reached: why there is none is known.
     void Rest(bool rests) { m_Rests = rests; }
+    // Those there are stay as they are: while a finger moves something, or the
+    // panel is changed, the processor and the screen are for that.
+    void Hold(bool holds) { m_Holds = holds; }
     // Whether there is a new picture, or word that there is none.
     bool Update(float seconds);
     // Of one that shows; nothing while there is none. It stays until the next
@@ -78,6 +81,7 @@ private:
     std::vector<std::unique_ptr<Deki2D::Sprite>> m_Old;
     std::vector<std::unique_ptr<Deki2D::Sprite>> m_Older;
     bool m_Rests = false;
+    bool m_Holds = false;
 };
 
 }

@@ -1,7 +1,5 @@
 #include "cards/RoomBoard.h"
 
-#include "common/Bounce.h"
-
 #include "cards/TileLook.h"
 #include "ScrollComponent.h"
 #include "ScrollElement.h"
@@ -105,6 +103,10 @@ void RoomBoard::Wire(const Parts& parts, const Sources& sources, TouchFeedback& 
     m_AllTexts = { parts.Get<Deki2D::TextComponent>("Board all 1 text"),
                    parts.Get<Deki2D::TextComponent>("Board all 0 text") };
     m_Back = ObjectOf(parts.Button("Board back", [this] { m_Events.back(); }));
+    m_Crumb = parts.Get<Deki2D::ShapeComponent>("Board crumb");
+    m_CrumbText = parts.Get<Deki2D::TextComponent>("Board crumb text");
+    m_CrumbNext = parts.Find("Board crumb next");
+    parts.Button("Board crumb", [this] { m_Events.back(); });
     m_Title = parts.Get<Deki2D::TextComponent>("Board title");
     m_Info = parts.Get<Deki2D::TextComponent>("Board info");
     m_Fades = { { { parts.Find("Fade low left"), parts.Find("Fade low right") },
@@ -112,10 +114,10 @@ void RoomBoard::Wire(const Parts& parts, const Sources& sources, TouchFeedback& 
     m_Note = parts.Get<Deki2D::TextComponent>("Board note");
     m_Held = TileOf(parts.Find("Board held"));
     SetShown(ObjectOf(m_Held.shape), false);
-    m_Pull = parts.Get<Deki2D::ShapeComponent>("Board pull");
+    m_Pull = parts.Find("Board pull");
     m_PullFrame = parts.Get<Deki2D::ShapeComponent>("Board pull frame");
     m_PullGrip = parts.Find("Board pull grip");
-    SetShown(ObjectOf(m_Pull), false);
+    SetShown(m_Pull, false);
     FindFloors();
 }
 
@@ -278,9 +280,25 @@ void RoomBoard::Show(const Page& page)
         ShowFloor(m_Floor, !stays);
         return;
     }
+    // Somebody let go of a tile: what they see is what it is to be already
+    const auto before = Shows();
+    const std::vector<Item> items = m_Items;
     m_Spots = SpotsNow();
     m_Events.shows(m_Spots);
-    Fill(false);
+    MakeItems();
+    if (Shows() == before)
+    {
+        for (size_t i = 0; i < items.size(); ++i)
+        {
+            m_Items[i].cell = items[i].cell;
+            m_Items[i].off = items[i].off;
+        }
+    }
+    else
+    {
+        ShowNote();
+        Lay(false);
+    }
     Pick(m_Picked < static_cast<int>(m_Spots.size()) ? m_Picked : -1);
 }
 
@@ -315,7 +333,27 @@ void RoomBoard::ShowNote()
                                                     : "No plugs or fans on this floor");
 }
 
+std::vector<std::pair<std::string, TileSize>> RoomBoard::Shows() const
+{
+    std::vector<std::pair<std::string, TileSize>> out;
+    for (const Item& item : m_Items)
+    {
+        out.emplace_back(item.thing >= 0  ? std::string(KeyOf(SpotOf(item)))
+                         : item.room >= 0 ? std::to_string(item.room)
+                                          : std::string(),
+                         item.size);
+    }
+    return out;
+}
+
 void RoomBoard::Fill(bool fromTop)
+{
+    MakeItems();
+    ShowNote();
+    Lay(fromTop);
+}
+
+void RoomBoard::MakeItems()
 {
     const View view = m_Page.view;
     m_Items.clear();
@@ -341,8 +379,6 @@ void RoomBoard::Fill(bool fromTop)
         // As it is: only what changes from here on fades
         item.shown = LitOf(item);
     }
-    ShowNote();
-    Lay(fromTop);
 }
 
 std::vector<TileSize> RoomBoard::SizesNow() const
@@ -367,7 +403,7 @@ TileGrid RoomBoard::GridFor(std::vector<TileSize> sizes) const
 }
 
 // The tiles there are, each in its place.
-void RoomBoard::Lay(bool fromTop)
+void RoomBoard::Lay(bool fromTop, bool anew)
 {
     if (!m_Scroll || !m_Clip || !m_Element || !m_Hit)
     {
@@ -413,14 +449,22 @@ void RoomBoard::Lay(bool fromTop)
     // Anew: the rows' height, and with it how many rows it needs, changed
     const float at = m_Scroll->GetScrollPosition();
     m_Scroll->EnsureChildObjects(board);
-    for (Row& row : m_Rows)
+    const auto forget = [this](auto which)
     {
-        for (Tile& tile : row.tiles)
+        for (Row& row : m_Rows)
         {
-            tile.item = -1;
+            for (Tile& tile : row.tiles)
+            {
+                tile.item = which(row) ? -1 : tile.item;
+            }
         }
+    };
+    if (anew)
+    {
+        forget([](const Row&) { return true; });
     }
     m_Scroll->SetItemCount(bands);
+    forget([](const Row& row) { return !row.slot->IsActive(); });
     m_Scroll->ScrollTo(fromTop ? 0.0f : at, false);
 }
 
@@ -448,9 +492,9 @@ void RoomBoard::ShowTop()
     SetShown(ObjectOf(m_Info), inside);
     SetShown(ObjectOf(m_Title), Floors() == 0 && m_Page.view != View::Rooms && m_Page.view != View::Home);
     ShowRoomInfo();
+    const float from = ShowCrumb(inside);
     if (m_Title)
     {
-        const float from = inside ? 52.0f : 4.0f;
         const float info = inside && m_Info ? static_cast<float>(m_Info->GetTextWidth()) + 24.0f : 0.0f;
         m_Title->width = std::floor(room - from - info) * px;
         Deki::Object* o = m_Title->GetOwner();
@@ -461,6 +505,38 @@ void RoomBoard::ShowTop()
 }
 
 // As plain words, each as wide as it is, from the tiles' left edge on.
+float RoomBoard::ShowCrumb(bool shown)
+{
+    SetShown(ObjectOf(m_Crumb), shown);
+    SetShown(m_CrumbNext, shown);
+    // After the arrow back
+    constexpr float kFrom = 52.0f;
+    if (!shown || !m_Crumb || !m_CrumbText || !m_CrumbNext)
+    {
+        return shown ? kFrom : 4.0f;
+    }
+    // Either side of the name, for the finger; and the mark after it
+    constexpr float kSide = 8.0f;
+    constexpr float kMost = 150.0f;
+    constexpr float kNext = 24.0f;
+    const float px = OnePixel();
+    m_CrumbText->width = kMost * px;
+    SetTextFit(m_CrumbText, m_Page.from);
+    const float width = Even(static_cast<float>(m_CrumbText->GetTextWidth()) + 1.0f) + 2.0f * kSide;
+    const auto put = [px](Deki::Object* o, float middle)
+    { o->SetWorldPosition((kLeft + middle - kScreenWidth * 0.5f) * px, o->GetWorldY()); };
+    Deki::Object* o = m_Crumb->GetOwner();
+    put(o, kFrom - kSide + width * 0.5f);
+    m_Touch->SetSize(m_Crumb, width * px, m_Crumb->height);
+    if (auto* hit = o->GetComponent<DekiInput::InputCollider>())
+    {
+        hit->width = width * px;
+    }
+    const float after = kFrom + width - 2.0f * kSide;
+    put(m_CrumbNext, after + kNext * 0.5f);
+    return after + kNext;
+}
+
 void RoomBoard::ShowFloors(float room)
 {
     const float px = OnePixel();
@@ -672,7 +748,6 @@ void RoomBoard::FillRow(Deki::Object* slot, int index)
         SetShown(ObjectOf(tile.shape), tile.item >= 0);
         if (tile.item < 0)
         {
-            Bounce(ObjectOf(tile.badge), false);
             continue;
         }
         PlaceTile(tile, ItemOn(tile));
@@ -1048,8 +1123,6 @@ void RoomBoard::ColourTile(Tile& tile)
     {
         tile.grip->tintColor = picked ? kAccent : kDim;
     }
-    // Its pencil bounces, but not while it is picked to be moved
-    Bounce(ObjectOf(tile.badge), m_Page.editing && !item.IsNew() && !picked);
     // A camera's picture is always dark under them
     const bool onPicture = IsCamera(item) && tile.picture && tile.picture->sprite.Get();
     tile.name->SetColor(onPicture ? kWhite : m_Rests ? kDim : kText);

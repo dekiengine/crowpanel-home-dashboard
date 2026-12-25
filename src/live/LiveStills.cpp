@@ -117,7 +117,7 @@ bool LiveStills::Update(float seconds)
     {
         Still& still = m_Stills[i];
         const size_t slot = HomePictures::kStills + i;
-        if (still.want.camera.empty())
+        if (still.want.camera.empty() || (m_Holds && still.picture))
         {
             continue;
         }

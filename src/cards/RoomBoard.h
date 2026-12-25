@@ -27,6 +27,7 @@
 #include <array>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Deki2D
@@ -129,6 +130,8 @@ public:
         View view = View::Home;
         // Over the tiles, when there are no floors there
         std::string title{};
+        // The page a room is on: it is before the title, and leads back there
+        std::string from{};
         // The room, inside one
         int room = -1;
         // Somebody's own
@@ -320,7 +323,12 @@ private:
     void ShowFloor(int floor, bool fromTop = true);
     // The tiles of it: what they are of, and where they go.
     void Fill(bool fromTop);
-    void Lay(bool fromTop);
+    void MakeItems();
+    // With `anew` the tiles are of something else now. Those of the same items
+    // keep what they show, but for where they are.
+    void Lay(bool fromTop, bool anew = true);
+    // What the tiles are of, and how large, in their order
+    std::vector<std::pair<std::string, TileSize>> Shows() const;
     std::vector<TileSize> SizesNow() const;
     TileGrid GridFor(std::vector<TileSize> sizes) const;
     static Tile TileOf(Deki::Object* o);
@@ -364,6 +372,8 @@ private:
     bool IsPicked(const Item& item) const;
     // What is over the tiles: the floors or a title, and the buttons for all.
     void ShowTop();
+    // Gives how far from the left the title begins
+    float ShowCrumb(bool shown);
     void ShowFloors(float room);
     void ShowRoomInfo();
     void ShowNote();
@@ -447,7 +457,7 @@ private:
     // What is under the finger, over all the others
     Tile m_Held;
     // Round the tile whose corner is pulled, as large as the finger makes it
-    Deki2D::ShapeComponent* m_Pull = nullptr;
+    Deki::Object* m_Pull = nullptr;
     Deki2D::ShapeComponent* m_PullFrame = nullptr;
     Deki::Object* m_PullGrip = nullptr;
     bool m_HasCameras = false;
@@ -465,6 +475,10 @@ private:
     Settle m_Settle{ 0.05f, 0.09f };
 
     Deki::Object* m_Back = nullptr;
+    // The page before the room's name, and the mark between them
+    Deki2D::ShapeComponent* m_Crumb = nullptr;
+    Deki2D::TextComponent* m_CrumbText = nullptr;
+    Deki::Object* m_CrumbNext = nullptr;
     Deki2D::TextComponent* m_Title = nullptr;
     Deki2D::TextComponent* m_Info = nullptr;
     // For everything shown at once, from the right

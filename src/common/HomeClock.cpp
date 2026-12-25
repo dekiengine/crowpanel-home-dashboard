@@ -9,6 +9,7 @@
 #include <format>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #ifdef ESP_PLATFORM
 #include <sys/time.h>
@@ -124,9 +125,26 @@ HomeClock::Time HomeClock::At(int64_t seconds)
              .second = static_cast<int>(time.seconds().count()) };
 }
 
-std::string HomeClock::Text() const
+void HomeClock::Write() const
 {
-    return m_Real ? std::format("{:02}:{:02}", m_Now.hour, m_Now.minute) : std::string();
+    const int now = m_Real ? (m_Now.month * 32 + m_Now.day) * 24 * 60 + m_Now.MinuteOfDay() : 0;
+    if (std::exchange(m_Written, now) != now)
+    {
+        m_Text = m_Real ? std::format("{:02}:{:02}", m_Now.hour, m_Now.minute) : std::string();
+        m_Today = m_Real ? Date(m_Now) : std::string();
+    }
+}
+
+const std::string& HomeClock::Text() const
+{
+    Write();
+    return m_Text;
+}
+
+const std::string& HomeClock::Today() const
+{
+    Write();
+    return m_Today;
 }
 
 std::string HomeClock::Date(const Time& t)

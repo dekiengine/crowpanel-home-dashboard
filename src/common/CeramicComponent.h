@@ -17,6 +17,7 @@
 #include <deki/reflection/Property.h>
 
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace Deki2D
@@ -69,20 +70,28 @@ public:
 
     // Every frame: what is away now is cut anew when it is back, as it may lie
     // somewhere else then. What stays keeps its place of the plate when it is
-    // moved.
+    // moved. One that is on the screen, and stays as it is, has its layers put
+    // together to one picture: many small ones take long to draw where all moves.
     static void LookAround();
 
     // A painted piece. All that look the same show the same one, and it is kept
     // for a while when nobody does: painting takes longer than a frame has.
     struct Piece;
+    // All layers of one tile as one picture
+    struct Whole;
 
 private:
     Deki2D::ShapeComponent* Shape() const;
     // Whether there is a child to draw its layers
     bool Layered() const;
     bool OnPage() const { return pageBelow > 0 && !carved; }
+    // Where on the tile
+    Home::GlazePart LayerArea(uint32_t index) const;
     bool Bake(const Deki2D::ShapeComponent& shape);
     void LetGo();
+    // Whether that could be done, or needs no doing
+    bool PutTogether();
+    void DropWhole() const;
     // Room for `bytes` more: the pieces nobody shows go, the oldest first, and
     // then those of what is not on the screen
     static void MakeRoom(size_t bytes);
@@ -99,6 +108,9 @@ private:
     // What it is drawn as this frame; none for what is painted whole
     mutable std::vector<Home::GlazeCut> m_Cuts;
     mutable uint64_t m_CutsFor = 0;
+    mutable std::unique_ptr<Whole> m_Whole;
+    // Of which look its layers were when it was last seen to
+    uint64_t m_SeenAs = 0;
     // There was no memory for its pieces: it is flat
     mutable bool m_Flat = false;
 };

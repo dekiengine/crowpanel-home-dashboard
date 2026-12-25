@@ -252,6 +252,12 @@ def backdrop(name, cx, cy, w, h, order, parent=None):
     return o
 
 
+def outline(o, w, h, color, radius, line, order):
+    """A line round something, in pieces (src/common/OutlineComponent.h)."""
+    o.add('OutlineComponent', sortingOrder=order, alphaMode='Blend', ignoreClip=False)
+    return shape(o, w, h, color, radius=radius, line=line, order=order)
+
+
 def shade_over(name, x0, y0, x1, y1, color, order, parent):
     """Over a page, under what opens on it: filled as a backdrop is, by a child with nothing under it."""
     o = obj(name, (x0 + x1) / 2, (y0 + y1) / 2, parent)
@@ -1113,7 +1119,7 @@ def board_tile(name, x, cy, order, parent=None):
     shape(live, 11, 11, '#FF4B3EFF', kind='Ellipse', order=order + 2)
     live.active = False
     frame = obj('Frame', x, cy, tile)
-    shape(frame, 184, 160, ACCENT, radius=16, line=3.0, order=order + 3)
+    outline(frame, 184, 160, ACCENT, 16, 3.0, order + 3)
     frame.active = False
     badge = obj('Badge', x - 60, cy - 48, tile)
     shape(badge, 48, 48, TRACK, radius=14, order=order + 1)
@@ -1417,6 +1423,10 @@ def build():
     button(back, 56, 52)
     sprite('Board back icon', LEFT + 19, 104, 'icon_back', 22, 22, tint=TEXT, order=4, parent=back)
     back.active = False
+    # The page the room is on, which leads back to it as well, and the room
+    chip('Board crumb', LEFT + 48, 84, LEFT + 148, 124, 'Rooms', color=CLEAR, text_color=DIM, order=3,
+         size=20, kind='semibold').active = False
+    sprite('Board crumb next', LEFT + 158, 104, 'icon_chevron', 20, 20, tint=DIM, order=4).active = False
     text('Board info', 400, 616, 104, '', 'regular', 14, DIM, align='Right', order=3).active = False
     # For all of them at once
     chip('Board all 0', 796, 84, 896, 124, 'Open all', color=CLEAR, text_color=ACCENT, order=3, size=15)
@@ -1427,9 +1437,8 @@ def build():
     board_tile('Board held', 360, 294, 20).active = False
     # Round a tile whose corner is pulled: as large as the finger makes it
     pull = obj('Board pull', 360, 294)
-    shape(pull, 184, 160, ACCENT[:7] + '24', radius=16, order=24)
     pull.active = False
-    shape(obj('Board pull frame', 360, 294, pull), 184, 160, ACCENT, radius=16, line=3.0, order=25)
+    outline(obj('Board pull frame', 360, 294, pull), 184, 160, ACCENT, 16, 3.0, 25)
     sprite('Board pull grip', 436, 358, 'icon_grip', 24, 24, tint=ACCENT, order=25, parent=pull)
     # The rows of tiles scroll in it; each is a room-row.scene
     scroll = obj('Board scroll', 360, 294)

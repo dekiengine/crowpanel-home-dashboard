@@ -89,9 +89,9 @@ bool PanelMenu::Change(size_t page, const std::function<void(MenuPage& page)>& c
     return false;
 }
 
-bool PanelMenu::Due(float seconds)
+bool PanelMenu::Due(float seconds, bool waits)
 {
-    if (m_KeepIn <= 0.0f)
+    if (m_KeepIn <= 0.0f || waits)
     {
         return false;
     }

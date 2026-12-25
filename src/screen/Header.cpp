@@ -218,7 +218,7 @@ void Header::ShowClock(const HomeClock& clock, const WiFiPage& wifi)
     {
         m_ShownSecond = now.second;
         m_ShownReal = clock.IsReal();
-        std::string date = !m_Notice.empty() ? m_Notice : m_ShownReal ? HomeClock::Date(now) : wifi.Says();
+        std::string date = !m_Notice.empty() ? m_Notice : m_ShownReal ? clock.Today() : wifi.Says();
         if (!m_Quiet.empty() && m_Notice.empty())
         {
             // Without a date the Wi-Fi's own words are there: one of the two

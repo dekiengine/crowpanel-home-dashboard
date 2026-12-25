@@ -1846,7 +1846,8 @@ void TestPanelMenu()
     CHECK(SizeOn(menu[lights], "light.a") == TileSize::Wide &&
           SizeOn(*std::ranges::find(setup.menu, Kind::Own, &MenuPage::kind), "light.a") == TileSize::Wide);
     // Kept once, a moment later
-    CHECK(!menu.Due(1.0f) && menu.Due(1.0f) && !menu.Due(1.0f));
+    CHECK(!menu.Due(1.0f) && !menu.Due(1.0f, true) && !menu.Due(1.0f, true));
+    CHECK(menu.Due(1.0f) && !menu.Due(1.0f));
     // Its place stays where it was
     menu.Build();
     CHECK(menu[lights].kind == Kind::Own && menu.Change(lights, [](MenuPage&) {}));

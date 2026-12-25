@@ -1,6 +1,7 @@
 #include "cards/TileSide.h"
 
 #include "FocusSystem.h"
+#include "InputCollider.h"
 
 #include <utility>
 
@@ -23,7 +24,21 @@ void TileSide::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch
 {
     m_Panel = parts.Find("Room panel");
     m_Tiles = parts.Find("Group board");
-    m_Shade = ObjectOf(parts.Button("Room shade", [this] { m_Needs.board.Pick(-1); }));
+    m_Shade = ObjectOf(parts.Button("Room shade",
+                                    [this]
+                                    {
+                                        if (!m_OnCard)
+                                        {
+                                            m_Needs.board.Pick(-1);
+                                        }
+                                    }));
+    // A touch reaches all that is under it: what is meant for the card reaches
+    // the shade as well, which would close it before the card has the touch
+    if (auto* hit = parts.Get<DekiInput::InputCollider>("Room shade"))
+    {
+        hit->onPointerDown.push_back([this, card = parts.Get<DekiInput::InputCollider>("Room card")](float x, float y)
+                                     { m_OnCard = card && card->HitTest(x, y); });
+    }
     SetShown(m_Shade, false);
     LiveHome& live = m_Needs.live;
     const auto on = [this](auto run)
@@ -141,7 +156,18 @@ void TileSide::LieOver(bool over)
     m_Over = over;
     SetShown(m_Shade, over);
     m_Panel->SetLocalPosition(m_Panel->GetX(), m_Panel->GetY() + (over ? kPanelUp : -kPanelUp) * OnePixel());
-    over ? Deki2D::FocusSystem::PushScope(m_Panel, nullptr) : Deki2D::FocusSystem::PopScope(m_Panel);
+    HoldTouch();
+}
+
+// While it lies over the tiles all touches are for it: but not while a page
+// that opened from it is on the screen, which would not have any.
+void TileSide::HoldTouch()
+{
+    const bool holds = m_Over && m_Panel && m_Panel->IsActiveInHierarchy();
+    if (holds != std::exchange(m_Holds, holds))
+    {
+        holds ? Deki2D::FocusSystem::PushScope(m_Panel, nullptr) : Deki2D::FocusSystem::PopScope(m_Panel);
+    }
 }
 
 void TileSide::Inspect(int tile)
@@ -246,6 +272,7 @@ void TileSide::ShowPictures()
 
 void TileSide::Update(float seconds, std::optional<bool> night)
 {
+    HoldTouch();
     ShowPictures();
     if (night)
     {

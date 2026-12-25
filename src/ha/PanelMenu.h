@@ -38,8 +38,9 @@ public:
     // Changes that page, one of somebody's own. False when it is not one.
     bool Change(size_t page, const std::function<void(MenuPage& page)>& change);
 
-    // Each frame. True once, when what was changed is to be kept.
-    bool Due(float seconds);
+    // Each frame. True once, when what was changed is to be kept; not while it
+    // `waits`.
+    bool Due(float seconds, bool waits = false);
 
 private:
     void KeepSoon();

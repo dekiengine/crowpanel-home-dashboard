@@ -453,6 +453,7 @@ void SmartHome::OnInput(const DekiInput::InputEvent& event)
     const bool pointer = event.type == Type::TouchDown || event.type == Type::MouseButtonDown;
     const bool moves = event.type == Type::TouchMove || event.type == Type::MouseMove;
     const bool lifts = event.type == Type::TouchUp || event.type == Type::MouseButtonUp;
+    m_Touching = pointer || (m_Touching && !lifts);
     if (lifts)
     {
         m_Board.TouchUp();
@@ -526,6 +527,7 @@ void SmartHome::ShowBoard()
     m_Side.ShowTiles();
     m_Board.Show({ .view = view,
                    .title = view == View::Room ? m_House[m_Room].name : Drawable(shown.name),
+                   .from = view == View::Room ? Drawable(shown.name) : std::string(),
                    .room = m_Room,
                    .own = own ? shown : MenuPage{},
                    .narrow = view == View::Rooms  ? m_SceneKeeper.IsOpen()
@@ -734,7 +736,7 @@ void SmartHome::Update()
     CeramicComponent::LookAround();
     // One at a time while nobody is at the panel: a large one takes a few frames
     m_AheadIn -= seconds;
-    if (m_HasHome && m_Idle > 1.5f && m_AheadIn <= 0.0f)
+    if (m_HasHome && m_Idle > 1.5f && !m_Touching && m_AheadIn <= 0.0f)
     {
         m_AheadIn = CeramicComponent::PaintAhead() ? 0.4f : 5.0f;
     }
@@ -749,6 +751,7 @@ void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
     }
     // Not while somebody is at it: three seconds after the last touch
     m_Watch.Update(seconds, news, m_SetupPage.IsOpen() || m_SceneKeeper.IsOpen() || m_Idle < 3.0f);
+    m_Live.Stills().Hold(m_Edit.On() || m_Touching);
     m_Live.Update(seconds, news, m_WifiPage.IsOnline(), m_Clock);
     m_Board.Rest(m_Live.Rests());
     if (m_ArtScreen.IsUp() || m_Pages.SetupWanted() || m_Pages.WifiWanted())
@@ -771,7 +774,9 @@ void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
     const int hour = m_Clock.Now().hour;
     m_Side.Update(seconds, m_Clock.IsReal() ? std::optional(hour >= 20 || hour < 7) : std::nullopt);
     m_Board.Update(seconds, fadeSpeed);
-    if (m_Menu.Due(seconds))
+    // All stands still while it is written: not under a finger, nor while what it
+    // let go of still moves
+    if (m_Menu.Due(seconds, m_Touching || m_Board.Holding() || m_Idle < 1.0f))
     {
         HomeStore::Save(m_Setup);
     }

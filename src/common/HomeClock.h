@@ -52,8 +52,10 @@ public:
     // The same in seconds since 1970; nothing while there is none.
     std::optional<int64_t> Seconds() const { return m_Real ? std::optional(m_Seconds) : std::nullopt; }
 
-    // "18:42", or empty.
-    std::string Text() const;
+    // "18:42", or empty; and the day, as Date has it. They are asked for in
+    // every frame, and written once a minute.
+    const std::string& Text() const;
+    const std::string& Today() const;
 
     // "Thursday, 10 December".
     static std::string Date(const Time& t);
@@ -68,6 +70,7 @@ public:
 
 private:
     void Read();
+    void Write() const;
 
     float m_SinceRead = 0.0f;
     Time m_Now;
@@ -77,6 +80,10 @@ private:
     std::optional<int> m_Offset;
     // Home Assistant set the board's clock, not the internet
     bool m_FromServer = false;
+    // The time as it is written, and of when that is: -1 for none yet
+    mutable int m_Written = -1;
+    mutable std::string m_Text;
+    mutable std::string m_Today;
 };
 
 }

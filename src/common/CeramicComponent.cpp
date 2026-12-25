@@ -66,6 +66,16 @@ struct CeramicComponent::Piece
     static Piece* Take(const Key& key);
 };
 
+struct CeramicComponent::Whole
+{
+    Piece::Key key;
+    Deki::Buffer<uint8_t> memory;
+    // On a line of the cache, which the board's blender asks for
+    uint8_t* pixels = nullptr;
+    size_t bytes = 0;
+    uint32_t revision = 0;
+};
+
 namespace
 {
 // Smaller ones have no room for the light, and are flat
@@ -76,6 +86,8 @@ constexpr size_t kMostBytes = 3 * 1024 * 1024;
 constexpr size_t kAheadBytes = 3 * 1024 * 1024 / 2;
 // Smaller ones are painted in time when they are needed
 constexpr int kAheadPixels = 30000;
+// The tiles on the screen as one picture each: enough for all of a page
+constexpr size_t kMostWhole = 2 * 1024 * 1024;
 // So many different parts of the speckles there are to see
 constexpr uint32_t kParts = 4;
 // Smaller tiles have a light of their own, on all of them
@@ -85,6 +97,7 @@ constexpr int kCutHeight = 50;
 std::vector<CeramicComponent*> s_All;
 std::vector<std::unique_ptr<CeramicComponent::Piece>> s_Pieces;
 size_t s_Bytes = 0;
+size_t s_WholeBytes = 0;
 uint32_t s_Turn = 0;
 
 const uint8_t* Speckles()
@@ -206,6 +219,7 @@ CeramicComponent::CeramicComponent()
 CeramicComponent::~CeramicComponent()
 {
     LetGo();
+    DropWhole();
     std::erase(s_All, this);
 }
 
@@ -240,6 +254,66 @@ void CeramicComponent::LetGo()
             piece->left = ++s_Turn;
         }
     }
+}
+
+void CeramicComponent::DropWhole() const
+{
+    if (m_Whole)
+    {
+        QuadBlit::ForgetScaled(m_Whole->pixels, m_Whole->bytes);
+        s_WholeBytes -= m_Whole->memory.Count();
+        m_Whole.reset();
+    }
+}
+
+bool CeramicComponent::PutTogether()
+{
+    const Deki2D::ShapeComponent* shape = Shape();
+    if (m_Whole || m_Flat || !m_Piece || !m_Frame || !m_Shine || !shape || shape->color.a != 255 ||
+        m_Piece->key.of != Piece::Key::Of::Corners || !m_Piece->key.size.solid)
+    {
+        return true;
+    }
+    Piece::Key key(*this, *shape);
+    if (key != m_Piece->key || m_CutsFor == 0)
+    {
+        return true;
+    }
+    // What the blender writes is dropped from the cache in whole lines
+    constexpr size_t kLine = 128;
+    const GlazeSize& size = key.size;
+    auto whole = std::make_unique<Whole>();
+    whole->key = key;
+    whole->bytes = size.Bytes();
+    const size_t room = (whole->bytes + 2 * kLine - 1) / kLine * kLine + kLine;
+    if (s_WholeBytes + room > kMostWhole || !whole->memory.Allocate(room, Deki::Memory::External))
+    {
+        return false;
+    }
+    void* at = whole->memory.Data();
+    size_t left = room;
+    whole->pixels = static_cast<uint8_t*>(std::align(kLine, whole->bytes, at, left));
+    // The page, where nothing of it is
+    const Deki::Color page = g_Look[Palette::Page];
+    std::fill_n(reinterpret_cast<uint16_t*>(whole->pixels), whole->bytes / 2,
+                static_cast<uint16_t>((page.r >> 3) << 11 | (page.g >> 2) << 5 | page.b >> 3));
+    for (size_t i = 0; i < m_Cuts.size(); ++i)
+    {
+        QuadBlit::Source source;
+        Deki::Color tint{ 255, 255, 255, 255 };
+        if (!RenderLayer(static_cast<uint32_t>(i), source, tint))
+        {
+            return true;
+        }
+        const GlazePart& area = m_Cuts[i].area;
+        QuadBlit::Blit(source, whole->pixels, size.Wide(), size.Rows(), Deki::ColorFormat::RGB565,
+                       area.x + GlazeSize::kSide, area.y + GlazeSize::kAbove, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, tint.r,
+                       tint.g, tint.b, tint.a);
+    }
+    whole->revision = QuadBlit::NextRevision();
+    s_WholeBytes += room;
+    m_Whole = std::move(whole);
+    return true;
 }
 
 void CeramicComponent::MakeRoom(size_t bytes)
@@ -460,6 +534,7 @@ uint32_t CeramicComponent::LayerCount() const
     {
         m_CutsFor = 0;
         m_Flat = false;
+        DropWhole();
         return 0;
     }
     if (std::exchange(m_Away, false))
@@ -474,6 +549,11 @@ uint32_t CeramicComponent::LayerCount() const
         key.spot =
             m_Spot = { at(place.x, key.size.width, 1024, kPlateWide), at(-place.y, key.size.height, 600, kPlateTall) };
     }
+    if (m_Whole && m_Whole->key == key)
+    {
+        return 1;
+    }
+    DropWhole();
     DekiRendering::Fingerprint f;
     f.Add(static_cast<uint32_t>(key.size.width));
     f.Add(static_cast<uint32_t>(key.size.height));
@@ -501,11 +581,43 @@ void CeramicComponent::LookAround()
     for (size_t i = s_Part; i < s_All.size(); i += 8)
     {
         CeramicComponent* each = s_All[i];
-        if (!each->m_Away && !each->GetOwner()->IsActiveInHierarchy())
+        if (!each->GetOwner()->IsActiveInHierarchy())
         {
             each->m_Away = true;
+            each->DropWhole();
+            each->m_SeenAs = 0;
         }
     }
+    // One in a frame, and none that is on its way to another colour
+    static size_t s_Next = 0;
+    for (size_t i = 0; i < s_All.size() / 8 + 1 && !s_All.empty(); ++i)
+    {
+        s_Next = (s_Next + 1) % s_All.size();
+        CeramicComponent* each = s_All[s_Next];
+        if (each->m_Away || each->m_Whole || !each->m_Piece || each->m_CutsFor == 0)
+        {
+            continue;
+        }
+        const uint64_t looks = each->m_CutsFor ^ (static_cast<uint64_t>(each->m_Piece->revision) << 32);
+        if (std::exchange(each->m_SeenAs, looks) == looks)
+        {
+            each->PutTogether();
+            if (each->m_Whole)
+            {
+                break;
+            }
+        }
+    }
+}
+
+GlazePart CeramicComponent::LayerArea(uint32_t index) const
+{
+    if (m_Whole)
+    {
+        const GlazeSize& size = m_Whole->key.size;
+        return { -GlazeSize::kSide, -GlazeSize::kAbove, size.Wide(), size.Rows() };
+    }
+    return m_Cuts[index].area;
 }
 
 void CeramicComponent::LayerPlace(uint32_t index, float& outX, float& outY) const
@@ -514,7 +626,7 @@ void CeramicComponent::LayerPlace(uint32_t index, float& outX, float& outY) cons
     // side of a half pixel
     constexpr float kFurther = 0.125f;
     const Deki2D::ShapeComponent* shape = Shape();
-    const GlazePart& area = m_Cuts[index].area;
+    const GlazePart area = LayerArea(index);
     const float px = OnePixel();
     outX = (static_cast<float>(area.x) + kFurther) * px - shape->width * 0.5f;
     outY = shape->height * 0.5f - (static_cast<float>(area.y) + kFurther) * px;
@@ -522,12 +634,22 @@ void CeramicComponent::LayerPlace(uint32_t index, float& outX, float& outY) cons
 
 void CeramicComponent::LayerExtents(uint32_t index, float& outWidth, float& outHeight) const
 {
-    outWidth = static_cast<float>(m_Cuts[index].area.width) * OnePixel();
-    outHeight = static_cast<float>(m_Cuts[index].area.height) * OnePixel();
+    const GlazePart area = LayerArea(index);
+    outWidth = static_cast<float>(area.width) * OnePixel();
+    outHeight = static_cast<float>(area.height) * OnePixel();
 }
 
 bool CeramicComponent::RenderLayer(uint32_t index, QuadBlit::Source& outSource, Deki::Color& outTint)
 {
+    if (m_Whole)
+    {
+        const GlazeSize& size = m_Whole->key.size;
+        outTint = { 255, 255, 255, 255 };
+        outSource = QuadBlit::MakeSource(m_Whole->pixels, size.Wide(), size.Rows(), QuadBlit::PixelLayout::RGB565());
+        outSource.pixelsPerMeter = PixelsPerMeter();
+        outSource.revision = m_Whole->revision;
+        return true;
+    }
     const Deki2D::ShapeComponent* shape = Shape();
     if (!shape || m_Flat || !Bake(*shape) || !m_Frame)
     {
@@ -578,6 +700,11 @@ bool CeramicComponent::RenderLayer(uint32_t index, QuadBlit::Source& outSource, 
 
 bool CeramicComponent::LayerVersion(uint32_t index, uint32_t& outVersion) const
 {
+    if (m_Whole)
+    {
+        outVersion = m_Whole->revision;
+        return true;
+    }
     if (!m_Piece || !m_Frame || !m_Shine)
     {
         return false;
@@ -608,7 +735,7 @@ bool CeramicComponent::LayerKey(uint32_t index, uint64_t& outKey) const
     f.Add(static_cast<uint32_t>(m_CutsFor >> 32));
     f.Add(m_Frame ? m_Frame->revision : 0u);
     f.Add(m_Shine ? m_Shine->revision : 0u);
-    f.Add(s_Plate.revision);
+    f.Add(m_Whole ? m_Whole->revision : s_Plate.revision);
     outKey = f.Value();
     return true;
 }

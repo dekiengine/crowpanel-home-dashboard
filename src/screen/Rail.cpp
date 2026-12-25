@@ -4,7 +4,6 @@
 #include "InputCollider.h"
 #include "ScrollComponent.h"
 #include "common/Scrolling.h"
-#include "common/Bounce.h"
 #include "ha/Words.h"
 #include "screen/TouchFeedback.h"
 
@@ -21,7 +20,8 @@ namespace
 constexpr float kPopGrow = 0.2f;
 constexpr float kPopSeconds = 0.24f;
 // A turn too small to turn anything: a picture that is turned is drawn at
-// its exact size about its middle, and does not shake as it grows (Bounce.cpp)
+// its exact size about its middle, and does not shake as it grows. Scaled, it is
+// a whole number of pixels wide, one more on one side and then on the other
 constexpr float kNoTurn = 1e-30f;
 constexpr float kPi = 3.14159265f;
 // Held this long the panel is to be changed, as a tile is (RoomBoard)
@@ -157,7 +157,6 @@ void Rail::Fill(Slot& slot)
     SetShown(slot.body, used);
     if (!used || !slot.shape)
     {
-        Bounce(slot.pencil, false);
         return;
     }
     const bool adds = slot.item == static_cast<int>(m_Menu.size());
@@ -169,8 +168,6 @@ void Rail::Fill(Slot& slot)
         slot.icon->tintColor = shown ? kDarkText : adds ? kText : kDim;
     }
     SetShown(slot.pencil, m_Edit && !adds);
-    // Its pencil bounces while the pages can be changed
-    Bounce(slot.pencil, m_Edit && !adds);
 }
 
 void Rail::Show(int page)

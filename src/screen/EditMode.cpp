@@ -1,7 +1,6 @@
 #include "screen/EditMode.h"
 
 #include "FocusSystem.h"
-#include "common/Bounce.h"
 
 #include <algorithm>
 #include <utility>
@@ -31,7 +30,6 @@ void EditMode::Wire(const Parts& parts, bool guided, Events events)
     m_Hint = parts.Get<Deki2D::TextComponent>("Edit hint");
     m_RoomCover = ObjectOf(parts.Button("Edit card 0", [this] { m_Events.room(); }));
     SetShown(m_RoomCover, false);
-    m_RoomDot = parts.Find("Edit card 0 dot");
     m_RoomName = parts.Get<Deki2D::TextComponent>("Edit card 0 title");
     SetShown(m_Tip, false);
 }
@@ -78,7 +76,6 @@ void EditMode::ShowGuide(bool show)
 void EditMode::ShowRoom(bool show, const std::string& name)
 {
     SetShown(m_RoomCover, show);
-    Bounce(m_RoomDot, show);
     SetTextFit(m_RoomName, name);
 }
 

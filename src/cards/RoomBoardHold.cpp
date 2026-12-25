@@ -112,7 +112,7 @@ void RoomBoard::TouchDown(Point at)
         m_Hold.was = m_Hold.frame = SizeOf(m_Grid, m_Items[static_cast<size_t>(hold.item)].cell);
         ShowItem(hold.item);
         PlacePull();
-        SetShown(ObjectOf(m_Pull), true);
+        SetShown(m_Pull, true);
     }
 }
 
@@ -217,11 +217,13 @@ void RoomBoard::PickUp()
         m_Hold = hold;
         m_Hold.item = same;
         DekiInput::InputDispatch::ClaimGesture(this);
+        // Its place there can be out of sight. Else nothing moves under the
+        // finger: the tile would come down in another place than it was let go
+        ShowRowOf(m_Hold.item);
     }
     const Item& item = m_Items[static_cast<size_t>(m_Hold.item)];
     m_Hold.kind = Hold::Kind::Moving;
     m_Hold.from = item.size;
-    ShowRowOf(m_Hold.item);
     m_PickedRoom = item.room >= 0 ? (*m_House)[item.room].name : std::string();
     m_Held.item = m_Hold.item;
     m_Held.faced = false;
@@ -415,15 +417,15 @@ void RoomBoard::PlacePull()
         return;
     }
     const float px = OnePixel();
-    const float width = m_Hold.frame.x * px;
-    const float height = m_Hold.frame.y * px;
-    m_Pull->width = m_PullFrame->width = width;
-    m_Pull->height = m_PullFrame->height = height;
+    const float width = std::round(m_Hold.frame.x) * px;
+    const float height = std::round(m_Hold.frame.y) * px;
+    m_PullFrame->width = width;
+    m_PullFrame->height = height;
     m_PullGrip->SetLocalPosition(WholePixels(width * 0.5f - 16.0f * px), WholePixels(16.0f * px - height * 0.5f));
     const Item& item = m_Items[static_cast<size_t>(m_Hold.item)];
     const Point corner = CornerOf(m_Grid, item.cell);
     const Deki::Object* window = m_Clip->GetOwner();
-    m_Pull->GetOwner()->SetWorldPosition(
+    m_Pull->SetWorldPosition(
         WholePixels(window->GetWorldX() + (corner.x + item.off.x) * px + (width - m_Clip->width) * 0.5f),
         WholePixels(window->GetWorldY() + m_WindowHeight * 0.5f + m_Scroll->GetScrollPosition() -
                     (corner.y + item.off.y) * px - height * 0.5f));
@@ -495,7 +497,7 @@ void RoomBoard::Reflow(const std::vector<Point>& were)
     if (before.rows != m_Grid.rows || before.bands != m_Grid.bands || before.columns != m_Grid.columns ||
         before.tileHeight != m_Grid.tileHeight || before.more != m_Grid.more)
     {
-        Lay(false);
+        Lay(false, false);
         return;
     }
     for (Row& row : m_Rows)
@@ -587,7 +589,7 @@ void RoomBoard::DropHold()
         m_Held.picture->sprite = nullptr;
     }
     SetShown(ObjectOf(m_Held.shape), false);
-    SetShown(ObjectOf(m_Pull), false);
+    SetShown(m_Pull, false);
 }
 
 }

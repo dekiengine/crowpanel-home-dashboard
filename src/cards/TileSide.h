@@ -83,6 +83,7 @@ private:
     // Runs on the picked tile, if there is one
     void Picked(const std::function<void(int tile)>& run) const;
     void LieOver(bool over);
+    void HoldTouch();
     // The page shows anew, with that tile picked
     void ChangeOwn(const std::function<void(MenuPage& page)>& change);
 
@@ -94,6 +95,10 @@ private:
     Deki::Object* m_Tiles = nullptr;
     Deki::Object* m_Shade = nullptr;
     bool m_Over = false;
+    // All touches are for it
+    bool m_Holds = false;
+    // The last touch began on the card
+    bool m_OnCard = false;
     // The cameras that show now
     std::vector<LiveStills::Want> m_Wants;
 };

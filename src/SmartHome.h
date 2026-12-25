@@ -202,6 +202,8 @@ private:
     Home::TouchFeedback m_Touch;
     // Seconds since the screen was last touched
     float m_Idle = 0.0f;
+    // A finger is on it: what can wait does, for all of it to go with the finger
+    bool m_Touching = false;
     // Until the next tile is painted ahead of time
     float m_AheadIn = 0.0f;
     Home::ScreenBrightness m_Screen;
