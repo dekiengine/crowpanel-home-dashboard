@@ -18,6 +18,9 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace Deki2D
@@ -54,6 +57,10 @@ public:
     bool GetContentVersion(uint32_t& outVersion) const override;
     bool GetDrawKey(uint64_t& outKey) const override;
 
+    // How far under its place it is for a moment, as it slides onto it: it is
+    // cut from the plate as it lies there.
+    void SetLift(float lift) { m_Lift = lift; }
+
     // For the layers: how many there are now, none where it is painted whole,
     // and each as RendererComponent has it for a piece
     uint32_t LayerCount() const;
@@ -68,6 +75,19 @@ public:
     // room. Takes up to a few frames: for when nobody is at the panel.
     static bool PaintAhead();
 
+    // Which pieces were painted before the last start, as Learned() gave them:
+    // PaintAhead has them ready before somebody opens the page they are on.
+    // Those of other colours than the panel has now are left out.
+    static void Remember(std::string_view pieces);
+    // All that were needed so far, to be kept for the next start; none while
+    // there is nothing new. Forgotten with the colours they were for.
+    static std::optional<std::string> Learned();
+    static void ForgetLearned();
+
+    // The tiles kept for the pages that are away: before something that takes
+    // large pieces of memory. They are put together again when they are back.
+    static void DropKept();
+
     // Every frame: what is away now is cut anew when it is back, as it may lie
     // somewhere else then. What stays keeps its place of the plate when it is
     // moved. One that is on the screen, and stays as it is, has its layers put
@@ -77,7 +97,7 @@ public:
     // A painted piece. All that look the same show the same one, and it is kept
     // for a while when nobody does: painting takes longer than a frame has.
     struct Piece;
-    // All layers of one tile as one picture
+    // All layers of one tile as one picture, or of more that look the same
     struct Whole;
 
 private:
@@ -91,6 +111,7 @@ private:
     void LetGo();
     // Whether that could be done, or needs no doing
     bool PutTogether();
+    // It is kept for a while, for when the page is back
     void DropWhole() const;
     // Room for `bytes` more: the pieces nobody shows go, the oldest first, and
     // then those of what is not on the screen
@@ -108,7 +129,8 @@ private:
     // What it is drawn as this frame; none for what is painted whole
     mutable std::vector<Home::GlazeCut> m_Cuts;
     mutable uint64_t m_CutsFor = 0;
-    mutable std::unique_ptr<Whole> m_Whole;
+    mutable Whole* m_Whole = nullptr;
+    float m_Lift = 0.0f;
     // Of which look its layers were when it was last seen to
     uint64_t m_SeenAs = 0;
     // There was no memory for its pieces: it is flat

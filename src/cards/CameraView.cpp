@@ -1,5 +1,7 @@
 #include "cards/CameraView.h"
 
+#include "common/CeramicComponent.h"
+
 #include <utility>
 
 namespace Home
@@ -26,6 +28,8 @@ void CameraView::Wire(const Parts& parts, std::function<void()> close)
 void CameraView::Open(const std::string& camera, const std::string& name)
 {
     m_Want = LiveStills::Want{ .camera = camera, .width = kWidth, .height = kHeight, .round = kRound, .shade = kShade };
+    // A picture this large, and the next one while it is read, need the room
+    CeramicComponent::DropKept();
     SetTextFit(m_Name, name);
     SetShown(m_Root, true);
 }

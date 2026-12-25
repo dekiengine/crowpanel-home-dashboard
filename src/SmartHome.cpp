@@ -29,6 +29,10 @@ constexpr const char* kScreenFile = "screen.json";
 constexpr const char* kColourFile = "colours.json";
 // There once the guide to changing the panel was read
 constexpr const char* kGuideFile = "edit-guide.txt";
+// The ceramic that was painted, to have it ready after the next start
+constexpr const char* kPiecesFile = "ceramic.bin";
+// Nobody is at the panel, and will not see it stand still while it is written
+constexpr float kAwaySeconds = 45.0f;
 // assets/scenes/home.scene
 constexpr const char* kScene = "d37a380b-71d5-3484-6194-6f6ff0beb651";
 
@@ -326,6 +330,7 @@ void SmartHome::ReadArt()
     m_Colours = ThemeFromJson(JsonView::Parse(Store::Read(kColourFile)), {});
     m_KeptColours = m_Colours;
     StartLook(GetOwner()->GetOwnerScene(), PaletteOf(m_Colours));
+    CeramicComponent::Remember(Store::Read(kPiecesFile));
 }
 
 void SmartHome::KeepArt()
@@ -348,6 +353,7 @@ void SmartHome::KeepArt()
 void SmartHome::ShowColours()
 {
     ChangeLook(GetOwner()->GetOwnerScene(), PaletteOf(m_Colours));
+    CeramicComponent::ForgetLearned();
     if (m_HasHome)
     {
         m_Board.Recolour();
@@ -738,7 +744,14 @@ void SmartHome::Update()
     m_AheadIn -= seconds;
     if (m_HasHome && m_Idle > 1.5f && !m_Touching && m_AheadIn <= 0.0f)
     {
-        m_AheadIn = CeramicComponent::PaintAhead() ? 0.4f : 5.0f;
+        m_AheadIn = CeramicComponent::PaintAhead() ? 0.05f : 5.0f;
+    }
+    if (m_HasHome && m_Idle > kAwaySeconds)
+    {
+        if (const std::optional<std::string> pieces = CeramicComponent::Learned())
+        {
+            Store::Write(kPiecesFile, *pieces);
+        }
     }
 }
 

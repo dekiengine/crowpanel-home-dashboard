@@ -33,6 +33,7 @@ constexpr float kKeyGap = 10.0f;
 constexpr float kKeyTall = 84.0f;
 constexpr float kKeyLow = 64.0f;
 constexpr float kBarTall = 98.0f;
+constexpr float kPillsTall = 52.0f;
 // A drawing of less than this says nothing
 constexpr float kLeastDrawing = 90.0f;
 constexpr int kPictureWidth = static_cast<int>(kWide);
@@ -219,6 +220,9 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
     }
     m_List.Wire(parts, art, [this](int at) { TapRow(at); });
     m_Colours.Wire(parts, [this](const Swatch& colour) { m_Events.tint(colour); });
+    // As tall as it is for most lamps, beside their brightness, their colours and
+    // their whites: painted now, it does not keep a finger waiting
+    m_Colours.SetTall(static_cast<int>(kLast - kFirst - kBarTall - 2.0f * kPillsTall - 3.0f * kSpace));
     m_SwatchPart = parts.Find("Insp swatches");
     for (int i = 0; i < kSwatchCount; ++i)
     {
@@ -340,14 +344,14 @@ void Inspector::Place()
         { m_PicturePart, d.camera, 250.0f },
         { m_ValuePart, !d.value.empty(), 112.0f },
         { m_DialPart, d.heat && d.heat->target && !off, 188.0f },
-        { m_ModePart, pills, 52.0f },
+        { m_ModePart, pills, kPillsTall },
         { m_ActPart, acts, NamesActs() ? kKeyTall : kKeyLow },
         { ObjectOf(m_Go.shape), go, 56.0f },
         { m_Bars[0].root, !d.bars.empty(), kBarTall },
         { m_Bars[1].root, d.bars.size() > 1, kBarTall },
         { m_Colours.Part(), d.tints, static_cast<float>(ColourField::kMostTall) },
-        { m_SwatchPart, d.tints, 52.0f },
-        { m_TonePart, d.tone.has_value(), 52.0f },
+        { m_SwatchPart, d.tints, kPillsTall },
+        { m_TonePart, d.tone.has_value(), kPillsTall },
         { m_List.Part(), list, 0.0f },
     } };
     // The list takes what the others leave

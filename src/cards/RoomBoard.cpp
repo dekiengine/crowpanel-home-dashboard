@@ -3,6 +3,7 @@
 #include "cards/TileLook.h"
 #include "ScrollComponent.h"
 #include "ScrollElement.h"
+#include "common/CeramicComponent.h"
 #include "common/Scrolling.h"
 #include "ha/Words.h"
 #include "screen/TouchFeedback.h"
@@ -409,6 +410,10 @@ void RoomBoard::Lay(bool fromTop, bool anew)
     {
         return;
     }
+    if (m_Rows.empty())
+    {
+        MakeRows();
+    }
     m_Grid = GridFor(SizesNow());
     for (size_t i = 0; i < m_Items.size(); ++i)
     {
@@ -625,6 +630,7 @@ RoomBoard::Tile RoomBoard::TileOf(Deki::Object* o)
     if (badge)
     {
         tile.shape = o->GetComponent<Deki2D::ShapeComponent>();
+        tile.ceramic = o->GetComponent<CeramicComponent>();
         tile.hit = o->GetComponent<DekiInput::InputCollider>();
         tile.badge = badge->GetComponent<Deki2D::ShapeComponent>();
         tile.badgeHit = badge->GetComponent<DekiInput::InputCollider>();
@@ -650,6 +656,24 @@ RoomBoard::Tile RoomBoard::TileOf(Deki::Object* o)
         }
     }
     return tile;
+}
+
+// All rows a page can need, made with the first page: made with the page that
+// needs them, they kept a finger waiting for half a second.
+void RoomBoard::MakeRows()
+{
+    // Three rows and a part of a fourth is the most that shows
+    m_Element->height = kScreenHeight / 3.5f * OnePixel();
+    m_Clip->height = kScreenHeight * OnePixel();
+    m_Scroll->EnsureChildObjects(m_Scroll->GetOwner());
+    const std::vector<Deki::Object*> slots = m_Clip->GetOwner()->GetChildren();
+    for (Deki::Object* slot : slots)
+    {
+        if (slot->GetName().starts_with("Slot"))
+        {
+            RowOf(slot);
+        }
+    }
 }
 
 // The row in `slot`, found and wired the first time it is asked for.
@@ -845,6 +869,10 @@ void RoomBoard::PutTile(Tile& tile, const Item& item)
     tile.shape->GetOwner()->SetLocalPosition(x + (width - TileGrid::Span(grid.tileWidth, grid.columns) * px) * 0.5f,
                                              (TileGrid::Span(grid.tileHeight, grid.bands) * px - height) * 0.5f - y -
                                                  lift);
+    if (tile.ceramic)
+    {
+        tile.ceramic->SetLift(lift);
+    }
 }
 
 // A tap goes to what the tile is of, and its round button switches it.

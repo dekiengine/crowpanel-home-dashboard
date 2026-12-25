@@ -13,7 +13,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <memory>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -50,6 +52,10 @@ struct CeramicComponent::Piece
         GlazeShine shine{};
 
         size_t Bytes() const;
+        // That of the light on a tile that is cut
+        Key Light() const;
+        // Read from what was kept, it may be anything
+        bool IsSound() const;
         bool operator==(const Key&) const = default;
     };
     Key key;
@@ -59,21 +65,38 @@ struct CeramicComponent::Piece
     // How many show it, and when the last of them stopped
     int users = 0;
     uint32_t left = 0;
+    // Somebody showed it, it was not only painted ahead
+    bool used = false;
 
     // The one there is that looks so; and that or a new one, for one more to
     // show. nullptr for none, and where there is no memory
     static Piece* Kept(const Key& key);
     static Piece* Take(const Key& key);
+    // A new one that nobody shows yet
+    static Piece* Paint(const Key& key);
+    static bool Spare(const Key& key);
 };
 
 struct CeramicComponent::Whole
 {
     Piece::Key key;
+    // The colour of the page, which is around the tile's corners
+    uint32_t page = 0;
     Deki::Buffer<uint8_t> memory;
     // On a line of the cache, which the board's blender asks for
     uint8_t* pixels = nullptr;
     size_t bytes = 0;
     uint32_t revision = 0;
+    // As for the pieces
+    int users = 0;
+    uint32_t left = 0;
+
+    bool Shows(const Piece::Key& tile) const;
+    static Whole* Kept(const Piece::Key& key);
+    // Whether there is room for `bytes` more, once the oldest that nobody shows
+    // are gone
+    static bool MakeRoom(size_t bytes);
+    static void Forget(size_t index);
 };
 
 namespace
@@ -84,10 +107,16 @@ constexpr float kLeast = 24.0f;
 constexpr size_t kMostBytes = 3 * 1024 * 1024;
 // So many of them ahead of time, which leaves room for what a page brings along
 constexpr size_t kAheadBytes = 3 * 1024 * 1024 / 2;
-// Smaller ones are painted in time when they are needed
-constexpr int kAheadPixels = 30000;
-// The tiles on the screen as one picture each: enough for all of a page
+// Smaller ones are painted in time when they are needed: one alone is, but a
+// page has many of them
+constexpr int kAheadPixels = 1500;
+// The tiles as one picture each: enough for all of a page, and for the one or
+// two before it, which then come back as fast as they can be copied
 constexpr size_t kMostWhole = 2 * 1024 * 1024;
+// What was needed before is painted up to here; the rest is for what is new
+constexpr size_t kKnownBytes = kMostBytes - 256 * 1024;
+// Fewer new ones are not worth writing down
+constexpr int kNews = 6;
 // So many different parts of the speckles there are to see
 constexpr uint32_t kParts = 4;
 // Smaller tiles have a light of their own, on all of them
@@ -96,9 +125,28 @@ constexpr int kCutHeight = 50;
 
 std::vector<CeramicComponent*> s_All;
 std::vector<std::unique_ptr<CeramicComponent::Piece>> s_Pieces;
+std::vector<std::unique_ptr<CeramicComponent::Whole>> s_Wholes;
 size_t s_Bytes = 0;
 size_t s_WholeBytes = 0;
 uint32_t s_Turn = 0;
+// What was needed before the last start, how many of them were seen to, and how
+// many pieces were painted since that are none of them
+std::vector<CeramicComponent::Piece::Key> s_Known;
+size_t s_KnownDone = 0;
+int s_News = 0;
+
+// How the known ones are written down: this, and their keys as they are. Of
+// another build, or for other colours, they are of no use.
+struct KnownHead
+{
+    uint32_t version = 1;
+    uint32_t each = sizeof(CeramicComponent::Piece::Key);
+    uint32_t tile = 0;
+    uint32_t page = 0;
+
+    bool operator==(const KnownHead&) const = default;
+};
+static_assert(std::is_trivially_copyable_v<CeramicComponent::Piece::Key>);
 
 const uint8_t* Speckles()
 {
@@ -258,12 +306,52 @@ void CeramicComponent::LetGo()
 
 void CeramicComponent::DropWhole() const
 {
-    if (m_Whole)
+    if (Whole* whole = std::exchange(m_Whole, nullptr))
     {
-        QuadBlit::ForgetScaled(m_Whole->pixels, m_Whole->bytes);
-        s_WholeBytes -= m_Whole->memory.Count();
-        m_Whole.reset();
+        --whole->users;
+        whole->left = ++s_Turn;
     }
+}
+
+bool CeramicComponent::Whole::Shows(const Piece::Key& tile) const
+{
+    return key == tile && page == Number(g_Look[Palette::Page]);
+}
+
+CeramicComponent::Whole* CeramicComponent::Whole::Kept(const Piece::Key& key)
+{
+    const auto same = std::ranges::find_if(s_Wholes, [&key](const auto& whole) { return whole->Shows(key); });
+    return same != s_Wholes.end() ? same->get() : nullptr;
+}
+
+void CeramicComponent::Whole::Forget(size_t index)
+{
+    const Whole& whole = *s_Wholes[index];
+    // The board's blender keeps a copy by the address alone
+    QuadBlit::ForgetScaled(whole.pixels, whole.bytes);
+    s_WholeBytes -= whole.memory.Count();
+    s_Wholes.erase(s_Wholes.begin() + static_cast<std::ptrdiff_t>(index));
+}
+
+bool CeramicComponent::Whole::MakeRoom(size_t bytes)
+{
+    while (s_WholeBytes + bytes > kMostWhole)
+    {
+        size_t oldest = s_Wholes.size();
+        for (size_t i = 0; i < s_Wholes.size(); ++i)
+        {
+            if (s_Wholes[i]->users == 0 && (oldest == s_Wholes.size() || s_Wholes[i]->left < s_Wholes[oldest]->left))
+            {
+                oldest = i;
+            }
+        }
+        if (oldest == s_Wholes.size())
+        {
+            return false;
+        }
+        Forget(oldest);
+    }
+    return true;
 }
 
 bool CeramicComponent::PutTogether()
@@ -286,7 +374,7 @@ bool CeramicComponent::PutTogether()
     whole->key = key;
     whole->bytes = size.Bytes();
     const size_t room = (whole->bytes + 2 * kLine - 1) / kLine * kLine + kLine;
-    if (s_WholeBytes + room > kMostWhole || !whole->memory.Allocate(room, Deki::Memory::External))
+    if (!Whole::MakeRoom(room) || !whole->memory.Allocate(room, Deki::Memory::External))
     {
         return false;
     }
@@ -295,6 +383,7 @@ bool CeramicComponent::PutTogether()
     whole->pixels = static_cast<uint8_t*>(std::align(kLine, whole->bytes, at, left));
     // The page, where nothing of it is
     const Deki::Color page = g_Look[Palette::Page];
+    whole->page = Number(page);
     std::fill_n(reinterpret_cast<uint16_t*>(whole->pixels), whole->bytes / 2,
                 static_cast<uint16_t>((page.r >> 3) << 11 | (page.g >> 2) << 5 | page.b >> 3));
     for (size_t i = 0; i < m_Cuts.size(); ++i)
@@ -312,7 +401,8 @@ bool CeramicComponent::PutTogether()
     }
     whole->revision = QuadBlit::NextRevision();
     s_WholeBytes += room;
-    m_Whole = std::move(whole);
+    whole->users = 1;
+    m_Whole = s_Wholes.emplace_back(std::move(whole)).get();
     return true;
 }
 
@@ -405,8 +495,116 @@ CeramicComponent::Piece* CeramicComponent::Piece::Kept(const Piece::Key& key)
     return same != s_Pieces.end() ? same->get() : nullptr;
 }
 
+CeramicComponent::Piece::Key CeramicComponent::Piece::Key::Light() const
+{
+    // The light is that of the plate, whatever the tile is dyed
+    Key light;
+    light.of = Of::Shine;
+    light.colour = Number(kChip);
+    light.round = round;
+    light.shine = ShineOf(size);
+    return light;
+}
+
+bool CeramicComponent::Piece::Key::IsSound() const
+{
+    const auto fits = [](int length, int most) { return length >= 0 && length <= most; };
+    return static_cast<uint32_t>(of) <= static_cast<uint32_t>(Of::Shine) && fits(size.width, 1024) &&
+           fits(size.height, 600) && fits(size.below, GlazeSize::kBelow) && fits(shine.width, 1024) &&
+           fits(shine.height, 600) && round >= 0.0f && round <= 600.0f && ring >= 0.0f && ring <= 600.0f &&
+           fits(spot.x, kPlateWide) && fits(spot.y, kPlateTall) && Bytes() > 0;
+}
+
+namespace
+{
+KnownHead HeadNow()
+{
+    return { .tile = Number(kChip), .page = Number(g_Look[Palette::Page]) };
+}
+}  // namespace
+
+void CeramicComponent::Remember(std::string_view pieces)
+{
+    s_Known.clear();
+    s_KnownDone = 0;
+    KnownHead head;
+    if (pieces.size() < sizeof(head) || (pieces.size() - sizeof(head)) % sizeof(Piece::Key) != 0)
+    {
+        return;
+    }
+    std::memcpy(&head, pieces.data(), sizeof(head));
+    if (head != HeadNow())
+    {
+        return;
+    }
+    s_Known.resize((pieces.size() - sizeof(head)) / sizeof(Piece::Key));
+    std::memcpy(s_Known.data(), pieces.data() + sizeof(head), pieces.size() - sizeof(head));
+    std::erase_if(s_Known, [](const Piece::Key& key) { return !key.IsSound(); });
+}
+
+std::optional<std::string> CeramicComponent::Learned()
+{
+    if (s_News < kNews)
+    {
+        return std::nullopt;
+    }
+    s_News = 0;
+    s_Known.clear();
+    size_t bytes = 0;
+    // First what was on the screen, then what only might be
+    for (const bool used : { true, false })
+    {
+        for (const auto& piece : s_Pieces)
+        {
+            if (piece->used == used && bytes + piece->key.Bytes() <= kKnownBytes)
+            {
+                bytes += piece->key.Bytes();
+                s_Known.push_back(piece->key);
+            }
+        }
+    }
+    // They are all there
+    s_KnownDone = s_Known.size();
+    const KnownHead head = HeadNow();
+    std::string text(sizeof(head) + s_Known.size() * sizeof(Piece::Key), '\0');
+    std::memcpy(text.data(), &head, sizeof(head));
+    std::memcpy(text.data() + sizeof(head), s_Known.data(), s_Known.size() * sizeof(Piece::Key));
+    return text;
+}
+
+void CeramicComponent::ForgetLearned()
+{
+    s_Known.clear();
+    s_KnownDone = 0;
+    s_News = 0;
+    for (const auto& piece : s_Pieces)
+    {
+        piece->used = false;
+    }
+    DropKept();
+}
+
+void CeramicComponent::DropKept()
+{
+    for (size_t i = s_Wholes.size(); i-- > 0;)
+    {
+        if (s_Wholes[i]->users == 0)
+        {
+            Whole::Forget(i);
+        }
+    }
+}
+
 bool CeramicComponent::PaintAhead()
 {
+    while (s_KnownDone < s_Known.size())
+    {
+        const Piece::Key key = s_Known[s_KnownDone++];
+        if (!Piece::Kept(key) && s_Bytes + key.Bytes() <= kKnownBytes && Speckles() && HasPlate())
+        {
+            return Piece::Spare(key);
+        }
+    }
     CeramicComponent* largest = nullptr;
     int most = kAheadPixels;
     for (CeramicComponent* each : s_All)
@@ -417,6 +615,17 @@ bool CeramicComponent::PaintAhead()
             continue;
         }
         const Piece::Key key(*each, *shape);
+        if (key.of == Piece::Key::Of::Corners)
+        {
+            // The rest of it depends on where it will be; its light takes the
+            // longest, and fits all tiles of about that size
+            const Piece::Key shine = key.Light();
+            if (s_Bytes + shine.Bytes() <= kAheadBytes && !Piece::Kept(shine))
+            {
+                return Piece::Spare(shine);
+            }
+            continue;
+        }
         const int pixels = key.size.width * key.size.height;
         if (key.of == Piece::Key::Of::Whole && pixels > most && s_Bytes + key.Bytes() <= kAheadBytes &&
             !Piece::Kept(key))
@@ -425,12 +634,17 @@ bool CeramicComponent::PaintAhead()
             most = pixels;
         }
     }
-    if (!largest || !largest->Bake(*largest->Shape()))
+    return largest && (largest->carved || Speckles()) && Piece::Spare(Piece::Key(*largest, *largest->Shape()));
+}
+
+bool CeramicComponent::Piece::Spare(const Piece::Key& key)
+{
+    Piece* piece = Paint(key);
+    if (piece)
     {
-        return false;
+        piece->left = ++s_Turn;
     }
-    largest->LetGo();
-    return true;
+    return piece != nullptr;
 }
 
 bool CeramicComponent::Bake(const Deki2D::ShapeComponent& shape)
@@ -451,18 +665,12 @@ bool CeramicComponent::Bake(const Deki2D::ShapeComponent& shape)
     {
         Piece::Key frame;
         frame.of = Piece::Key::Of::Frame;
-        // The light is that of the plate, whatever the tile is dyed
         frame.colour = Number(kChip);
         frame.ground = key.ground;
         frame.size.below = key.size.below;
         frame.size.solid = key.size.solid;
         m_Frame = Piece::Take(frame);
-        Piece::Key shine;
-        shine.of = Piece::Key::Of::Shine;
-        shine.colour = frame.colour;
-        shine.round = key.round;
-        shine.shine = ShineOf(key.size);
-        m_Shine = Piece::Take(shine);
+        m_Shine = Piece::Take(key.Light());
         all = m_Frame && m_Shine;
     }
     if (!all)
@@ -477,8 +685,21 @@ CeramicComponent::Piece* CeramicComponent::Piece::Take(const Piece::Key& key)
     if (Piece* same = Kept(key))
     {
         ++same->users;
+        same->used = true;
         return same;
     }
+    Piece* piece = Paint(key);
+    if (piece)
+    {
+        piece->users = 1;
+        piece->used = true;
+        s_News += std::ranges::contains(s_Known, key) ? 0 : 1;
+    }
+    return piece;
+}
+
+CeramicComponent::Piece* CeramicComponent::Piece::Paint(const Piece::Key& key)
+{
     const size_t bytes = key.Bytes();
     MakeRoom(bytes);
     auto piece = std::make_unique<Piece>();
@@ -517,7 +738,6 @@ CeramicComponent::Piece* CeramicComponent::Piece::Take(const Piece::Key& key)
         case Key::Of::Shine: PaintShine(look, key.shine, out); break;
     }
     piece->revision = QuadBlit::NextRevision();
-    piece->users = 1;
     s_Bytes += piece->pixels.Count();
     return s_Pieces.emplace_back(std::move(piece)).get();
 }
@@ -546,14 +766,20 @@ uint32_t CeramicComponent::LayerCount() const
             return pixels & (plate - 1) & ~7;
         };
         const Deki::WorldTransform place = GetOwner()->GetWorldTransform();
-        key.spot =
-            m_Spot = { at(place.x, key.size.width, 1024, kPlateWide), at(-place.y, key.size.height, 600, kPlateTall) };
+        key.spot = m_Spot = { at(place.x, key.size.width, 1024, kPlateWide),
+                              at(-place.y - m_Lift, key.size.height, 600, kPlateTall) };
     }
-    if (m_Whole && m_Whole->key == key)
+    if (m_Whole && m_Whole->Shows(key))
     {
         return 1;
     }
     DropWhole();
+    if (Whole* kept = shape->color.a == 255 ? Whole::Kept(key) : nullptr)
+    {
+        ++kept->users;
+        m_Whole = kept;
+        return 1;
+    }
     DekiRendering::Fingerprint f;
     f.Add(static_cast<uint32_t>(key.size.width));
     f.Add(static_cast<uint32_t>(key.size.height));

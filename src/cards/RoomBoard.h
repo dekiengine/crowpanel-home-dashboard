@@ -30,6 +30,8 @@
 #include <utility>
 #include <vector>
 
+class CeramicComponent;
+
 namespace Deki2D
 {
 class ClipComponent;
@@ -222,6 +224,7 @@ private:
     struct Tile
     {
         Deki2D::ShapeComponent* shape = nullptr;
+        CeramicComponent* ceramic = nullptr;
         DekiInput::InputCollider* hit = nullptr;
         Deki2D::ShapeComponent* badge = nullptr;
         DekiInput::InputCollider* badgeHit = nullptr;
@@ -379,6 +382,7 @@ private:
     void ShowNote();
     void PressButton(int button);
     size_t RowOf(Deki::Object* slot);
+    void MakeRows();
     void FillRow(Deki::Object* slot, int index);
     void PlaceTile(Tile& tile, const Item& item);
     // On the row, as far off its place as it is while the tiles settle.
