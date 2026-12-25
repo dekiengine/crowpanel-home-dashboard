@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/PlaceScreens.h"
 
 #include "common/Style.h"
@@ -138,15 +140,15 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
         }
     }
 
-    // Somebody's own pages take anything
+    // Home and somebody's own pages take anything
     std::vector<MenuPage> menu = m_State.MenuNow();
     for (size_t p = 0; p < menu.size(); ++p)
     {
-        if (menu[p].kind == MenuPage::Kind::Own)
+        if (menu[p].IsBoard())
         {
-            const MenuPage page = Dressed(menu[p]);
-            const bool there = std::ranges::contains(menu[p].devices, id);
-            const bool full = menu[p].devices.size() >= kMaxPageDevices;
+            const MenuPage page = HomePage(m_State.draft, Dressed(menu[p]));
+            const bool there = std::ranges::contains(page.devices, id);
+            const bool full = page.devices.size() >= kMaxPageDevices;
             place(
                 page.icon, page.name,
                 there  ? "Already there"

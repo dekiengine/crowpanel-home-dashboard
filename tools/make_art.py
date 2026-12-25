@@ -66,7 +66,7 @@ def haze():
 def fades():
     """White that comes in from the top, tinted in the engine as the page is:
     over the tiles that go on below."""
-    for name, w in (('fade_wide', 528), ('fade_narrow', 384)):
+    for name, w in (('fade_wide', 540), ('fade_narrow', 384)):
         img = Image.new('RGBA', (w, 42), (255, 255, 255, 0))
         for y in range(42):
             a = round(255 * min(1.0, y / 36) ** 1.3)

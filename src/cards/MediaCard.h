@@ -1,11 +1,12 @@
 #pragma once
 
-// What a large tile shows of a music player: the cover of what plays, its title
-// and the buttons, and on the largest how far it is (LiveFaces).
+// What a large tile shows of a music player: the cover of what plays, its
+// title, its sound as far as it has played, and the button for it (LiveFaces).
 
 #include "cards/FaceFrame.h"
 #include "common/Parts.h"
 #include "common/Style.h"
+#include "common/TicksComponent.h"
 
 #include <array>
 #include <functional>
@@ -64,7 +65,7 @@ public:
 private:
     void Play(bool play);
     void ShowPlaying();
-    void ShowProgress(bool force);
+    void ShowProgress();
     void ShowParts();
 
     FaceFrame m_Frame;
@@ -74,19 +75,9 @@ private:
     Deki2D::TextComponent* m_Title = nullptr;
     Deki2D::TextComponent* m_Artist = nullptr;
     Deki2D::TextComponent* m_Speaker = nullptr;
-    Deki2D::TextComponent* m_Elapsed = nullptr;
-    Deki2D::TextComponent* m_Length = nullptr;
     Deki::Object* m_PlayIcon = nullptr;
     Deki::Object* m_PauseIcon = nullptr;
-    Deki::Object* m_Progress = nullptr;
-    Deki2D::ShapeComponent* m_Groove = nullptr;
-    Deki2D::ShapeComponent* m_Fill = nullptr;
-    // The groove's left end and width, in pixels
-    float m_FillLeft = 0.0f;
-    float m_FillWidth = 0.0f;
-    float m_FillAt = 0.0f;
-    std::array<Deki2D::ShapeComponent*, 3> m_Levels{};
-    float m_LevelBase = 0.0f;
+    TicksComponent* m_Wave = nullptr;
 
     Deki2D::ShapeComponent* m_PlainCover = nullptr;
     Deki2D::SpriteComponent* m_OwnCover = nullptr;
@@ -103,9 +94,6 @@ private:
     // Seconds into the track
     float m_At = 0.0f;
     bool m_Playing = false;
-    int m_ShownSecond = -1;
-    int m_ShownPixels = -1;
-    float m_LevelTime = 0.0f;
 };
 
 }

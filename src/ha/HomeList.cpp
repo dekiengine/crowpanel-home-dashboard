@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "ha/HomeList.h"
 
 #include "ha/HomeRename.h"
@@ -218,8 +220,9 @@ Group GroupOf(const ListedDevice& device)
         Pair{ "input_button", Group::Scenes },
         Pair{ "binary_sensor", Group::Openings },
         Pair{ "event", Group::Openings },
-        // The energy of today (kEnergyToday)
+        // The panel's own (IsOurs)
         Pair{ "energy", Group::Energy },
+        Pair{ "scenes", Group::Scenes },
     };
     const std::string_view domain = DomainOf(device.id);
     if (domain == "sensor")

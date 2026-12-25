@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "ha/HomeSync.h"
 
 #include "ha/NewDevices.h"
@@ -294,7 +296,7 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
 
     // What the home has no more leaves the pages and the buttons. Not what the
     // house draws or used today: the energy page can name what the list has not
-    const auto left = [&](const std::string& id) { return id != kEnergyToday && id != next.power && gone(id); };
+    const auto left = [&](const std::string& id) { return !IsOurs(id) && id != next.power && gone(id); };
     for (MenuPage& page : next.menu)
     {
         std::erase_if(page.devices, left);
@@ -309,12 +311,18 @@ HomeSetup Follow(const HomeSetup& setup, const HomeList& list)
             scene.name = std::string(device->name);
         }
     }
-    for (std::string* id : { &next.media, &next.weather, &next.vacuum, &next.lock, &next.doorbell, &next.camera })
+    for (std::string* id :
+         { &next.media, &next.weather, &next.vacuum, &next.lock, &next.doorbell, &next.camera, &next.todo })
     {
         if (gone(*id))
         {
             id->clear();
         }
+    }
+    if (const auto todo = std::ranges::find_if(devices, [](const ListedDevice& d) { return DomainOf(d.id) == "todo"; });
+        next.todo.empty() && todo != devices.end())
+    {
+        next.todo = todo->id;
     }
     JoinPages(setup, next);
     return next;

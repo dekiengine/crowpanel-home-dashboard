@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/SetupState.h"
 
 #include "ha/Places.h"
@@ -16,6 +18,7 @@ void SetupState::Read(std::string list)
     {
         list += std::format("\nE\t{}\tEnergy today\t\tenergy\t", kEnergyToday);
     }
+    list += std::format("\nE\t{}\tClock and weather\t\t\t\nE\t{}\tScenes\t\t\t", kClockTile, kScenesTile);
     home = HomeList(std::move(list));
 }
 

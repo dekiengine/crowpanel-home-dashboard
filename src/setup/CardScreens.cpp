@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/CardScreens.h"
 
 #include "common/Style.h"
@@ -15,7 +17,7 @@ namespace Home
 void CardScreens::ShowScenes(SetupView& view)
 {
     view.title = "Scene buttons";
-    view.note = [] { return std::string("Under your rooms. To make one of your own, hold one of the buttons there."); };
+    view.note = [] { return std::string("On Home and under your rooms. To make your own, hold one under the rooms."); };
     std::vector<SetupLine> lines;
     for (size_t i = 0; i < std::min(m_State.draft.scenes.size() + 1, kMaxScenes); ++i)
     {
@@ -140,7 +142,7 @@ SetupLine CardScreens::SingleLine(std::string icon, std::string name, Use use, s
 void CardScreens::ShowTop(SetupView& view)
 {
     view.title = "Top of the screen";
-    view.note = [] { return std::string("Beside the clock, on every page. Tap one to pick yours."); };
+    view.note = [] { return std::string("On Home and beside the clock. Tap one to pick yours."); };
     m_Screens.LinesOf(view, { SingleLine("cloud_sun", "Weather", Use::Weather, &HomeSetup::weather),
                               SingleLine("lock", "Lock", Use::Lock, &HomeSetup::lock),
                               SingleLine("vacuum", "Vacuum", Use::Vacuum, &HomeSetup::vacuum) });

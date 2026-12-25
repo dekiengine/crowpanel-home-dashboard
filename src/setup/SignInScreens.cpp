@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/SignInScreens.h"
 
 #include "DekiQr.h"

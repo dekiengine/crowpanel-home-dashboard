@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/RoomScreens.h"
 
 #include "common/Style.h"

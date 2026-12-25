@@ -42,6 +42,12 @@ int IconFor(std::string_view name)
 }
 }
 
+std::string_view SceneIcon(std::string_view name)
+{
+    static constexpr std::array<std::string_view, 6> kNames{ "sun", "film", "moon", "away", "power", "spark" };
+    return kNames[static_cast<size_t>(IconFor(name))];
+}
+
 void SceneBar::Wire(const Parts& parts, std::function<void(int)> run)
 {
     for (int s = 0; s < kScenes; ++s)

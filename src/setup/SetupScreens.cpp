@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/SetupScreens.h"
 
 #include "FocusSystem.h"

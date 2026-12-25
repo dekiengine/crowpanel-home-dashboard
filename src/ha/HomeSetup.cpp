@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "ha/HomeSetup.h"
 
 #include "ha/Places.h"
@@ -177,8 +179,9 @@ struct PageKind
     std::string_view name;
     std::string_view icon;
 };
-constexpr std::array<PageKind, 8> kPageKinds{ {
+constexpr std::array<PageKind, 9> kPageKinds{ {
     { MenuPage::Kind::Home, "home", "Home", "house" },
+    { MenuPage::Kind::Rooms, "rooms", "Rooms", "rooms" },
     { MenuPage::Kind::Lights, "lights", "Lights", "bulb" },
     { MenuPage::Kind::Heating, "heating", "Climate", "thermo" },
     { MenuPage::Kind::Blinds, "blinds", "Blinds", "blinds" },
@@ -188,7 +191,7 @@ constexpr std::array<PageKind, 8> kPageKinds{ {
     { MenuPage::Kind::Own, "own", "Page", "star" },
 } };
 
-constexpr std::array<std::string_view, 3> kSizeKeys{ "small", "wide", "big" };
+constexpr std::array<std::string_view, 4> kSizeKeys{ "small", "wide", "big", "tall" };
 
 using Sizes = std::map<std::string, TileSize, std::less<>>;
 
@@ -219,17 +222,11 @@ void ReadSizes(const JsonView& json, const std::vector<std::string>& ids, Sizes&
     }
 }
 
-// `more`: where the page of cards was, that older setups have.
-void ReadMenu(const JsonView& list, std::vector<MenuPage>& out, std::optional<size_t>& more)
+void ReadMenu(const JsonView& list, std::vector<MenuPage>& out)
 {
     list.ForEachItem(
-        [&out, &more](const JsonView& item)
+        [&out](const JsonView& item)
         {
-            if (item["kind"].Text() == "more")
-            {
-                more = out.size();
-                return;
-            }
             const auto kind = std::ranges::find(kPageKinds, item["kind"].Text(), &PageKind::key);
             if (kind == kPageKinds.end() || out.size() >= kMaxPages ||
                 (kind->kind != MenuPage::Kind::Own && std::ranges::contains(out, kind->kind, &MenuPage::kind)))
@@ -239,25 +236,37 @@ void ReadMenu(const JsonView& list, std::vector<MenuPage>& out, std::optional<si
             MenuPage page{ .kind = kind->kind,
                            .name = Cut(item["name"].Text(), kMaxName),
                            .icon = Cut(item["icon"].Text(), kMaxName) };
-            if (page.kind == MenuPage::Kind::Own)
+            if (page.IsBoard())
             {
                 ReadIds(item["devices"], kMaxPageDevices, page.devices);
+                ReadSizes(item["sizes"], page.devices, page.sizes);
+            }
+            if (page.kind == MenuPage::Kind::Own)
+            {
                 const std::string of = item["of"].Text();
                 // Kept before there was "of": by the name and icon of a kind
                 const auto was = std::ranges::find_if(
                     kPageKinds, [&](const PageKind& k)
                     { return of.empty() ? k.name == page.name && k.icon == page.icon : k.key == of; });
                 page.of = was != kPageKinds.end() ? was->kind : MenuPage::Kind::Own;
-                ReadSizes(item["sizes"], page.devices, page.sizes);
             }
             out.push_back(std::move(page));
         });
-    // The way back to the rooms is always there
-    if (!out.empty() && !std::ranges::contains(out, MenuPage::Kind::Home, &MenuPage::kind))
+    // Those two are always there; menus from before had the rooms on Home
+    if (out.empty())
+    {
+        return;
+    }
+    if (!std::ranges::contains(out, MenuPage::Kind::Home, &MenuPage::kind))
     {
         out.insert(out.begin(), { .kind = MenuPage::Kind::Home });
-        out.resize(std::min(out.size(), kMaxPages));
     }
+    if (!std::ranges::contains(out, MenuPage::Kind::Rooms, &MenuPage::kind))
+    {
+        out.insert(std::ranges::find(out, MenuPage::Kind::Home, &MenuPage::kind) + 1,
+                   { .kind = MenuPage::Kind::Rooms });
+    }
+    out.resize(std::min(out.size(), kMaxPages));
 }
 
 std::string MenuList(const std::vector<MenuPage>& menu)
@@ -288,6 +297,7 @@ void EachSingle(Setup& setup, Fn&& fn)
     fn("lock", setup.lock);
     fn("doorbell", setup.doorbell);
     fn("camera", setup.camera);
+    fn("todo", setup.todo);
     fn("power", setup.power);
     fn("grid", setup.grid);
     fn("solar", setup.solar);
@@ -350,7 +360,7 @@ std::vector<std::string> HomeSetup::Entities() const
     const auto add = [&out](const std::string& id)
     {
         // No device: what it says is put together from the meters
-        if (!id.empty() && id != kEnergyToday)
+        if (!id.empty() && !IsOurs(id))
         {
             out.push_back(id);
         }
@@ -379,7 +389,7 @@ std::vector<std::string> HomeSetup::Entities() const
     // Not the scenes: they have no state to show. Nor the camera, whose picture
     // is asked for, nor the energy meters: their hours come from Home
     // Assistant's statistics.
-    for (const std::string* id : { &media, &weather, &vacuum, &lock, &doorbell, &power })
+    for (const std::string* id : { &media, &weather, &vacuum, &lock, &doorbell, &power, &todo })
     {
         add(*id);
     }
@@ -410,7 +420,7 @@ std::string ToJson(const HomeSetup& setup)
         out += "}";
     }
     out += "],\"blinds\":" + NamedList(setup.blinds) + ",\"scenes\":" + SceneList(setup.scenes) +
-           ",\"menu\":" + MenuList(setup.menu) + ",\"widgets\":true";
+           ",\"menu\":" + MenuList(setup.menu);
     EachSingle(setup, [&out](std::string_view name, const std::string& id) { out += "," + Field(name, id); });
     out += std::string(",\"follows\":") + (setup.follows ? "true" : "false") + ",\"hidden\":" + IdList(setup.hidden) +
            ",\"loose\":" + IdList(setup.loose) + ",\"parked\":" + IdList(setup.parked) +
@@ -446,8 +456,7 @@ HomeSetup FromJson(const JsonView& json)
         });
     ReadNamed(json["blinds"], kMaxBlinds, setup.blinds);
     ReadScenes(json["scenes"], setup.scenes);
-    std::optional<size_t> more;
-    ReadMenu(json["menu"], setup.menu, more);
+    ReadMenu(json["menu"], setup.menu);
     EachSingle(setup,
                [&json](std::string_view name, std::string& id)
                {
@@ -462,12 +471,6 @@ HomeSetup FromJson(const JsonView& json)
     ReadIds(json["parked"], kMaxHidden, setup.parked);
     ReadNamed(json["alarms"], kMaxAlarms, setup.alarms);
     ReadIds(json["muted"], kMaxAlarms, setup.muted);
-    // Kept when the panel had a page of cards: what was on it is on a page like
-    // any other now. One somebody had hidden stays away
-    if (!json["widgets"].Valid() && setup.Configured() && (more || setup.menu.empty()))
-    {
-        AddOverview(setup, more.value_or(kMaxPages));
-    }
     return setup;
 }
 
@@ -485,7 +488,7 @@ std::vector<MenuPage> MenuOf(const std::vector<MenuPage>& menu, const std::funct
         }
     }
     std::erase_if(out, [&has](const MenuPage& page)
-                  { return page.kind != MenuPage::Kind::Own && page.kind != MenuPage::Kind::Home && !has(page.kind); });
+                  { return !page.IsBoard() && page.kind != MenuPage::Kind::Rooms && !has(page.kind); });
     std::ranges::transform(out, out.begin(), Dressed);
     return out;
 }
@@ -525,14 +528,14 @@ MenuPage Dressed(MenuPage page)
 
 std::vector<MenuPage> PlainMenu()
 {
-    return { MenuPage{ .kind = MenuPage::Kind::Home } };
+    return { MenuPage{ .kind = MenuPage::Kind::Home }, MenuPage{ .kind = MenuPage::Kind::Rooms } };
 }
 
 std::vector<MenuPage> KindPages(const HomeSetup& setup)
 {
     using Kind = MenuPage::Kind;
     std::vector<MenuPage> out = MenuOf({}, [&setup](Kind kind) { return CountOf(setup, kind) >= 1; });
-    std::erase_if(out, [](const MenuPage& page) { return page.kind == Kind::Home; });
+    std::erase_if(out, [](const MenuPage& page) { return page.kind == Kind::Home || page.kind == Kind::Rooms; });
     for (MenuPage& page : out)
     {
         page.name.clear();

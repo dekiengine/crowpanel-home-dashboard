@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/SetupPage.h"
 
 #include "common/Style.h"
@@ -263,9 +265,8 @@ void SetupPage::ShowMain(SetupView& view)
     {
         return !m_Screens.Trouble().empty() ? m_Screens.Trouble()
                : isNew ? std::string("Tap Done to see it. Later, hold the menu on the left to change what you see.")
-               : m_SignIn.Busy()
-                   ? std::string("Getting your devices...")
-                   : std::string("What shows on the panel. Renaming a device also renames it in Home Assistant.");
+               : m_SignIn.Busy() ? std::string("Getting your devices...")
+                                 : std::string("What shows on the panel, and where.");
     };
     CloseButtons(view);
     using End = SetupRow::End;
@@ -288,7 +289,7 @@ void SetupPage::ShowMain(SetupView& view)
          [this] { m_Screens.Push([this](SetupView& v) { m_Menu.ShowMenu(v); }); });
     open("house", "Rooms", "How each looks, and their order", std::format("{}", m_State.draft.rooms.size()),
          [this] { m_Screens.Push([this](SetupView& v) { m_Rooms.ShowRooms(v); }); });
-    open("spark", "Scene buttons", "Under your rooms", std::format("{}", m_State.draft.scenes.size()),
+    open("spark", "Scene buttons", "On Home and under your rooms", std::format("{}", m_State.draft.scenes.size()),
          [this] { m_Screens.Push([this](SetupView& v) { m_Cards.ShowScenes(v); }); });
     open("cloud_sun", "Top of the screen", "Weather, lock and vacuum", {},
          [this] { m_Screens.Push([this](SetupView& v) { m_Cards.ShowTop(v); }); });

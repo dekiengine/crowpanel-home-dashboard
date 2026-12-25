@@ -24,9 +24,6 @@ public:
 
 private:
     ChipPicture m_Read;
-    // The chip's scaler, once it is had
-    void* m_Scaler = nullptr;
-    bool m_NoScaler = false;
 };
 
 }

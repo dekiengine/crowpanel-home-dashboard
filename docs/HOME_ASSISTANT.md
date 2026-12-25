@@ -54,13 +54,13 @@ One thing you can change there from here: the name of a device.
 opens, ready to be changed. Or **hold a tile**: it comes off its place at once,
 and you can move it with the same finger. Everything you can change gets a
 pencil, and **Done** at the top ends it. A short guide shows the first time; the
-gear at the top has it too, under **Help and reset**:
+gear at the foot of the menu has it too, under **Help and reset**:
 
 - **Drag** a tile to where you want it. The others make room. Where there are
   more tiles than fit, hold it for a moment first, as a quick move up or down
   scrolls.
 - **Pull the corner** of a tile to make it larger or smaller: one place, two side
-  by side, or two by two. A frame goes with your finger, and the tile in it
+  by side, two above each other, or two by two. A frame goes with your finger, and the tile in it
   already shows the size it will get. Rooms, the devices inside a room and every other page
   work the same.
 
@@ -78,11 +78,13 @@ gear at the top has it too, under **Help and reset**:
 You can go from page to page meanwhile. Nothing is switched by accident: while
 the pencils show, a tap only opens settings. **Done** at the top ends it.
 
-**Home** fills itself with the rooms of Home Assistant: there you only choose
-how they look and their order. What is on every other page is up to you.
+**Home** starts filled with what your home has: a camera, the clock and the
+weather, music, a to-do list, your scenes, a lamp, the heating. Change it as you
+like. **Rooms** fills itself with the rooms of Home Assistant: there you only
+choose how they look and their order.
 
 **Show more** at the top is for the page you are on, and has the same on every
-page but **Home**: all that is in Home Assistant, by kind. Tick what you want to
+page but **Rooms**: all that is in Home Assistant, by kind. Tick what you want to
 see on that page, or take the tick away. What came to Home Assistant lately is at
 the top. A new device is not added here but in Home Assistant.
 
@@ -104,7 +106,7 @@ devices that wait for a place, and a sign-in that is needed again. A dot on it s
 there is one, and the bell is red for water, smoke and gas. Tap a line to see to
 it; it goes from the list once that is done.
 
-The gear beside it has all the settings, in six parts:
+The gear at the foot of the menu has all the settings, in six parts:
 
 - **Pages and rooms**: the rooms, the pages of the menu, the scene buttons, the
   weather, lock and vacuum at the top of the screen, the blinds, and the meters
@@ -119,9 +121,22 @@ The gear beside it has all the settings, in six parts:
   pages, tiles and settings of the panel back as they came, after it has asked.
   Wi-Fi and your sign-in stay, and nothing changes in Home Assistant.
 
+## Home
+
+What you use most, on one screen. A larger tile does more:
+
+- A **lamp** or a **blind** two tiles tall has a bar: slide it up and down. A lamp
+  with colours has three of them to tap, and the button at the top switches it.
+- The **heating** has a dial, with a button for cooler and one for warmer.
+- A **to-do list** has boxes to tick.
+- **Scenes** has your first four scene buttons.
+- A **camera** shows its picture. Your front door's lock is a button on the camera
+  you chose for it. To open the door you tap twice, so that nobody does by accident.
+- The **clock** has the weather too. Tap it for the days to come.
+
 ## Your rooms
 
-- **Home** has a tile for every room, with a button for each of its lights, blinds,
+- **Rooms** has a tile for every room, with a button for each of its lights, blinds,
   plugs and speakers. What is on is lit; a tap switches it. The heating's button
   opens the room, and so does the last one when there are more. A garage door or a
   gate that is open, or a door that is unlocked, is named on the tile.
@@ -185,9 +200,7 @@ has the locks, alarm, sirens, cameras and doorbell, and **Media** what plays
 music or films.
 
 None of them is there at first: every device is in its room, and the menu stays
-short. When you first set up the panel it also makes a page
-**Overview**, with your camera, the music, the energy and the like, as far as you
-have them. It is a page like any other: change it or remove it as you like.
+short, with **Home** and **Rooms**.
 
 To arrange it as you like, tap the gear, then **Pages and rooms** and **Pages**.
 
@@ -195,7 +208,7 @@ To arrange it as you like, tap the gear, then **Pages and rooms** and **Pages**.
   arrows move it.
 - **Add a page** has **Lights**, **Blinds** and the like ready made, with all
   there is of that kind.
-- Every page but **Home** is yours to arrange. Hold its button in the menu: drag a
+- Every page but **Rooms** is yours to arrange. Hold its button in the menu: drag a
   tile to move it, pull its corner to resize it, tap it to take it off, or tap
   **Show more**. The
   first change makes a page of a kind your own, with the devices it has then;

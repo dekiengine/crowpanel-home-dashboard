@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "ha/Places.h"
 
 #include <algorithm>
@@ -157,43 +159,67 @@ std::vector<Spot> InRoom(const HomeSetup& setup, int room)
 TileSize SizeToStart(const HomeSetup& setup, std::string_view id)
 {
     const std::string_view domain = DomainOf(id);
-    const bool wide = domain == "media_player" || id == kEnergyToday || (!setup.power.empty() && id == setup.power);
-    return domain == "camera" ? TileSize::Big : wide ? TileSize::Wide : TileSize::Small;
+    const bool wide = domain == "media_player" || id == kEnergyToday || id == kClockTile ||
+                      (!setup.power.empty() && id == setup.power);
+    const bool tall = domain == "todo" || id == kScenesTile;
+    return domain == "camera" ? TileSize::Big : wide ? TileSize::Wide : tall ? TileSize::Tall : TileSize::Small;
 }
 
-void AddOverview(HomeSetup& setup, size_t at)
+MenuPage HomePage(const HomeSetup& setup, const MenuPage& page)
 {
-    MenuPage page{ .kind = MenuPage::Kind::Own, .name = "Overview", .icon = "star" };
-    const bool energy = !setup.grid.empty() || !setup.solar.empty();
-    for (const std::string& id : { setup.camera, setup.media, energy ? std::string(kEnergyToday) : std::string(),
-                                   setup.power, setup.vacuum, setup.lock, setup.doorbell })
+    if (page.kind != MenuPage::Kind::Home || !page.devices.empty())
     {
-        if (id.empty() || std::ranges::contains(page.devices, id))
+        return page;
+    }
+    // Four across and four down: what fits without scrolling
+    int left = 16;
+    MenuPage out = page;
+    const auto add = [&](std::string_view id, TileSize size)
+    {
+        const int places = size == TileSize::Small ? 1 : size == TileSize::Big ? 4 : 2;
+        if (id.empty() || places > left || std::ranges::contains(out.devices, id))
         {
-            continue;
+            return;
         }
-        page.devices.push_back(id);
-        if (const TileSize size = SizeToStart(setup, id); size != SizeOn(page, id))
+        left -= places;
+        out.devices.emplace_back(id);
+        if (size != SizeOn(out, id))
         {
-            page.sizes[id] = size;
+            out.sizes[std::string(id)] = size;
+        }
+    };
+    add(setup.camera, TileSize::Big);
+    add(kClockTile, TileSize::Wide);
+    add(setup.media, TileSize::Wide);
+    add(setup.todo, TileSize::Tall);
+    add(setup.scenes.empty() ? std::string_view() : kScenesTile, TileSize::Tall);
+    const auto has = [](auto field) { return [field](const RoomPlan& room) { return !(room.*field).empty(); }; };
+    if (const auto lit = std::ranges::find_if(setup.rooms, has(&RoomPlan::lights)); lit != setup.rooms.end())
+    {
+        add(lit->lights.front(), TileSize::Tall);
+    }
+    if (const auto warm = std::ranges::find_if(setup.rooms, has(&RoomPlan::climate)); warm != setup.rooms.end())
+    {
+        add(warm->climate, TileSize::Tall);
+    }
+    // One of each room in turn, so that no room has them all
+    for (size_t turn = 0; left > 0 && turn < kMaxRoomLights; ++turn)
+    {
+        for (const RoomPlan& room : setup.rooms)
+        {
+            add(turn < room.lights.size() ? room.lights[turn] : std::string(), TileSize::Small);
+        }
+        if (turn < setup.blinds.size())
+        {
+            add(setup.blinds[turn].entity, TileSize::Small);
         }
     }
-    if (page.devices.empty())
-    {
-        return;
-    }
-    if (setup.menu.empty())
-    {
-        setup.menu = PlainMenu();
-    }
-    at = std::min(at, setup.menu.size());
-    setup.menu.insert(setup.menu.begin() + static_cast<std::ptrdiff_t>(at), std::move(page));
+    return out;
 }
 
 HomeSetup FirstSetup(const HomeList& home, const std::string& server, const std::string& token)
 {
     HomeSetup setup = Suggest(home);
-    AddOverview(setup);
     setup.server = server;
     setup.token = token;
     return setup;
@@ -201,25 +227,22 @@ HomeSetup FirstSetup(const HomeList& home, const std::string& server, const std:
 
 std::vector<std::string> DevicesOn(const HomeSetup& setup, const MenuPage& page)
 {
-    return page.kind == MenuPage::Kind::Own    ? page.devices
-           : page.kind == MenuPage::Kind::Home ? std::vector<std::string>()
-                                               : Arranged(setup, page).devices;
+    return page.IsBoard()                       ? HomePage(setup, page).devices
+           : page.kind == MenuPage::Kind::Rooms ? std::vector<std::string>()
+                                                : Arranged(setup, page).devices;
 }
 
 namespace
 {
-// Of the menu, as somebody's own; nothing for "Home"
+// Of the menu, as somebody's own; nothing for the rooms
 MenuPage* OwnPage(HomeSetup& setup, size_t at)
 {
-    if (at >= setup.menu.size() || setup.menu[at].kind == MenuPage::Kind::Home)
+    if (at >= setup.menu.size() || setup.menu[at].kind == MenuPage::Kind::Rooms)
     {
         return nullptr;
     }
     MenuPage& page = setup.menu[at];
-    if (page.kind != MenuPage::Kind::Own)
-    {
-        page = Arranged(setup, page);
-    }
+    page = page.IsBoard() ? HomePage(setup, page) : Arranged(setup, page);
     return &page;
 }
 }
@@ -333,11 +356,12 @@ std::string PageWith(const HomeSetup& setup, std::span<const MenuPage> menu, std
     std::iota(rooms.begin(), rooms.end(), 0);
     for (const MenuPage& page : menu)
     {
-        if (page.kind == Kind::Home)
+        if (page.kind == Kind::Rooms)
         {
             continue;
         }
-        const std::vector<Spot> spots = page.kind == Kind::Own ? OnPage(page) : OfKind(setup, page.kind, rooms);
+        const std::vector<Spot> spots =
+            page.IsBoard() ? OnPage(HomePage(setup, page)) : OfKind(setup, page.kind, rooms);
         if (std::ranges::any_of(spots, [id](const Spot& spot) { return std::ranges::contains(spot.ids, id); }))
         {
             return Dressed(page).name;
@@ -403,7 +427,7 @@ bool SameTop(const HomeSetup& a, const HomeSetup& b)
 int CountOf(const HomeSetup& setup, MenuPage::Kind kind)
 {
     using Kind = MenuPage::Kind;
-    if (kind == Kind::Home || kind == Kind::Own)
+    if (kind == Kind::Home || kind == Kind::Rooms || kind == Kind::Own)
     {
         return 1;
     }
@@ -441,24 +465,20 @@ size_t PlaceAt(std::span<const Cell> cells, size_t held, int row, int column)
 
 TileSize Pulled(TileSize from, int wide, int tall)
 {
-    if (from == TileSize::Big)
-    {
-        return wide < 0 ? TileSize::Small : tall < 0 ? TileSize::Wide : TileSize::Big;
-    }
-    if (tall > 0)
-    {
-        return TileSize::Big;
-    }
-    return from == TileSize::Wide ? (wide < 0 ? TileSize::Small : TileSize::Wide)
-                                  : (wide > 0 ? TileSize::Wide : TileSize::Small);
+    using enum TileSize;
+    const bool isWide = from == Wide || from == Big;
+    const bool isTall = from == Tall || from == Big;
+    const bool goesWide = wide > 0 || (wide == 0 && isWide);
+    const bool goesTall = tall > 0 || (tall == 0 && isTall);
+    return goesWide ? (goesTall ? Big : Wide) : (goesTall ? Tall : Small);
 }
 
 namespace
 {
 // A large tile starts on every other row only, which would leave a row empty
 // under those before it. They go in two rows then, and it stands beside them.
-// `row`: theirs. Whether they have room for that.
-bool Stack(std::vector<Cell>& cells, int row, int across)
+// `row`: theirs; `room`: how many columns they have for that. Whether they fit.
+bool Stack(std::vector<Cell>& cells, int row, int room)
 {
     std::vector<Cell> moved = cells;
     int at = row;
@@ -469,12 +489,12 @@ bool Stack(std::vector<Cell>& cells, int row, int across)
         {
             continue;
         }
-        if (column + cell.wide > across - 2)
+        if (column + cell.wide > room)
         {
             ++at;
             column = 0;
         }
-        if (at > row + 1 || column + cell.wide > across - 2)
+        if (at > row + 1 || column + cell.wide > room)
         {
             return false;
         }
@@ -494,7 +514,9 @@ std::vector<Cell> Pack(std::span<const TileSize> sizes, int across)
     std::vector<uint32_t> taken;
     for (const TileSize size : sizes)
     {
-        Cell cell{ .wide = std::min(size == TileSize::Small ? 1 : 2, across), .tall = size == TileSize::Big ? 2 : 1 };
+        const bool big = size == TileSize::Big;
+        Cell cell{ .wide = std::min(big || size == TileSize::Wide ? 2 : 1, across),
+                   .tall = big || size == TileSize::Tall ? 2 : 1 };
         const uint32_t bits = (1u << cell.wide) - 1;
         const auto free = [&](int row, int column)
         {
@@ -520,10 +542,11 @@ std::vector<Cell> Pack(std::span<const TileSize> sizes, int across)
             }
         }
         const int over = cell.row - 2;
-        if (cell.tall == 2 && over >= 0 && taken.size() == static_cast<size_t>(over) + 1 && Stack(out, over, across))
+        if (cell.tall == 2 && over >= 0 && taken.size() == static_cast<size_t>(over) + 1 &&
+            Stack(out, over, across - cell.wide))
         {
             cell.row = over;
-            cell.column = across - 2;
+            cell.column = across - cell.wide;
             taken.back() = 0;
             taken.push_back(0);
             for (const Cell& one : out)

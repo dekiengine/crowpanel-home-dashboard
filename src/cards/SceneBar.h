@@ -10,11 +10,15 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 namespace Home
 {
+
+// The icon (IconArt) that suits a scene by a word in its name
+std::string_view SceneIcon(std::string_view name);
 
 class SceneBar
 {

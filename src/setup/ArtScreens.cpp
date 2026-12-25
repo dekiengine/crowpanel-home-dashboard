@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/ArtScreens.h"
 
 #include "common/Store.h"

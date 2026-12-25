@@ -40,6 +40,8 @@ public:
         House& house;
         SceneBar& scenes;
         Header& header;
+        const IconArt& art;
+        TouchFeedback& touch;
     };
 
     // The house has its rooms from here on.
@@ -49,8 +51,8 @@ public:
     // Other rooms and devices, with the same at the top (SameTop).
     void Change(const HomeSetup& setup);
     // `news`: from the link, when there is some. `network`: the panel is in its
-    // Wi-Fi. `time`: what the clock says.
-    void Update(float seconds, const HomeLink::News* news, bool network, const std::string& time);
+    // Wi-Fi.
+    void Update(float seconds, const HomeLink::News* news, bool network, const HomeClock& clock);
     // The home cannot be reached: what shows is how it was.
     bool Rests() const { return m_Reach.Rests(); }
     // The weather outside, once it is known
@@ -110,6 +112,9 @@ private:
     // and shows what is.
     bool Gets();
     void Rest(bool rests);
+    // What somebody did on a large tile
+    void OnFace(const FaceAct& act);
+    void WorkFrontDoor();
     const Entity* Find(std::string_view id) const { return m_Things.Find(id); }
     // Somebody set something: the panel shows it at once.
     void Changed();
@@ -126,6 +131,8 @@ private:
     std::function<void()> m_TilesChanged;
     LiveLocks m_Locks;
     LiveLists m_Lists;
+    // On a tile
+    LiveLists m_Todo;
     LiveDoor m_Door;
     HomePictures m_Pictures;
     LiveFaces m_Faces;
@@ -137,6 +144,8 @@ private:
     size_t m_Waiting = 0;
     bool m_NoteRead = false;
     float m_SceneLit = 0.0f;
+    // Seconds the front door still waits for the second tap
+    float m_DoorAsks = 0.0f;
 };
 
 }

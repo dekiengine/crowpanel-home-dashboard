@@ -51,7 +51,11 @@ public:
     {
     }
 
+    ~TileSide();
     void Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch);
+    // On Home the inspector lies over the tiles, and they take no touch
+    bool LiesOver() const { return m_Over; }
+    bool Watching() const { return m_CameraView.Wants().has_value(); }
 
     // All there is to set on that tile, or nothing for -1.
     void Inspect(int tile);
@@ -78,6 +82,7 @@ private:
     void WireTools(const Parts& parts);
     // Runs on the picked tile, if there is one
     void Picked(const std::function<void(int tile)>& run) const;
+    void LieOver(bool over);
     // The page shows anew, with that tile picked
     void ChangeOwn(const std::function<void(MenuPage& page)>& change);
 
@@ -87,6 +92,8 @@ private:
     TileTools m_Tools;
     Deki::Object* m_Panel = nullptr;
     Deki::Object* m_Tiles = nullptr;
+    Deki::Object* m_Shade = nullptr;
+    bool m_Over = false;
     // The cameras that show now
     std::vector<LiveStills::Want> m_Wants;
 };

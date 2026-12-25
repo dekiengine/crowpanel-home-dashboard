@@ -17,13 +17,25 @@ namespace
 constexpr std::array<std::string_view, 3> kAlarmIcons{ "drop", "flame", "cloud" };
 }
 
-void Header::Wire(const Parts& parts, Taps taps)
+void Header::Wire(const Parts& parts, bool home, Taps taps)
 {
     m_Greeting = parts.Get<Deki2D::TextComponent>("Greeting");
     m_Date = parts.Get<Deki2D::TextComponent>("Date");
     m_Clock = parts.Get<Deki2D::TextComponent>("Clock");
     parts.Button("Wifi chip", std::move(taps.wifiChip));
-    parts.Button("Settings chip", std::move(taps.settings));
+    SetShown(ObjectOf(parts.Button("Settings chip", taps.settings)), !home);
+    parts.Button("Rail gear", std::move(taps.settings));
+    m_Pill = parts.Get<Deki2D::ShapeComponent>("Home note");
+    m_PillText = parts.Get<Deki2D::TextComponent>("Home note text");
+    parts.Button("Home note",
+                 [this, notice = taps.notice]
+                 {
+                     if (!m_ShownAlarm.empty())
+                     {
+                         notice();
+                     }
+                 });
+    SetShown(ObjectOf(m_Pill), false);
     m_BellChip = ObjectOf(parts.Button("Bell chip", std::move(taps.bell)));
     m_BellIcon = parts.Get<Deki2D::SpriteComponent>("Bell chip icon");
     m_BellDot = parts.Get<Deki2D::ShapeComponent>("Bell chip dot");
@@ -51,6 +63,28 @@ void Header::Update(float seconds, const HomeClock& clock, const WiFiPage& wifi)
     CountFrames(seconds);
     ShowClock(clock, wifi);
     ShowWifi(wifi);
+    ShowPillNow();
+}
+
+void Header::ShowPillNow()
+{
+    const bool alarm = !m_ShownAlarm.empty();
+    std::string says = !m_Notice.empty() && !m_NoticeOpens ? m_Notice : m_Quiet;
+    if (alarm)
+    {
+        const Warning& first = m_ShownAlarm.front();
+        says = DangerWord(first.danger);
+        says += "  ·  " + Drawable(first.room.empty() ? first.name : first.room);
+    }
+    const bool shown = m_Pills && !says.empty();
+    SetShown(ObjectOf(m_Pill), shown);
+    if (!shown || !m_Pill || !m_PillText)
+    {
+        return;
+    }
+    SetText(m_PillText, says);
+    m_Pill->color = alarm ? kRed : kAccent;
+    m_Pill->width = WholePixels(static_cast<float>(m_PillText->GetTextWidth() / 2 * 2 + 44) * OnePixel());
 }
 
 void Header::ShowWeather(std::optional<float> degrees, Sky sky)
@@ -86,6 +120,7 @@ void Header::HideWeather()
 void Header::SetNotice(const std::string& notice, bool opens)
 {
     SetShown(m_NoticeTap, opens);
+    m_NoticeOpens = opens;
     if (notice != m_Notice)
     {
         m_Notice = notice;

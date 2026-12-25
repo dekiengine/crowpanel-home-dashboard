@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/SetupList.h"
 
 #include "ScrollComponent.h"

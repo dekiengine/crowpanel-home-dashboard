@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/ItemScreen.h"
 
 #include "ha/Lists.h"

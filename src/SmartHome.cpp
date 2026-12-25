@@ -9,6 +9,7 @@
 #include "ha/HomeSync.h"
 #include "ha/Words.h"
 
+#include <deki/assets/AssetManager.h>
 #include <deki/Scene.h>
 #include <deki/Time.h>
 
@@ -56,7 +57,8 @@ RoomBoard::View ViewOf(MenuPage::Kind kind)
         case MenuPage::Kind::Security: return RoomBoard::View::Security;
         case MenuPage::Kind::Media: return RoomBoard::View::Media;
         case MenuPage::Kind::Own: return RoomBoard::View::Own;
-        default: return RoomBoard::View::Home;
+        case MenuPage::Kind::Home: return RoomBoard::View::Home;
+        default: return RoomBoard::View::Rooms;
     }
 }
 }
@@ -81,6 +83,16 @@ SmartHome::~SmartHome()
     {
         m_Link.Stop();
     }
+#ifndef DEKI_EDITOR
+    // Each scroll reads the scene of its rows anew when the screen starts, and
+    // the engine keeps them all: a fifth of a megabyte at every change of the
+    // setup. The scene on screen is not among them. In the editor its panels'
+    // own scenes are.
+    if (auto* assets = Deki::AssetManager::Get())
+    {
+        assets->ClearCache(Deki::Scene::kAssetTypeName);
+    }
+#endif
 }
 
 void SmartHome::Start()
@@ -127,20 +139,21 @@ void SmartHome::Wire()
                       { m_Touch.AddPress(button, shape); });
 
     m_Art.Wire(parts);
-    m_Header.Wire(parts, { .wifiChip = [this] { m_Pages.ShowWifi(!m_Pages.WifiWanted()); },
-                           .settings = [this] { m_SetupPage.Open(SetupPage::At::Settings); },
-                           .bell = [this] { m_SetupPage.Open(SetupPage::At::Notices); },
-                           .notice =
-                               [this]
-                           {
-                               if (m_Live.Warned().GoesOn())
-                               {
-                                   m_Live.Warned().ShowAgain();
-                                   return;
-                               }
-                               m_SetupPage.Open(SetupPage::At::New);
-                           },
-                           .weather = [this] { m_WeatherPage.Open(m_Live.WeatherId()); } });
+    m_Header.Wire(parts, m_HasHome,
+                  { .wifiChip = [this] { m_Pages.ShowWifi(!m_Pages.WifiWanted()); },
+                    .settings = [this] { m_SetupPage.Open(SetupPage::At::Settings); },
+                    .bell = [this] { m_SetupPage.Open(SetupPage::At::Notices); },
+                    .notice =
+                        [this]
+                    {
+                        if (m_Live.Warned().GoesOn())
+                        {
+                            m_Live.Warned().ShowAgain();
+                            return;
+                        }
+                        m_SetupPage.Open(SetupPage::At::New);
+                    },
+                    .weather = [this] { m_WeatherPage.Open(m_Live.WeatherId()); } });
     m_WeatherPage.Wire(parts, m_Art, m_Link);
     m_WarningPage.Wire(parts, [this] { m_Live.Warned().See(); });
     WireEdit(parts);
@@ -207,7 +220,8 @@ void SmartHome::WireHome(const Parts& parts)
                            SetShown(m_InspectorCard, !open);
                            ShowBoard();
                        });
-    m_Live.Start(parts, { .house = m_House, .scenes = m_Scenes, .header = m_Header }, m_Link, m_Setup,
+    m_Live.Start(parts, { .house = m_House, .scenes = m_Scenes, .header = m_Header, .art = m_Art, .touch = m_Touch },
+                 m_Link, m_Setup,
                  { .ask = [this](LiveLocks::Pad::Ask ask) { m_SetupPage.AskLockCode(std::move(ask)); },
                    .again = [this](std::string_view why) { m_SetupPage.CodeWrong(why); },
                    .done = [this] { m_SetupPage.CodeRight(); } },
@@ -225,61 +239,58 @@ void SmartHome::WireBoard(const Parts& parts)
             m_Board.RefreshThings();
             m_Side.Refresh();
         });
-    m_Board.Wire(parts,
-                 { .house = m_House,
-                   .setup = m_Setup,
-                   .things = m_Live.Tiles(),
-                   .art = m_Art,
-                   .faces = m_Live.Faces() },
-                 m_Touch,
-                 { .shows = [this](std::vector<Spot> spots) { m_Live.ShowTiles(std::move(spots)); },
-                   .enter =
-                       [this](int room)
-                   {
-                       m_Room = room;
-                       ShowBoard();
-                   },
-                   .back =
-                       [this]
-                   {
-                       m_Room = -1;
-                       ShowBoard();
-                   },
-                   .light =
-                       [this](int room)
-                   {
-                       if (m_House[room].lightKnown)
-                       {
-                           m_Live.SwitchLights(room, !m_House[room].on);
-                       }
-                   },
-                   .tap = [this](int tile) { m_Live.TapTile(tile); },
-                   .watch = [this](int tile) { m_Side.Watch(tile); },
-                   .picked = [this](int tile) { m_Side.Inspect(tile); },
-                   .lightsOff =
-                       [this](const std::vector<int>& rooms)
-                   {
-                       for (const int room : rooms)
-                       {
-                           if (m_House[room].on)
-                           {
-                               m_Live.SwitchLights(room, false);
-                           }
-                       }
-                   },
-                   .blinds = [this](bool open) { m_Live.MoveBlinds(open); },
-                   .edit = [this](const RoomBoard::Edited& edited) { EditTile(edited); },
-                   // Not with the guide over the tile that is held
-                   .hold = [this] { SetEditing(true, false); },
-                   .arrange = [this](const std::vector<RoomBoard::Placed>& tiles) { Arrange(tiles); } });
+    m_Board.Wire(
+        parts, { .house = m_House, .setup = m_Setup, .things = m_Live.Tiles(), .art = m_Art, .faces = m_Live.Faces() },
+        m_Touch,
+        { .shows = [this](std::vector<Spot> spots) { m_Live.ShowTiles(std::move(spots)); },
+          .enter =
+              [this](int room)
+          {
+              m_Room = room;
+              ShowBoard();
+          },
+          .back =
+              [this]
+          {
+              m_Room = -1;
+              ShowBoard();
+          },
+          .light =
+              [this](int room)
+          {
+              if (m_House[room].lightKnown)
+              {
+                  m_Live.SwitchLights(room, !m_House[room].on);
+              }
+          },
+          .tap = [this](int tile) { m_Live.TapTile(tile); },
+          .watch = [this](int tile) { m_Side.Watch(tile); },
+          .weather = [this] { m_WeatherPage.Open(m_Live.WeatherId()); },
+          .picked = [this](int tile) { m_Side.Inspect(tile); },
+          .lightsOff =
+              [this](const std::vector<int>& rooms)
+          {
+              for (const int room : rooms)
+              {
+                  if (m_House[room].on)
+                  {
+                      m_Live.SwitchLights(room, false);
+                  }
+              }
+          },
+          .blinds = [this](bool open) { m_Live.MoveBlinds(open); },
+          .edit = [this](const RoomBoard::Edited& edited) { EditTile(edited); },
+          // Not with the guide over the tile that is held
+          .hold = [this] { SetEditing(true, false); },
+          .arrange = [this](const std::vector<RoomBoard::Placed>& tiles) { Arrange(tiles); } });
     m_Menu.Build();
     m_Rail.Wire(parts, m_Art, m_Touch, m_Menu.Pages(),
                 { .picked = [this](int page) { ShowPage(page); },
                   .edit =
                       [this](int page)
                   {
-                      // The rooms are what "Home" is
-                      if (m_Menu[page].kind == MenuPage::Kind::Home)
+                      // The rooms have their own settings
+                      if (m_Menu[page].kind == MenuPage::Kind::Rooms)
                       {
                           m_SetupPage.Open(SetupPage::At::Rooms);
                           return;
@@ -430,7 +441,7 @@ bool SmartHome::TilesFree() const
 {
     return m_HasHome && !m_SetupPage.IsOpen() && !m_Pages.SetupWanted() && !m_Pages.WifiWanted() &&
            !m_ArtScreen.IsUp() && !m_ArtScreen.IsDark() && !m_Edit.Guiding() && !m_WeatherPage.IsOpen() &&
-           !m_WarningPage.IsOpen() && !m_SceneKeeper.IsOpen();
+           !m_WarningPage.IsOpen() && !m_SceneKeeper.IsOpen() && !m_Side.LiesOver();
 }
 
 // Any touch (or click, or key) wakes the panel, and a touch ripples where it
@@ -508,20 +519,20 @@ void SmartHome::ShowBoard()
     const MenuPage& shown = m_Menu[m_Page];
     const View view = m_Room >= 0 ? View::Room : ViewOf(shown.kind);
     const bool editing = m_Edit.On();
-    const bool own = view == View::Own;
+    const bool own = shown.IsBoard() && view != View::Room;
     // Every page but the rooms is somebody's to arrange
-    const bool arranges = view != View::Home && view != View::Room;
+    const bool arranges = view != View::Rooms && view != View::Room;
     m_Side.ShowTiles();
     m_Board.Show({ .view = view,
                    .title = view == View::Room ? m_House[m_Room].name : Drawable(shown.name),
                    .room = m_Room,
                    .own = own ? shown : MenuPage{},
-                   .narrow = view == View::Home   ? m_SceneKeeper.IsOpen()
+                   .narrow = view == View::Rooms  ? m_SceneKeeper.IsOpen()
                              : view == View::Room ? true
                                                   : !own && !editing,
-                   .low = view == View::Home || (arranges && editing),
+                   .low = view == View::Rooms || (arranges && editing),
                    .editing = editing });
-    SetShown(m_SceneButtons, view == View::Home);
+    SetShown(m_SceneButtons, view == View::Rooms);
     m_Edit.ShowPage(arranges);
     m_Edit.ShowRoom(view == View::Room && editing, view == View::Room ? m_House[m_Room].name : std::string());
 }
@@ -551,7 +562,7 @@ void SmartHome::SetEditing(bool on, bool guide)
 void SmartHome::Arrange(const std::vector<RoomBoard::Placed>& tiles)
 {
     const auto page = static_cast<size_t>(m_Page);
-    if (m_Room >= 0 || m_Menu[page].kind == MenuPage::Kind::Home)
+    if (m_Room >= 0 || m_Menu[page].kind == MenuPage::Kind::Rooms)
     {
         HomeSetup next = m_Setup;
         if (m_Room >= 0)
@@ -685,7 +696,11 @@ void SmartHome::Update()
     m_Photos.Update(seconds, news ? &*news : nullptr, m_ArtSettings,
                     (m_ArtScreen.IsUp() && !m_ArtScreen.IsDark()) || m_SetupPage.IsOpen());
     m_SetupPage.Update(seconds, m_WifiPage.IsOnline());
-    m_Edit.Update(seconds, m_HasHome && !m_Pages.SetupWanted() && !m_Pages.WifiWanted());
+    // Home has the whole screen: the line at the top is for the other pages
+    const bool whole = m_HasHome && m_Pages.HomeShows() && m_Board.Shown().view == RoomBoard::View::Home &&
+                       !m_Edit.On() && !m_Side.Watching();
+    m_Edit.Update(seconds, m_HasHome && !m_Pages.SetupWanted() && !m_Pages.WifiWanted(), !whole);
+    m_Header.ShowPill(whole);
     if (std::exchange(m_Refresh, false) && m_RestartIn <= 0.0f)
     {
         Refresh();
@@ -726,7 +741,7 @@ void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
     }
     // Not while somebody is at it: three seconds after the last touch
     m_Watch.Update(seconds, news, m_SetupPage.IsOpen() || m_SceneKeeper.IsOpen() || m_Idle < 3.0f);
-    m_Live.Update(seconds, news, m_WifiPage.IsOnline(), m_Clock.Text());
+    m_Live.Update(seconds, news, m_WifiPage.IsOnline(), m_Clock);
     m_Board.Rest(m_Live.Rests());
     if (m_ArtScreen.IsUp() || m_Pages.SetupWanted() || m_Pages.WifiWanted())
     {

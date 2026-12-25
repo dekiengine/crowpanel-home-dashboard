@@ -20,6 +20,7 @@ namespace
 // A scene of Home Assistant's is run, not on: its button is lit this long
 constexpr float kSceneSeconds = 1.5f;
 constexpr float kRefusedSeconds = 5.0f;
+constexpr float kDoorSeconds = 4.0f;
 // How long each blind takes
 constexpr std::string_view kBlindsFile = "blinds.txt";
 
@@ -83,14 +84,16 @@ void LiveHome::Start(const Parts& parts, const Panel& panel, HomeLink& link, con
     panel.scenes.Load(NamesOf(setup.scenes));
     panel.header.HideWeather();
     m_Locks.Start(link, std::move(pad));
-    m_Lists.Start(link);
+    m_Lists.Start(link, 0);
+    m_Todo.Start(link, 1);
     m_Door.Wire(parts, setup, m_Locks);
     m_Vacuum.Wire(parts, setup, link);
     m_Things.Start(link);
     m_Things.LoadBlinds(Store::Read(kBlindsFile));
     m_Tiles.Start(link, m_Locks, m_Things);
     m_Stills.Start(m_Pictures, setup.server, setup.token);
-    m_Faces.Wire(parts);
+    m_Faces.Wire(parts, panel.art, panel.touch, [this](const FaceAct& act) { OnFace(act); });
+    m_Faces.SetScenes(NamesOf(setup.scenes));
     m_Faces.Start(link, m_Pictures, m_Things, setup);
     ShowRooms();
 }
@@ -106,6 +109,7 @@ void LiveHome::Change(const HomeSetup& setup)
     if (scenes)
     {
         m_Panel->scenes.Load(NamesOf(setup.scenes));
+        m_Faces.SetScenes(NamesOf(setup.scenes));
     }
     for (size_t i = 0; i < m_Setup.rooms.size(); ++i)
     {
@@ -300,6 +304,7 @@ void LiveHome::RunScene(int i)
             }
         }
         m_Panel->scenes.Mark(i);
+        m_Faces.MarkScene(i);
         m_SceneLit = kSceneSeconds;
     }
 }
@@ -308,13 +313,71 @@ void LiveHome::SetScenes(std::vector<ScenePlan> scenes)
 {
     m_Setup.scenes = std::move(scenes);
     m_Panel->scenes.Load(NamesOf(m_Setup.scenes));
+    m_Faces.SetScenes(NamesOf(m_Setup.scenes));
+}
+
+void LiveHome::WorkFrontDoor()
+{
+    const Entity* lock = Find(m_Setup.lock);
+    if (!lock || !lock->Available() || !Gets())
+    {
+        return;
+    }
+    const bool locked = lock->state == "locked" || lock->state == "locking";
+    if (locked && m_DoorAsks <= 0.0f)
+    {
+        // It opens the house: one tap asks, the next does it
+        m_DoorAsks = kDoorSeconds;
+        return;
+    }
+    m_DoorAsks = 0.0f;
+    m_Locks.Work(m_Setup.lock, *lock, locked ? "unlock" : "lock");
+}
+
+void LiveHome::OnFace(const FaceAct& act)
+{
+    using What = FaceAct::What;
+    if (act.what == What::Lock)
+    {
+        WorkFrontDoor();
+        return;
+    }
+    if (act.what == What::Scene)
+    {
+        RunScene(static_cast<int>(act.value));
+        return;
+    }
+    if (act.what == What::Tick)
+    {
+        if (Gets())
+        {
+            m_Todo.Tap(static_cast<int>(act.value));
+        }
+        return;
+    }
+    const auto spot = std::ranges::find_if(Spots(), [&act](const Spot& s) { return s.ids.front() == act.id; });
+    if (spot == Spots().end())
+    {
+        return;
+    }
+    const auto tile = static_cast<int>(spot - Spots().begin());
+    switch (act.what)
+    {
+        case What::Switch: TapTile(tile); break;
+        case What::Level: SetLevel(tile, DomainOf(act.id) == "cover" ? Level::Open : Level::Light, act.value); break;
+        case What::Settle: Settle(tile); break;
+        case What::Tint: SetTint(tile, kSwatches[static_cast<size_t>(act.value)]); break;
+        case What::Target: SetTarget(tile, act.value); break;
+        default: break;
+    }
 }
 
 // ---------------------------------------------------------------------------
 // From Home Assistant to the panel
 
-void LiveHome::Update(float seconds, const HomeLink::News* news, bool network, const std::string& time)
+void LiveHome::Update(float seconds, const HomeLink::News* news, bool network, const HomeClock& clock)
 {
+    const std::string time = clock.Text();
     m_Reach.Update(seconds, m_Link->State(), network, time);
     if (m_Link->TakeDropped())
     {
@@ -350,6 +413,7 @@ void LiveHome::Update(float seconds, const HomeLink::News* news, bool network, c
         if (m_SceneLit <= 0.0f)
         {
             m_Panel->scenes.Mark(std::nullopt);
+            m_Faces.MarkScene(std::nullopt);
         }
     }
     std::optional<float> watts;
@@ -361,7 +425,16 @@ void LiveHome::Update(float seconds, const HomeLink::News* news, bool network, c
             *watts *= 1000.0f;
         }
     }
-    m_Faces.Update(seconds, Clock(), watts, m_Resting);
+    m_DoorAsks = std::max(0.0f, m_DoorAsks - seconds);
+    m_Faces.AskLock(m_DoorAsks > 0.0f);
+    m_Faces.Update(seconds, Clock(), clock, watts, m_Resting);
+    const std::string list = m_Faces.ListShown();
+    m_Todo.Show(list, list.empty() ? ListKind::None : ListKind::Items, false);
+    m_Todo.Update(seconds);
+    if (!list.empty())
+    {
+        m_Faces.ShowList(m_Todo.Rows(), m_Todo.Note());
+    }
     if (m_Tiles.Update(seconds))
     {
         m_TilesChanged();
@@ -377,6 +450,7 @@ void LiveHome::Take(const HomeLink::News& news)
 {
     m_Things.Take(news);
     m_Lists.Take(news);
+    m_Todo.Take(news);
     m_Locks.Take(news.answers);
     if (news.note)
     {

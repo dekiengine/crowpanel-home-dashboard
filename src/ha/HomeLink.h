@@ -19,6 +19,7 @@
 #include "ha/SignIn.h"
 #include "net/WebSocket.h"
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -113,8 +114,8 @@ public:
         std::optional<SetupAnswer> setup;
         std::optional<ServerTime> time{};
         std::vector<CallAnswer> answers{};
-        // Of the list asked for (Look), each time it changes
-        std::optional<ListAnswer> list{};
+        // Of the lists asked for (Look), each time one changes
+        std::vector<ListAnswer> lists{};
         // The weather to come (Watch), by the hour, by the day or both
         std::vector<ForecastNews> forecasts{};
         // What it was asked about its Media (Media)
@@ -160,8 +161,9 @@ public:
     void Ask(SetupJob job);
 
     // A list to have in the news while it is wanted, and again as it changes;
-    // nothing to stop. One at a time.
-    void Look(std::optional<ListAsk> ask);
+    // nothing to stop. One at a time for each of kLooks.
+    static constexpr size_t kLooks = 2;
+    void Look(size_t which, std::optional<ListAsk> ask);
 
     // The weather to come, in the news while it is wanted and again as it
     // changes: the entity it is of, or nothing to stop.
@@ -187,9 +189,19 @@ private:
     void ReadMessage(const JsonView& message);
     void SetOnline();
     void SendCalls();
-    // The list wanted, asked anew when it changed or the link is new
-    void SendLook();
-    void ReadList(const JsonView& message, bool event);
+    // A list as it is wanted, and as it was asked for
+    struct Looked
+    {
+        std::optional<ListAsk> want{};
+        bool changed = false;
+        // The thread's own, with the id it went out with
+        std::optional<ListAsk> asked{};
+        int id = 0;
+    };
+    // Asked anew when it changed or the link is new
+    void SendLook(Looked& look);
+    void StopLook(Looked& look);
+    void ReadList(Looked& look, const JsonView& message, bool event);
     void SendWatch();
     void SendMedia();
     void SendNote();
@@ -228,9 +240,7 @@ private:
     int m_DayId = 0;
     int m_HoursId = 0;
     int m_StepsId = 0;
-    // The list being asked for, and the id it went out with
-    std::optional<ListAsk> m_Looking;
-    int m_LookId = 0;
+    std::array<Looked, kLooks> m_Looks{};
     // The ids the weather by the hour and by the day went out with
     int m_HourlyId = 0;
     int m_DailyId = 0;
@@ -261,8 +271,6 @@ private:
     std::vector<MediaAsk> m_Media;
     std::optional<std::string> m_Note;
     std::optional<SetupJob> m_Job;
-    std::optional<ListAsk> m_Look;
-    bool m_LookChanged = false;
     std::optional<std::string> m_Watch;
     bool m_WatchChanged = false;
     // The setup to go on with (Change)

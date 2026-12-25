@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/DevicePicker.h"
 
 #include "common/Style.h"
@@ -64,9 +66,9 @@ std::vector<uint16_t> DevicePicker::Those(const Many& many, std::optional<Group>
     }
     if (many.page)
     {
-        // The two that are large on a page, over the other meters
+        // What is large on a page, over the other meters
         std::ranges::stable_partition(order, [&](uint16_t i) { return devices[i].id == m_State.draft.power; });
-        std::ranges::stable_partition(order, [&](uint16_t i) { return devices[i].id == kEnergyToday; });
+        std::ranges::stable_partition(order, [&](uint16_t i) { return IsOurs(devices[i].id); });
     }
     return order;
 }

@@ -17,12 +17,14 @@
 namespace Home
 {
 
-// How large a tile is: one place, two side by side, or two by two.
+// How large a tile is: one place, two side by side, two by two, or two over
+// each other.
 enum class TileSize : uint8_t
 {
     Small,
     Wide,
     Big,
+    Tall,
 };
 
 // What a tile of several lights as one is called where the tiles of a room are
@@ -32,6 +34,14 @@ inline constexpr std::string_view kAllLights = "all.lights";
 // The energy of today, on a tile like a device: Home Assistant has it as the
 // hours of several meters, and as no device
 inline constexpr std::string_view kEnergyToday = "energy.today";
+// The time with the weather, and the scene buttons: on a tile the same way
+inline constexpr std::string_view kClockTile = "clock.now";
+inline constexpr std::string_view kScenesTile = "scenes.all";
+// One of those three: no device of the home
+inline bool IsOurs(std::string_view id)
+{
+    return id == kEnergyToday || id == kClockTile || id == kScenesTile;
+}
 
 struct RoomPlan
 {
@@ -102,7 +112,9 @@ struct MenuPage
 {
     enum class Kind
     {
+        // What somebody looks at most; the panel fills it until they do
         Home,
+        Rooms,
         Lights,
         Heating,
         Blinds,
@@ -126,6 +138,8 @@ struct MenuPage
     // still comes to it. Own for a page made from nothing
     Kind of = Kind::Own;
 
+    // Each tile on it is there by itself, to be put there and taken off
+    bool IsBoard() const { return kind == Kind::Own || kind == Kind::Home; }
     bool operator==(const MenuPage&) const = default;
 };
 // A camera is big until somebody makes it smaller.
@@ -151,6 +165,8 @@ struct HomeSetup
     std::string doorbell;
     // At the front door
     std::string camera{};
+    // The to-do list on Home
+    std::string todo{};
     // What the house draws now, in W or kW
     std::string power;
     // Meters that count up, in Wh or kWh: from the grid, made by solar
@@ -192,7 +208,7 @@ inline constexpr size_t kMaxHidden = 400;
 inline constexpr size_t kMaxLoose = 96;
 inline constexpr size_t kMaxAlarms = 48;
 // The menu scrolls: as many as anybody is likely to want
-inline constexpr size_t kMaxPages = 12;
+inline constexpr size_t kMaxPages = 13;
 inline constexpr size_t kMaxPageDevices = 48;
 
 // The menu to show, each page with its name and icon. Of the pages sorted by
@@ -204,7 +220,7 @@ std::vector<MenuPage> MenuOf(const std::vector<MenuPage>& menu, const std::funct
 std::string_view IconFor(std::string_view name);
 // A page with the name and icon its kind comes with, where it has none.
 MenuPage Dressed(MenuPage page);
-// The menu the panel starts with, without names: the rooms. The rest is for
+// The menu the panel starts with, without names: Home and the rooms. The rest is for
 // people to add themselves.
 std::vector<MenuPage> PlainMenu();
 // Pages that keep up with the home, one for each kind it has: to add to the

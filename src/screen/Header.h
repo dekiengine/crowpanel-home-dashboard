@@ -1,8 +1,8 @@
 #pragma once
 
 // The header: the greeting, the date, the clock, the weather outside, and the
-// Wi-Fi chip that shows the connection and opens the Wi-Fi page, a gear for the
-// settings and a bell for the notifications. A tap on the
+// Wi-Fi chip that shows the connection and opens the Wi-Fi page, and a bell for
+// the notifications. A tap on the
 // clock shows the frames a second after the date, for filming the panel.
 
 #include "common/HomeClock.h"
@@ -35,7 +35,8 @@ public:
         // The weather outside, while it shows
         std::function<void()> weather;
     };
-    void Wire(const Parts& parts, Taps taps);
+    // `home`: there is one, and the menu has the gear.
+    void Wire(const Parts& parts, bool home, Taps taps);
     // The degrees outside, such as "12°"; empty while they are not known.
     std::string Outside() const;
     void Update(float seconds, const HomeClock& clock, const WiFiPage& wifi);
@@ -71,12 +72,15 @@ public:
     void SetBell(Bell bell);
     // A quiet line after the date; empty for none.
     void SetQuiet(const std::string& line);
+    // The page has the whole screen: what has to be said is on a pill over it
+    void ShowPill(bool show) { m_Pills = show; }
     void ShowFps(bool show) { m_ShowFps = show; m_ShownSecond = -1; }
 
 private:
     void ShowClock(const HomeClock& clock, const WiFiPage& wifi);
     void ShowWifi(const WiFiPage& wifi);
     void CountFrames(float seconds);
+    void ShowPillNow();
 
     Deki2D::TextComponent* m_Greeting = nullptr;
     Deki2D::TextComponent* m_Date = nullptr;
@@ -112,6 +116,12 @@ private:
     Deki2D::TextComponent* m_AlarmWhat = nullptr;
     Deki2D::TextComponent* m_AlarmWhere = nullptr;
     std::vector<Warning> m_ShownAlarm;
+
+    Deki2D::ShapeComponent* m_Pill = nullptr;
+    Deki2D::TextComponent* m_PillText = nullptr;
+    bool m_Pills = false;
+    // The notice only tells of something new
+    bool m_NoticeOpens = false;
 
     bool m_ShowFps = false;
     float m_FpsSeconds = 0.0f;

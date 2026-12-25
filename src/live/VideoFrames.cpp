@@ -1,5 +1,8 @@
 #include "live/VideoFrames.h"
 
+#include "live/ScaledPart.h"
+
+#include <deki/LogSystem.h>
 #include <deki/providers/Memory.h>
 #include "deki-rendering/QuadBlit.h"
 
@@ -11,6 +14,10 @@
 #include <driver/ppa.h>
 #include <esp_private/esp_cache_private.h>
 #include <esp_heap_caps.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+
+#include <mutex>
 #endif
 
 namespace Home
@@ -19,12 +26,89 @@ namespace Home
 #ifdef ESP_PLATFORM
 namespace
 {
-// The scaler's steps: sixteenths
-constexpr int kSteps = 16;
 // What it writes to begins and ends on these, where the chip does not say
 constexpr size_t kCacheLine = 64;
 // The colour that is not drawn, in the corners of a rounded picture
 constexpr uint16_t kKey = 0xF81F;
+
+// The chip's scaler: one for all, as the chip has one. A picture takes it some
+// ten milliseconds. One it does not finish would be waited for forever, and
+// everything that waits for the camera with it: after a while it is given up,
+// until the panel starts again.
+class Scaler
+{
+public:
+    enum class Did
+    {
+        Yes,
+        No,
+        // It may still write to the picture: its memory is not to be used again
+        Stuck
+    };
+
+    static bool Works()
+    {
+        const std::scoped_lock lock(s_Mutex);
+        return Ready();
+    }
+
+    static Did Scale(ppa_srm_oper_config_t& wanted)
+    {
+        const std::scoped_lock lock(s_Mutex);
+        if (!Ready())
+        {
+            return Did::No;
+        }
+        wanted.mode = PPA_TRANS_MODE_NON_BLOCKING;
+        xSemaphoreTake(s_Done, 0);
+        if (ppa_do_scale_rotate_mirror(s_Client, &wanted) != ESP_OK)
+        {
+            s_Off = true;
+            return Did::No;
+        }
+        if (xSemaphoreTake(s_Done, pdMS_TO_TICKS(kLongest)) != pdTRUE)
+        {
+            s_Off = true;
+            DEKI_LOG_WARNING("SmartHome: the chip's scaler did not finish a camera picture; they are read without it");
+            return Did::Stuck;
+        }
+        return Did::Yes;
+    }
+
+private:
+    // Milliseconds
+    static constexpr uint32_t kLongest = 500;
+
+    // Under s_Mutex
+    static bool Ready()
+    {
+        if (s_Off || s_Client)
+        {
+            return !s_Off;
+        }
+        ppa_client_config_t config{};
+        config.oper_type = PPA_OPERATION_SRM;
+        config.max_pending_trans_num = 1;
+        ppa_event_callbacks_t calls{};
+        calls.on_trans_done = &OnDone;
+        s_Done = xSemaphoreCreateBinary();
+        s_Off = !s_Done || ppa_register_client(&config, &s_Client) != ESP_OK ||
+                ppa_client_register_event_callbacks(s_Client, &calls) != ESP_OK;
+        return !s_Off;
+    }
+
+    static bool OnDone(ppa_client_handle_t, ppa_event_data_t*, void*)
+    {
+        BaseType_t woken = pdFALSE;
+        xSemaphoreGiveFromISR(s_Done, &woken);
+        return woken == pdTRUE;
+    }
+
+    static inline std::mutex s_Mutex;
+    static inline ppa_client_handle_t s_Client = nullptr;
+    static inline SemaphoreHandle_t s_Done = nullptr;
+    static inline bool s_Off = false;
+};
 
 // A picture whose pixels the scaler wrote. They are asked of the heap itself
 // and given back to it here: the engine's own memory begins on a shorter
@@ -86,48 +170,19 @@ void RoundCorners(Deki2D::Sprite& sprite, float round)
 std::unique_ptr<Deki2D::Sprite> VideoFrames::Picture(std::string_view file, const HomePictures::Want& want)
 {
 #ifdef ESP_PLATFORM
-    if (m_NoScaler || want.width < 1 || want.height < 1 || !ReadByChip565(file, m_Read))
+    if (want.width < 1 || want.height < 1 || !Scaler::Works() || !ReadByChip565(file, m_Read))
     {
         return nullptr;
     }
-    if (!m_Scaler)
-    {
-        ppa_client_config_t config{};
-        config.oper_type = PPA_OPERATION_SRM;
-        config.max_pending_trans_num = 1;
-        ppa_client_handle_t client = nullptr;
-        if (ppa_register_client(&config, &client) != ESP_OK)
-        {
-            m_NoScaler = true;
-            return nullptr;
-        }
-        m_Scaler = client;
-    }
-    // All of the place filled with the middle of the picture: the smallest
-    // of the scaler's steps that covers it, and as much of the picture as
-    // then fits
-    const float cover = std::max(static_cast<float>(want.width) / static_cast<float>(m_Read.width),
-                                 static_cast<float>(want.height) / static_cast<float>(m_Read.height));
-    const int steps = std::clamp(static_cast<int>(std::ceil(cover * kSteps)), 1, kSteps * 16 - 1);
-    // As the scaler counts what it writes
-    const auto scaled = [steps](int pixels) { return pixels * (steps / kSteps) + pixels * (steps % kSteps) / kSteps; };
-    const auto part = [&](int wanted, int has)
-    {
-        int block = std::min(has, wanted * kSteps / steps);
-        while (block < has && scaled(block + 1) <= wanted)
-        {
-            ++block;
-        }
-        return std::max(block, 1);
-    };
-    const int blockWide = part(want.width, m_Read.width);
-    const int blockHigh = part(want.height, m_Read.height);
-    const int wide = scaled(blockWide);
-    const int high = scaled(blockHigh);
-    if (wide < 1 || high < 1 || wide > want.width || high > want.height)
+    // All of the place filled with the middle of the picture
+    const std::optional<ScaledPart> part = FitForScaler(want.width, want.height, m_Read.width, m_Read.height);
+    if (!part)
     {
         return nullptr;
     }
+    const auto [steps, blockWide, blockHigh] = *part;
+    const int wide = ScaledPart::Scaled(blockWide, steps);
+    const int high = ScaledPart::Scaled(blockHigh, steps);
 
     using Format = Deki::Texture2D::TextureFormat;
     std::unique_ptr<Deki2D::Sprite> sprite = std::make_unique<ScaledPicture>();
@@ -163,12 +218,16 @@ std::unique_ptr<Deki2D::Sprite> VideoFrames::Picture(std::string_view file, cons
     scale.out.pic_h = static_cast<uint32_t>(want.height);
     scale.out.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
     scale.rotation_angle = PPA_SRM_ROTATION_ANGLE_0;
-    scale.scale_x = static_cast<float>(steps) / kSteps;
+    scale.scale_x = static_cast<float>(steps) / 16.0f;
     scale.scale_y = scale.scale_x;
-    scale.mode = PPA_TRANS_MODE_BLOCKING;
-    if (ppa_do_scale_rotate_mirror(static_cast<ppa_client_handle_t>(m_Scaler), &scale) != ESP_OK)
+    if (const Scaler::Did did = Scaler::Scale(scale); did != Scaler::Did::Yes)
     {
-        m_NoScaler = true;
+        if (did == Scaler::Did::Stuck)
+        {
+            sprite->data = nullptr;
+            static_cast<void>(m_Read.out.release());
+            m_Read.outSize = 0;
+        }
         return nullptr;
     }
     // The pixel or two it left at the right and at the bottom: as their

@@ -1,10 +1,10 @@
 #pragma once
 
-// The page of tiles. At home it has the rooms, each a tile with its light on
-// it, and a tap goes into the room. Every other page has a tile for each
+// The page of tiles. One has the rooms, each a tile with what is in it, and a
+// tap goes into the room. Every other page has a tile for each
 // device: of one room, of one kind (the lights, the heating, the blinds, the
-// plugs and fans), or those somebody put on a page of their own, where a tile
-// can be larger. A tap on one picks it, for the inspector beside the tiles;
+// plugs and fans), or those somebody put on Home or a page of their own, where a
+// tile can be larger. A tap on one picks it, for the inspector beside the tiles;
 // its round button switches it right there.
 //
 // A home with more than one floor has them as words over the tiles, and shows
@@ -50,7 +50,9 @@ class RoomBoard
 public:
     enum class View
     {
+        // Tiles somebody chose, or the panel for them, on the whole screen
         Home,
+        Rooms,
         // Inside one
         Room,
         Lights,
@@ -94,6 +96,8 @@ public:
         std::function<void(int tile)> tap;
         // A camera to see large
         std::function<void(int tile)> watch;
+        // The clock and the weather were tapped
+        std::function<void()> weather;
         // Another tile is picked, or none (-1)
         std::function<void(int tile)> picked;
         // The lights of the floor shown off; every blind open, or closed
@@ -220,6 +224,8 @@ private:
         DekiInput::InputCollider* badgeHit = nullptr;
         Deki2D::SpriteComponent* icon = nullptr;
         Deki2D::SpriteComponent* picture = nullptr;
+        // On a camera's picture
+        Deki::Object* live = nullptr;
         // How bright or how far open it is
         Deki2D::ShapeComponent* level = nullptr;
         Deki2D::ShapeComponent* levelNow = nullptr;
@@ -377,9 +383,11 @@ private:
     const Item& ItemOn(const Tile& tile) const { return m_Items[static_cast<size_t>(tile.item)]; }
     const Spot& SpotOf(const Item& item) const { return m_Spots[static_cast<size_t>(item.thing)]; }
     // One of the tiles can be picked: not a room
-    bool Picks() const { return m_Page.view != View::Home && !m_Spots.empty(); }
+    bool Picks() const { return m_Page.view != View::Rooms && !m_Spots.empty(); }
     // Every page but the rooms and what is in them is somebody's to fill
-    bool Fills() const { return m_Page.view != View::Home && m_Page.view != View::Room; }
+    bool Fills() const { return m_Page.view != View::Rooms && m_Page.view != View::Room; }
+    // Its tiles have the sizes somebody gave them, and are there one by one
+    bool IsBoard() const { return m_Page.view == View::Home || m_Page.view == View::Own; }
     void ShowFaces();
     bool IsCamera(const Item& item) const;
     LiveStills::Want WantOf(const Tile& tile) const;

@@ -115,6 +115,35 @@
                     {
                       "type": "Deki2D::ShapeComponent",
                       "properties": {
+                        "kind": "Ellipse",
+                        "width": 0.6875,
+                        "height": 0.6875,
+                        "color": "#FF4B3EFF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 5,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 7,
+                  "name": "Live",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": -4.0,
+                    "y": 3.25
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
                         "kind": "Rectangle",
                         "width": 11.5,
                         "height": 10.0,
@@ -127,7 +156,7 @@
                       }
                     }
                   ],
-                  "id": 7,
+                  "id": 8,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -160,7 +189,7 @@
                           }
                         }
                       ],
-                      "id": 9,
+                      "id": 10,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -210,13 +239,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 8,
+                        "inputCollider": 9,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 8,
+                  "id": 9,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -249,7 +278,7 @@
                           }
                         }
                       ],
-                      "id": 11,
+                      "id": 12,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -285,7 +314,7 @@
                           }
                         }
                       ],
-                      "id": 12,
+                      "id": 13,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -335,13 +364,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 10,
+                        "inputCollider": 11,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 10,
+                  "id": 11,
                   "name": "Part 0",
                   "transform": {
                     "rotation": 0.0,
@@ -374,7 +403,7 @@
                           }
                         }
                       ],
-                      "id": 14,
+                      "id": 15,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -410,7 +439,7 @@
                           }
                         }
                       ],
-                      "id": 15,
+                      "id": 16,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -460,13 +489,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 13,
+                        "inputCollider": 14,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 13,
+                  "id": 14,
                   "name": "Part 1",
                   "transform": {
                     "rotation": 0.0,
@@ -499,7 +528,7 @@
                           }
                         }
                       ],
-                      "id": 17,
+                      "id": 18,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -535,7 +564,7 @@
                           }
                         }
                       ],
-                      "id": 18,
+                      "id": 19,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -585,13 +614,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 16,
+                        "inputCollider": 17,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 16,
+                  "id": 17,
                   "name": "Part 2",
                   "transform": {
                     "rotation": 0.0,
@@ -624,7 +653,7 @@
                           }
                         }
                       ],
-                      "id": 20,
+                      "id": 21,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -660,7 +689,7 @@
                           }
                         }
                       ],
-                      "id": 21,
+                      "id": 22,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -710,13 +739,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 19,
+                        "inputCollider": 20,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 19,
+                  "id": 20,
                   "name": "Part 3",
                   "transform": {
                     "rotation": 0.0,
@@ -749,7 +778,7 @@
                           }
                         }
                       ],
-                      "id": 23,
+                      "id": 24,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -785,7 +814,7 @@
                           }
                         }
                       ],
-                      "id": 24,
+                      "id": 25,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -835,13 +864,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 22,
+                        "inputCollider": 23,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 22,
+                  "id": 23,
                   "name": "Part 4",
                   "transform": {
                     "rotation": 0.0,
@@ -877,7 +906,7 @@
                       }
                     }
                   ],
-                  "id": 25,
+                  "id": 26,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -913,7 +942,7 @@
                       }
                     }
                   ],
-                  "id": 26,
+                  "id": 27,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -949,7 +978,7 @@
                       }
                     }
                   ],
-                  "id": 27,
+                  "id": 28,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -979,7 +1008,7 @@
                       }
                     }
                   ],
-                  "id": 28,
+                  "id": 29,
                   "name": "Grip",
                   "transform": {
                     "rotation": 0.0,
@@ -1068,7 +1097,7 @@
                       }
                     }
                   ],
-                  "id": 30,
+                  "id": 31,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -1107,7 +1136,7 @@
                       }
                     }
                   ],
-                  "id": 31,
+                  "id": 32,
                   "name": "Level",
                   "transform": {
                     "rotation": 0.0,
@@ -1136,7 +1165,7 @@
                       }
                     }
                   ],
-                  "id": 32,
+                  "id": 33,
                   "name": "Level now",
                   "transform": {
                     "rotation": 0.0,
@@ -1144,6 +1173,35 @@
                     "scaleY": 1.0,
                     "x": 4.375,
                     "y": 2.5
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 0.6875,
+                        "height": 0.6875,
+                        "color": "#FF4B3EFF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 5,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 34,
+                  "name": "Live",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": -4.0,
+                    "y": 3.25
                   }
                 },
                 {
@@ -1165,7 +1223,7 @@
                       }
                     }
                   ],
-                  "id": 33,
+                  "id": 35,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -1198,7 +1256,7 @@
                           }
                         }
                       ],
-                      "id": 35,
+                      "id": 37,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -1248,13 +1306,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 34,
+                        "inputCollider": 36,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 34,
+                  "id": 36,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -1287,7 +1345,7 @@
                           }
                         }
                       ],
-                      "id": 37,
+                      "id": 39,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -1323,7 +1381,7 @@
                           }
                         }
                       ],
-                      "id": 38,
+                      "id": 40,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -1373,13 +1431,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 36,
+                        "inputCollider": 38,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 36,
+                  "id": 38,
                   "name": "Part 0",
                   "transform": {
                     "rotation": 0.0,
@@ -1412,7 +1470,7 @@
                           }
                         }
                       ],
-                      "id": 40,
+                      "id": 42,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -1448,7 +1506,7 @@
                           }
                         }
                       ],
-                      "id": 41,
+                      "id": 43,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -1498,13 +1556,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 39,
+                        "inputCollider": 41,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 39,
+                  "id": 41,
                   "name": "Part 1",
                   "transform": {
                     "rotation": 0.0,
@@ -1537,7 +1595,7 @@
                           }
                         }
                       ],
-                      "id": 43,
+                      "id": 45,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -1573,7 +1631,7 @@
                           }
                         }
                       ],
-                      "id": 44,
+                      "id": 46,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -1623,13 +1681,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 42,
+                        "inputCollider": 44,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 42,
+                  "id": 44,
                   "name": "Part 2",
                   "transform": {
                     "rotation": 0.0,
@@ -1662,7 +1720,7 @@
                           }
                         }
                       ],
-                      "id": 46,
+                      "id": 48,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -1698,7 +1756,7 @@
                           }
                         }
                       ],
-                      "id": 47,
+                      "id": 49,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -1748,13 +1806,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 45,
+                        "inputCollider": 47,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 45,
+                  "id": 47,
                   "name": "Part 3",
                   "transform": {
                     "rotation": 0.0,
@@ -1787,7 +1845,7 @@
                           }
                         }
                       ],
-                      "id": 49,
+                      "id": 51,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -1823,7 +1881,7 @@
                           }
                         }
                       ],
-                      "id": 50,
+                      "id": 52,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -1873,13 +1931,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 48,
+                        "inputCollider": 50,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 48,
+                  "id": 50,
                   "name": "Part 4",
                   "transform": {
                     "rotation": 0.0,
@@ -1915,7 +1973,7 @@
                       }
                     }
                   ],
-                  "id": 51,
+                  "id": 53,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -1951,7 +2009,7 @@
                       }
                     }
                   ],
-                  "id": 52,
+                  "id": 54,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -1987,7 +2045,7 @@
                       }
                     }
                   ],
-                  "id": 53,
+                  "id": 55,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -2017,7 +2075,7 @@
                       }
                     }
                   ],
-                  "id": 54,
+                  "id": 56,
                   "name": "Grip",
                   "transform": {
                     "rotation": 0.0,
@@ -2067,13 +2125,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 29,
+                    "inputCollider": 30,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 29,
+              "id": 30,
               "name": "Tile 1",
               "transform": {
                 "rotation": 0.0,
@@ -2106,7 +2164,7 @@
                       }
                     }
                   ],
-                  "id": 56,
+                  "id": 58,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -2145,7 +2203,7 @@
                       }
                     }
                   ],
-                  "id": 57,
+                  "id": 59,
                   "name": "Level",
                   "transform": {
                     "rotation": 0.0,
@@ -2174,7 +2232,7 @@
                       }
                     }
                   ],
-                  "id": 58,
+                  "id": 60,
                   "name": "Level now",
                   "transform": {
                     "rotation": 0.0,
@@ -2182,6 +2240,35 @@
                     "scaleY": 1.0,
                     "x": 4.375,
                     "y": 2.5
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 0.6875,
+                        "height": 0.6875,
+                        "color": "#FF4B3EFF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 5,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 61,
+                  "name": "Live",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": -4.0,
+                    "y": 3.25
                   }
                 },
                 {
@@ -2203,7 +2290,7 @@
                       }
                     }
                   ],
-                  "id": 59,
+                  "id": 62,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -2236,7 +2323,7 @@
                           }
                         }
                       ],
-                      "id": 61,
+                      "id": 64,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -2286,13 +2373,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 60,
+                        "inputCollider": 63,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 60,
+                  "id": 63,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -2300,131 +2387,6 @@
                     "scaleY": 1.0,
                     "x": -3.75,
                     "y": 3.0
-                  }
-                },
-                {
-                  "active": false,
-                  "children": [
-                    {
-                      "active": true,
-                      "children": [],
-                      "components": [
-                        {
-                          "type": "Deki2D::SpriteComponent",
-                          "properties": {
-                            "sprite": "1b3cc9d4-2214-dc89-3da7-6ae4168096bf",
-                            "width": 1.875,
-                            "height": 1.875,
-                            "tintColor": "#73706BFF",
-                            "sortingOrder": 5,
-                            "renderMode": "Normal",
-                            "alphaMode": "Blend",
-                            "ignoreClip": false,
-                            "flipHorizontal": false,
-                            "flipVertical": false
-                          }
-                        }
-                      ],
-                      "id": 63,
-                      "name": "Part icon",
-                      "transform": {
-                        "rotation": 0.0,
-                        "scaleX": 0.625,
-                        "scaleY": 0.625,
-                        "x": 0.0,
-                        "y": 0.0
-                      }
-                    },
-                    {
-                      "active": true,
-                      "children": [],
-                      "components": [
-                        {
-                          "type": "Deki2D::TextComponent",
-                          "properties": {
-                            "text": "",
-                            "font": {
-                              "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
-                              "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
-                            },
-                            "fontSize": 13,
-                            "width": 5.0,
-                            "height": 1.21875,
-                            "color": "#73706BFF",
-                            "align": "Center",
-                            "verticalAlign": "Middle",
-                            "pixelScale": 1,
-                            "sortingOrder": 5,
-                            "alphaMode": "Blend",
-                            "ignoreClip": false,
-                            "decorationColor": "#000000FF"
-                          }
-                        }
-                      ],
-                      "id": 64,
-                      "name": "Part name",
-                      "transform": {
-                        "rotation": 0.0,
-                        "scaleX": 1.0,
-                        "scaleY": 1.0,
-                        "x": 0.0,
-                        "y": -2.8125
-                      }
-                    }
-                  ],
-                  "components": [
-                    {
-                      "type": "CeramicComponent",
-                      "properties": {
-                        "speckles": 0,
-                        "sortingOrder": 4,
-                        "alphaMode": "Blend",
-                        "ignoreClip": false
-                      }
-                    },
-                    {
-                      "type": "Deki2D::ShapeComponent",
-                      "properties": {
-                        "kind": "Rectangle",
-                        "width": 3.75,
-                        "height": 3.75,
-                        "color": "#DCD8D1FF",
-                        "cornerRadius": 1.0,
-                        "lineWidth": 0.0,
-                        "sortingOrder": 4,
-                        "alphaMode": "Blend",
-                        "ignoreClip": false
-                      }
-                    },
-                    {
-                      "type": "DekiInput::InputCollider",
-                      "properties": {
-                        "width": 5.0,
-                        "height": 5.75,
-                        "consumeInput": true,
-                        "paddingBottom": 0.0,
-                        "paddingLeft": 0.0,
-                        "paddingRight": 0.0,
-                        "paddingTop": 0.0
-                      }
-                    },
-                    {
-                      "type": "Deki2D::ButtonComponent",
-                      "properties": {
-                        "inputCollider": 62,
-                        "isEnabled": true,
-                        "state": "Normal"
-                      }
-                    }
-                  ],
-                  "id": 62,
-                  "name": "Part 0",
-                  "transform": {
-                    "rotation": 0.0,
-                    "scaleX": 1.0,
-                    "scaleY": 1.0,
-                    "x": 0.0,
-                    "y": 0.0
                   }
                 },
                 {
@@ -2543,7 +2505,7 @@
                     }
                   ],
                   "id": 65,
-                  "name": "Part 1",
+                  "name": "Part 0",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
@@ -2668,7 +2630,7 @@
                     }
                   ],
                   "id": 68,
-                  "name": "Part 2",
+                  "name": "Part 1",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
@@ -2793,7 +2755,7 @@
                     }
                   ],
                   "id": 71,
-                  "name": "Part 3",
+                  "name": "Part 2",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
@@ -2918,6 +2880,131 @@
                     }
                   ],
                   "id": 74,
+                  "name": "Part 3",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::SpriteComponent",
+                          "properties": {
+                            "sprite": "1b3cc9d4-2214-dc89-3da7-6ae4168096bf",
+                            "width": 1.875,
+                            "height": 1.875,
+                            "tintColor": "#73706BFF",
+                            "sortingOrder": 5,
+                            "renderMode": "Normal",
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "flipHorizontal": false,
+                            "flipVertical": false
+                          }
+                        }
+                      ],
+                      "id": 78,
+                      "name": "Part icon",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 0.625,
+                        "scaleY": 0.625,
+                        "x": 0.0,
+                        "y": 0.0
+                      }
+                    },
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::TextComponent",
+                          "properties": {
+                            "text": "",
+                            "font": {
+                              "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
+                              "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
+                            },
+                            "fontSize": 13,
+                            "width": 5.0,
+                            "height": 1.21875,
+                            "color": "#73706BFF",
+                            "align": "Center",
+                            "verticalAlign": "Middle",
+                            "pixelScale": 1,
+                            "sortingOrder": 5,
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "decorationColor": "#000000FF"
+                          }
+                        }
+                      ],
+                      "id": 79,
+                      "name": "Part name",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "x": 0.0,
+                        "y": -2.8125
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "type": "CeramicComponent",
+                      "properties": {
+                        "speckles": 0,
+                        "sortingOrder": 4,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    },
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Rectangle",
+                        "width": 3.75,
+                        "height": 3.75,
+                        "color": "#DCD8D1FF",
+                        "cornerRadius": 1.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 4,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    },
+                    {
+                      "type": "DekiInput::InputCollider",
+                      "properties": {
+                        "width": 5.0,
+                        "height": 5.75,
+                        "consumeInput": true,
+                        "paddingBottom": 0.0,
+                        "paddingLeft": 0.0,
+                        "paddingRight": 0.0,
+                        "paddingTop": 0.0
+                      }
+                    },
+                    {
+                      "type": "Deki2D::ButtonComponent",
+                      "properties": {
+                        "inputCollider": 77,
+                        "isEnabled": true,
+                        "state": "Normal"
+                      }
+                    }
+                  ],
+                  "id": 77,
                   "name": "Part 4",
                   "transform": {
                     "rotation": 0.0,
@@ -2953,7 +3040,7 @@
                       }
                     }
                   ],
-                  "id": 77,
+                  "id": 80,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -2989,7 +3076,7 @@
                       }
                     }
                   ],
-                  "id": 78,
+                  "id": 81,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -3025,7 +3112,7 @@
                       }
                     }
                   ],
-                  "id": 79,
+                  "id": 82,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -3055,7 +3142,7 @@
                       }
                     }
                   ],
-                  "id": 80,
+                  "id": 83,
                   "name": "Grip",
                   "transform": {
                     "rotation": 0.0,
@@ -3105,13 +3192,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 55,
+                    "inputCollider": 57,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 55,
+              "id": 57,
               "name": "Tile 2",
               "transform": {
                 "rotation": 0.0,
@@ -3144,7 +3231,7 @@
                       }
                     }
                   ],
-                  "id": 82,
+                  "id": 85,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -3183,7 +3270,7 @@
                       }
                     }
                   ],
-                  "id": 83,
+                  "id": 86,
                   "name": "Level",
                   "transform": {
                     "rotation": 0.0,
@@ -3212,7 +3299,7 @@
                       }
                     }
                   ],
-                  "id": 84,
+                  "id": 87,
                   "name": "Level now",
                   "transform": {
                     "rotation": 0.0,
@@ -3220,6 +3307,35 @@
                     "scaleY": 1.0,
                     "x": 4.375,
                     "y": 2.5
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 0.6875,
+                        "height": 0.6875,
+                        "color": "#FF4B3EFF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 5,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 88,
+                  "name": "Live",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": -4.0,
+                    "y": 3.25
                   }
                 },
                 {
@@ -3241,7 +3357,7 @@
                       }
                     }
                   ],
-                  "id": 85,
+                  "id": 89,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -3274,7 +3390,7 @@
                           }
                         }
                       ],
-                      "id": 87,
+                      "id": 91,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -3324,13 +3440,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 86,
+                        "inputCollider": 90,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 86,
+                  "id": 90,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -3363,7 +3479,7 @@
                           }
                         }
                       ],
-                      "id": 89,
+                      "id": 93,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -3399,7 +3515,7 @@
                           }
                         }
                       ],
-                      "id": 90,
+                      "id": 94,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -3449,13 +3565,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 88,
+                        "inputCollider": 92,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 88,
+                  "id": 92,
                   "name": "Part 0",
                   "transform": {
                     "rotation": 0.0,
@@ -3488,7 +3604,7 @@
                           }
                         }
                       ],
-                      "id": 92,
+                      "id": 96,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -3524,7 +3640,7 @@
                           }
                         }
                       ],
-                      "id": 93,
+                      "id": 97,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -3574,13 +3690,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 91,
+                        "inputCollider": 95,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 91,
+                  "id": 95,
                   "name": "Part 1",
                   "transform": {
                     "rotation": 0.0,
@@ -3613,7 +3729,7 @@
                           }
                         }
                       ],
-                      "id": 95,
+                      "id": 99,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -3649,7 +3765,7 @@
                           }
                         }
                       ],
-                      "id": 96,
+                      "id": 100,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -3699,13 +3815,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 94,
+                        "inputCollider": 98,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 94,
+                  "id": 98,
                   "name": "Part 2",
                   "transform": {
                     "rotation": 0.0,
@@ -3738,7 +3854,7 @@
                           }
                         }
                       ],
-                      "id": 98,
+                      "id": 102,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -3774,7 +3890,7 @@
                           }
                         }
                       ],
-                      "id": 99,
+                      "id": 103,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -3824,13 +3940,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 97,
+                        "inputCollider": 101,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 97,
+                  "id": 101,
                   "name": "Part 3",
                   "transform": {
                     "rotation": 0.0,
@@ -3863,7 +3979,7 @@
                           }
                         }
                       ],
-                      "id": 101,
+                      "id": 105,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -3899,7 +4015,7 @@
                           }
                         }
                       ],
-                      "id": 102,
+                      "id": 106,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -3949,13 +4065,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 100,
+                        "inputCollider": 104,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 100,
+                  "id": 104,
                   "name": "Part 4",
                   "transform": {
                     "rotation": 0.0,
@@ -3991,7 +4107,7 @@
                       }
                     }
                   ],
-                  "id": 103,
+                  "id": 107,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -4027,7 +4143,7 @@
                       }
                     }
                   ],
-                  "id": 104,
+                  "id": 108,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -4063,7 +4179,7 @@
                       }
                     }
                   ],
-                  "id": 105,
+                  "id": 109,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -4093,7 +4209,7 @@
                       }
                     }
                   ],
-                  "id": 106,
+                  "id": 110,
                   "name": "Grip",
                   "transform": {
                     "rotation": 0.0,
@@ -4143,13 +4259,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 81,
+                    "inputCollider": 84,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 81,
+              "id": 84,
               "name": "Tile 3",
               "transform": {
                 "rotation": 0.0,
@@ -4182,7 +4298,7 @@
                       }
                     }
                   ],
-                  "id": 108,
+                  "id": 112,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -4221,7 +4337,7 @@
                       }
                     }
                   ],
-                  "id": 109,
+                  "id": 113,
                   "name": "Level",
                   "transform": {
                     "rotation": 0.0,
@@ -4250,7 +4366,7 @@
                       }
                     }
                   ],
-                  "id": 110,
+                  "id": 114,
                   "name": "Level now",
                   "transform": {
                     "rotation": 0.0,
@@ -4258,6 +4374,35 @@
                     "scaleY": 1.0,
                     "x": 4.375,
                     "y": 2.5
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 0.6875,
+                        "height": 0.6875,
+                        "color": "#FF4B3EFF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 5,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 115,
+                  "name": "Live",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": -4.0,
+                    "y": 3.25
                   }
                 },
                 {
@@ -4279,7 +4424,7 @@
                       }
                     }
                   ],
-                  "id": 111,
+                  "id": 116,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -4312,7 +4457,7 @@
                           }
                         }
                       ],
-                      "id": 113,
+                      "id": 118,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -4362,13 +4507,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 112,
+                        "inputCollider": 117,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 112,
+                  "id": 117,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -4401,7 +4546,7 @@
                           }
                         }
                       ],
-                      "id": 115,
+                      "id": 120,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -4437,7 +4582,7 @@
                           }
                         }
                       ],
-                      "id": 116,
+                      "id": 121,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -4487,13 +4632,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 114,
+                        "inputCollider": 119,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 114,
+                  "id": 119,
                   "name": "Part 0",
                   "transform": {
                     "rotation": 0.0,
@@ -4526,7 +4671,7 @@
                           }
                         }
                       ],
-                      "id": 118,
+                      "id": 123,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -4562,7 +4707,7 @@
                           }
                         }
                       ],
-                      "id": 119,
+                      "id": 124,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -4612,13 +4757,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 117,
+                        "inputCollider": 122,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 117,
+                  "id": 122,
                   "name": "Part 1",
                   "transform": {
                     "rotation": 0.0,
@@ -4651,7 +4796,7 @@
                           }
                         }
                       ],
-                      "id": 121,
+                      "id": 126,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -4687,7 +4832,7 @@
                           }
                         }
                       ],
-                      "id": 122,
+                      "id": 127,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -4737,13 +4882,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 120,
+                        "inputCollider": 125,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 120,
+                  "id": 125,
                   "name": "Part 2",
                   "transform": {
                     "rotation": 0.0,
@@ -4776,7 +4921,7 @@
                           }
                         }
                       ],
-                      "id": 124,
+                      "id": 129,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -4812,7 +4957,7 @@
                           }
                         }
                       ],
-                      "id": 125,
+                      "id": 130,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -4862,13 +5007,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 123,
+                        "inputCollider": 128,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 123,
+                  "id": 128,
                   "name": "Part 3",
                   "transform": {
                     "rotation": 0.0,
@@ -4901,7 +5046,7 @@
                           }
                         }
                       ],
-                      "id": 127,
+                      "id": 132,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -4937,7 +5082,7 @@
                           }
                         }
                       ],
-                      "id": 128,
+                      "id": 133,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -4987,13 +5132,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 126,
+                        "inputCollider": 131,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 126,
+                  "id": 131,
                   "name": "Part 4",
                   "transform": {
                     "rotation": 0.0,
@@ -5029,7 +5174,7 @@
                       }
                     }
                   ],
-                  "id": 129,
+                  "id": 134,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -5065,7 +5210,7 @@
                       }
                     }
                   ],
-                  "id": 130,
+                  "id": 135,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -5101,7 +5246,7 @@
                       }
                     }
                   ],
-                  "id": 131,
+                  "id": 136,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -5131,7 +5276,7 @@
                       }
                     }
                   ],
-                  "id": 132,
+                  "id": 137,
                   "name": "Grip",
                   "transform": {
                     "rotation": 0.0,
@@ -5181,13 +5326,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 107,
+                    "inputCollider": 111,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 107,
+              "id": 111,
               "name": "Tile 4",
               "transform": {
                 "rotation": 0.0,
@@ -5220,7 +5365,7 @@
                       }
                     }
                   ],
-                  "id": 134,
+                  "id": 139,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -5259,7 +5404,7 @@
                       }
                     }
                   ],
-                  "id": 135,
+                  "id": 140,
                   "name": "Level",
                   "transform": {
                     "rotation": 0.0,
@@ -5288,7 +5433,7 @@
                       }
                     }
                   ],
-                  "id": 136,
+                  "id": 141,
                   "name": "Level now",
                   "transform": {
                     "rotation": 0.0,
@@ -5296,6 +5441,35 @@
                     "scaleY": 1.0,
                     "x": 4.375,
                     "y": 2.5
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 0.6875,
+                        "height": 0.6875,
+                        "color": "#FF4B3EFF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 5,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 142,
+                  "name": "Live",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": -4.0,
+                    "y": 3.25
                   }
                 },
                 {
@@ -5317,7 +5491,7 @@
                       }
                     }
                   ],
-                  "id": 137,
+                  "id": 143,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -5350,7 +5524,7 @@
                           }
                         }
                       ],
-                      "id": 139,
+                      "id": 145,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -5400,13 +5574,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 138,
+                        "inputCollider": 144,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 138,
+                  "id": 144,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -5414,256 +5588,6 @@
                     "scaleY": 1.0,
                     "x": -3.75,
                     "y": 3.0
-                  }
-                },
-                {
-                  "active": false,
-                  "children": [
-                    {
-                      "active": true,
-                      "children": [],
-                      "components": [
-                        {
-                          "type": "Deki2D::SpriteComponent",
-                          "properties": {
-                            "sprite": "1b3cc9d4-2214-dc89-3da7-6ae4168096bf",
-                            "width": 1.875,
-                            "height": 1.875,
-                            "tintColor": "#73706BFF",
-                            "sortingOrder": 5,
-                            "renderMode": "Normal",
-                            "alphaMode": "Blend",
-                            "ignoreClip": false,
-                            "flipHorizontal": false,
-                            "flipVertical": false
-                          }
-                        }
-                      ],
-                      "id": 141,
-                      "name": "Part icon",
-                      "transform": {
-                        "rotation": 0.0,
-                        "scaleX": 0.625,
-                        "scaleY": 0.625,
-                        "x": 0.0,
-                        "y": 0.0
-                      }
-                    },
-                    {
-                      "active": true,
-                      "children": [],
-                      "components": [
-                        {
-                          "type": "Deki2D::TextComponent",
-                          "properties": {
-                            "text": "",
-                            "font": {
-                              "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
-                              "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
-                            },
-                            "fontSize": 13,
-                            "width": 5.0,
-                            "height": 1.21875,
-                            "color": "#73706BFF",
-                            "align": "Center",
-                            "verticalAlign": "Middle",
-                            "pixelScale": 1,
-                            "sortingOrder": 5,
-                            "alphaMode": "Blend",
-                            "ignoreClip": false,
-                            "decorationColor": "#000000FF"
-                          }
-                        }
-                      ],
-                      "id": 142,
-                      "name": "Part name",
-                      "transform": {
-                        "rotation": 0.0,
-                        "scaleX": 1.0,
-                        "scaleY": 1.0,
-                        "x": 0.0,
-                        "y": -2.8125
-                      }
-                    }
-                  ],
-                  "components": [
-                    {
-                      "type": "CeramicComponent",
-                      "properties": {
-                        "speckles": 0,
-                        "sortingOrder": 4,
-                        "alphaMode": "Blend",
-                        "ignoreClip": false
-                      }
-                    },
-                    {
-                      "type": "Deki2D::ShapeComponent",
-                      "properties": {
-                        "kind": "Rectangle",
-                        "width": 3.75,
-                        "height": 3.75,
-                        "color": "#DCD8D1FF",
-                        "cornerRadius": 1.0,
-                        "lineWidth": 0.0,
-                        "sortingOrder": 4,
-                        "alphaMode": "Blend",
-                        "ignoreClip": false
-                      }
-                    },
-                    {
-                      "type": "DekiInput::InputCollider",
-                      "properties": {
-                        "width": 5.0,
-                        "height": 5.75,
-                        "consumeInput": true,
-                        "paddingBottom": 0.0,
-                        "paddingLeft": 0.0,
-                        "paddingRight": 0.0,
-                        "paddingTop": 0.0
-                      }
-                    },
-                    {
-                      "type": "Deki2D::ButtonComponent",
-                      "properties": {
-                        "inputCollider": 140,
-                        "isEnabled": true,
-                        "state": "Normal"
-                      }
-                    }
-                  ],
-                  "id": 140,
-                  "name": "Part 0",
-                  "transform": {
-                    "rotation": 0.0,
-                    "scaleX": 1.0,
-                    "scaleY": 1.0,
-                    "x": 0.0,
-                    "y": 0.0
-                  }
-                },
-                {
-                  "active": false,
-                  "children": [
-                    {
-                      "active": true,
-                      "children": [],
-                      "components": [
-                        {
-                          "type": "Deki2D::SpriteComponent",
-                          "properties": {
-                            "sprite": "1b3cc9d4-2214-dc89-3da7-6ae4168096bf",
-                            "width": 1.875,
-                            "height": 1.875,
-                            "tintColor": "#73706BFF",
-                            "sortingOrder": 5,
-                            "renderMode": "Normal",
-                            "alphaMode": "Blend",
-                            "ignoreClip": false,
-                            "flipHorizontal": false,
-                            "flipVertical": false
-                          }
-                        }
-                      ],
-                      "id": 144,
-                      "name": "Part icon",
-                      "transform": {
-                        "rotation": 0.0,
-                        "scaleX": 0.625,
-                        "scaleY": 0.625,
-                        "x": 0.0,
-                        "y": 0.0
-                      }
-                    },
-                    {
-                      "active": true,
-                      "children": [],
-                      "components": [
-                        {
-                          "type": "Deki2D::TextComponent",
-                          "properties": {
-                            "text": "",
-                            "font": {
-                              "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
-                              "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
-                            },
-                            "fontSize": 13,
-                            "width": 5.0,
-                            "height": 1.21875,
-                            "color": "#73706BFF",
-                            "align": "Center",
-                            "verticalAlign": "Middle",
-                            "pixelScale": 1,
-                            "sortingOrder": 5,
-                            "alphaMode": "Blend",
-                            "ignoreClip": false,
-                            "decorationColor": "#000000FF"
-                          }
-                        }
-                      ],
-                      "id": 145,
-                      "name": "Part name",
-                      "transform": {
-                        "rotation": 0.0,
-                        "scaleX": 1.0,
-                        "scaleY": 1.0,
-                        "x": 0.0,
-                        "y": -2.8125
-                      }
-                    }
-                  ],
-                  "components": [
-                    {
-                      "type": "CeramicComponent",
-                      "properties": {
-                        "speckles": 0,
-                        "sortingOrder": 4,
-                        "alphaMode": "Blend",
-                        "ignoreClip": false
-                      }
-                    },
-                    {
-                      "type": "Deki2D::ShapeComponent",
-                      "properties": {
-                        "kind": "Rectangle",
-                        "width": 3.75,
-                        "height": 3.75,
-                        "color": "#DCD8D1FF",
-                        "cornerRadius": 1.0,
-                        "lineWidth": 0.0,
-                        "sortingOrder": 4,
-                        "alphaMode": "Blend",
-                        "ignoreClip": false
-                      }
-                    },
-                    {
-                      "type": "DekiInput::InputCollider",
-                      "properties": {
-                        "width": 5.0,
-                        "height": 5.75,
-                        "consumeInput": true,
-                        "paddingBottom": 0.0,
-                        "paddingLeft": 0.0,
-                        "paddingRight": 0.0,
-                        "paddingTop": 0.0
-                      }
-                    },
-                    {
-                      "type": "Deki2D::ButtonComponent",
-                      "properties": {
-                        "inputCollider": 143,
-                        "isEnabled": true,
-                        "state": "Normal"
-                      }
-                    }
-                  ],
-                  "id": 143,
-                  "name": "Part 1",
-                  "transform": {
-                    "rotation": 0.0,
-                    "scaleX": 1.0,
-                    "scaleY": 1.0,
-                    "x": 0.0,
-                    "y": 0.0
                   }
                 },
                 {
@@ -5782,7 +5706,7 @@
                     }
                   ],
                   "id": 146,
-                  "name": "Part 2",
+                  "name": "Part 0",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
@@ -5907,7 +5831,7 @@
                     }
                   ],
                   "id": 149,
-                  "name": "Part 3",
+                  "name": "Part 1",
                   "transform": {
                     "rotation": 0.0,
                     "scaleX": 1.0,
@@ -6032,6 +5956,256 @@
                     }
                   ],
                   "id": 152,
+                  "name": "Part 2",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::SpriteComponent",
+                          "properties": {
+                            "sprite": "1b3cc9d4-2214-dc89-3da7-6ae4168096bf",
+                            "width": 1.875,
+                            "height": 1.875,
+                            "tintColor": "#73706BFF",
+                            "sortingOrder": 5,
+                            "renderMode": "Normal",
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "flipHorizontal": false,
+                            "flipVertical": false
+                          }
+                        }
+                      ],
+                      "id": 156,
+                      "name": "Part icon",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 0.625,
+                        "scaleY": 0.625,
+                        "x": 0.0,
+                        "y": 0.0
+                      }
+                    },
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::TextComponent",
+                          "properties": {
+                            "text": "",
+                            "font": {
+                              "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
+                              "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
+                            },
+                            "fontSize": 13,
+                            "width": 5.0,
+                            "height": 1.21875,
+                            "color": "#73706BFF",
+                            "align": "Center",
+                            "verticalAlign": "Middle",
+                            "pixelScale": 1,
+                            "sortingOrder": 5,
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "decorationColor": "#000000FF"
+                          }
+                        }
+                      ],
+                      "id": 157,
+                      "name": "Part name",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "x": 0.0,
+                        "y": -2.8125
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "type": "CeramicComponent",
+                      "properties": {
+                        "speckles": 0,
+                        "sortingOrder": 4,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    },
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Rectangle",
+                        "width": 3.75,
+                        "height": 3.75,
+                        "color": "#DCD8D1FF",
+                        "cornerRadius": 1.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 4,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    },
+                    {
+                      "type": "DekiInput::InputCollider",
+                      "properties": {
+                        "width": 5.0,
+                        "height": 5.75,
+                        "consumeInput": true,
+                        "paddingBottom": 0.0,
+                        "paddingLeft": 0.0,
+                        "paddingRight": 0.0,
+                        "paddingTop": 0.0
+                      }
+                    },
+                    {
+                      "type": "Deki2D::ButtonComponent",
+                      "properties": {
+                        "inputCollider": 155,
+                        "isEnabled": true,
+                        "state": "Normal"
+                      }
+                    }
+                  ],
+                  "id": 155,
+                  "name": "Part 3",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::SpriteComponent",
+                          "properties": {
+                            "sprite": "1b3cc9d4-2214-dc89-3da7-6ae4168096bf",
+                            "width": 1.875,
+                            "height": 1.875,
+                            "tintColor": "#73706BFF",
+                            "sortingOrder": 5,
+                            "renderMode": "Normal",
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "flipHorizontal": false,
+                            "flipVertical": false
+                          }
+                        }
+                      ],
+                      "id": 159,
+                      "name": "Part icon",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 0.625,
+                        "scaleY": 0.625,
+                        "x": 0.0,
+                        "y": 0.0
+                      }
+                    },
+                    {
+                      "active": true,
+                      "children": [],
+                      "components": [
+                        {
+                          "type": "Deki2D::TextComponent",
+                          "properties": {
+                            "text": "",
+                            "font": {
+                              "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
+                              "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
+                            },
+                            "fontSize": 13,
+                            "width": 5.0,
+                            "height": 1.21875,
+                            "color": "#73706BFF",
+                            "align": "Center",
+                            "verticalAlign": "Middle",
+                            "pixelScale": 1,
+                            "sortingOrder": 5,
+                            "alphaMode": "Blend",
+                            "ignoreClip": false,
+                            "decorationColor": "#000000FF"
+                          }
+                        }
+                      ],
+                      "id": 160,
+                      "name": "Part name",
+                      "transform": {
+                        "rotation": 0.0,
+                        "scaleX": 1.0,
+                        "scaleY": 1.0,
+                        "x": 0.0,
+                        "y": -2.8125
+                      }
+                    }
+                  ],
+                  "components": [
+                    {
+                      "type": "CeramicComponent",
+                      "properties": {
+                        "speckles": 0,
+                        "sortingOrder": 4,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    },
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Rectangle",
+                        "width": 3.75,
+                        "height": 3.75,
+                        "color": "#DCD8D1FF",
+                        "cornerRadius": 1.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 4,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    },
+                    {
+                      "type": "DekiInput::InputCollider",
+                      "properties": {
+                        "width": 5.0,
+                        "height": 5.75,
+                        "consumeInput": true,
+                        "paddingBottom": 0.0,
+                        "paddingLeft": 0.0,
+                        "paddingRight": 0.0,
+                        "paddingTop": 0.0
+                      }
+                    },
+                    {
+                      "type": "Deki2D::ButtonComponent",
+                      "properties": {
+                        "inputCollider": 158,
+                        "isEnabled": true,
+                        "state": "Normal"
+                      }
+                    }
+                  ],
+                  "id": 158,
                   "name": "Part 4",
                   "transform": {
                     "rotation": 0.0,
@@ -6067,7 +6241,7 @@
                       }
                     }
                   ],
-                  "id": 155,
+                  "id": 161,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -6103,7 +6277,7 @@
                       }
                     }
                   ],
-                  "id": 156,
+                  "id": 162,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -6139,7 +6313,7 @@
                       }
                     }
                   ],
-                  "id": 157,
+                  "id": 163,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -6169,7 +6343,7 @@
                       }
                     }
                   ],
-                  "id": 158,
+                  "id": 164,
                   "name": "Grip",
                   "transform": {
                     "rotation": 0.0,
@@ -6219,13 +6393,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 133,
+                    "inputCollider": 138,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 133,
+              "id": 138,
               "name": "Tile 5",
               "transform": {
                 "rotation": 0.0,
@@ -6258,7 +6432,7 @@
                       }
                     }
                   ],
-                  "id": 160,
+                  "id": 166,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -6297,7 +6471,7 @@
                       }
                     }
                   ],
-                  "id": 161,
+                  "id": 167,
                   "name": "Level",
                   "transform": {
                     "rotation": 0.0,
@@ -6326,7 +6500,7 @@
                       }
                     }
                   ],
-                  "id": 162,
+                  "id": 168,
                   "name": "Level now",
                   "transform": {
                     "rotation": 0.0,
@@ -6334,6 +6508,35 @@
                     "scaleY": 1.0,
                     "x": 4.375,
                     "y": 2.5
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 0.6875,
+                        "height": 0.6875,
+                        "color": "#FF4B3EFF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 5,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 169,
+                  "name": "Live",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": -4.0,
+                    "y": 3.25
                   }
                 },
                 {
@@ -6355,7 +6558,7 @@
                       }
                     }
                   ],
-                  "id": 163,
+                  "id": 170,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -6388,7 +6591,7 @@
                           }
                         }
                       ],
-                      "id": 165,
+                      "id": 172,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -6438,13 +6641,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 164,
+                        "inputCollider": 171,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 164,
+                  "id": 171,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -6477,7 +6680,7 @@
                           }
                         }
                       ],
-                      "id": 167,
+                      "id": 174,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -6513,7 +6716,7 @@
                           }
                         }
                       ],
-                      "id": 168,
+                      "id": 175,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -6563,13 +6766,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 166,
+                        "inputCollider": 173,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 166,
+                  "id": 173,
                   "name": "Part 0",
                   "transform": {
                     "rotation": 0.0,
@@ -6602,7 +6805,7 @@
                           }
                         }
                       ],
-                      "id": 170,
+                      "id": 177,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -6638,7 +6841,7 @@
                           }
                         }
                       ],
-                      "id": 171,
+                      "id": 178,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -6688,13 +6891,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 169,
+                        "inputCollider": 176,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 169,
+                  "id": 176,
                   "name": "Part 1",
                   "transform": {
                     "rotation": 0.0,
@@ -6727,7 +6930,7 @@
                           }
                         }
                       ],
-                      "id": 173,
+                      "id": 180,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -6763,7 +6966,7 @@
                           }
                         }
                       ],
-                      "id": 174,
+                      "id": 181,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -6813,13 +7016,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 172,
+                        "inputCollider": 179,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 172,
+                  "id": 179,
                   "name": "Part 2",
                   "transform": {
                     "rotation": 0.0,
@@ -6852,7 +7055,7 @@
                           }
                         }
                       ],
-                      "id": 176,
+                      "id": 183,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -6888,7 +7091,7 @@
                           }
                         }
                       ],
-                      "id": 177,
+                      "id": 184,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -6938,13 +7141,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 175,
+                        "inputCollider": 182,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 175,
+                  "id": 182,
                   "name": "Part 3",
                   "transform": {
                     "rotation": 0.0,
@@ -6977,7 +7180,7 @@
                           }
                         }
                       ],
-                      "id": 179,
+                      "id": 186,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -7013,7 +7216,7 @@
                           }
                         }
                       ],
-                      "id": 180,
+                      "id": 187,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -7063,13 +7266,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 178,
+                        "inputCollider": 185,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 178,
+                  "id": 185,
                   "name": "Part 4",
                   "transform": {
                     "rotation": 0.0,
@@ -7105,7 +7308,7 @@
                       }
                     }
                   ],
-                  "id": 181,
+                  "id": 188,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -7141,7 +7344,7 @@
                       }
                     }
                   ],
-                  "id": 182,
+                  "id": 189,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -7177,7 +7380,7 @@
                       }
                     }
                   ],
-                  "id": 183,
+                  "id": 190,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -7207,7 +7410,7 @@
                       }
                     }
                   ],
-                  "id": 184,
+                  "id": 191,
                   "name": "Grip",
                   "transform": {
                     "rotation": 0.0,
@@ -7257,13 +7460,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 159,
+                    "inputCollider": 165,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 159,
+              "id": 165,
               "name": "Tile 6",
               "transform": {
                 "rotation": 0.0,
@@ -7296,7 +7499,7 @@
                       }
                     }
                   ],
-                  "id": 186,
+                  "id": 193,
                   "name": "Picture",
                   "transform": {
                     "rotation": 0.0,
@@ -7335,7 +7538,7 @@
                       }
                     }
                   ],
-                  "id": 187,
+                  "id": 194,
                   "name": "Level",
                   "transform": {
                     "rotation": 0.0,
@@ -7364,7 +7567,7 @@
                       }
                     }
                   ],
-                  "id": 188,
+                  "id": 195,
                   "name": "Level now",
                   "transform": {
                     "rotation": 0.0,
@@ -7372,6 +7575,35 @@
                     "scaleY": 1.0,
                     "x": 4.375,
                     "y": 2.5
+                  }
+                },
+                {
+                  "active": false,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "Deki2D::ShapeComponent",
+                      "properties": {
+                        "kind": "Ellipse",
+                        "width": 0.6875,
+                        "height": 0.6875,
+                        "color": "#FF4B3EFF",
+                        "cornerRadius": 0.0,
+                        "lineWidth": 0.0,
+                        "sortingOrder": 5,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 196,
+                  "name": "Live",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": -4.0,
+                    "y": 3.25
                   }
                 },
                 {
@@ -7393,7 +7625,7 @@
                       }
                     }
                   ],
-                  "id": 189,
+                  "id": 197,
                   "name": "Frame",
                   "transform": {
                     "rotation": 0.0,
@@ -7426,7 +7658,7 @@
                           }
                         }
                       ],
-                      "id": 191,
+                      "id": 199,
                       "name": "Icon",
                       "transform": {
                         "rotation": 0.0,
@@ -7476,13 +7708,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 190,
+                        "inputCollider": 198,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 190,
+                  "id": 198,
                   "name": "Badge",
                   "transform": {
                     "rotation": 0.0,
@@ -7515,7 +7747,7 @@
                           }
                         }
                       ],
-                      "id": 193,
+                      "id": 201,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -7551,7 +7783,7 @@
                           }
                         }
                       ],
-                      "id": 194,
+                      "id": 202,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -7601,13 +7833,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 192,
+                        "inputCollider": 200,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 192,
+                  "id": 200,
                   "name": "Part 0",
                   "transform": {
                     "rotation": 0.0,
@@ -7640,7 +7872,7 @@
                           }
                         }
                       ],
-                      "id": 196,
+                      "id": 204,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -7676,7 +7908,7 @@
                           }
                         }
                       ],
-                      "id": 197,
+                      "id": 205,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -7726,13 +7958,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 195,
+                        "inputCollider": 203,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 195,
+                  "id": 203,
                   "name": "Part 1",
                   "transform": {
                     "rotation": 0.0,
@@ -7765,7 +7997,7 @@
                           }
                         }
                       ],
-                      "id": 199,
+                      "id": 207,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -7801,7 +8033,7 @@
                           }
                         }
                       ],
-                      "id": 200,
+                      "id": 208,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -7851,13 +8083,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 198,
+                        "inputCollider": 206,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 198,
+                  "id": 206,
                   "name": "Part 2",
                   "transform": {
                     "rotation": 0.0,
@@ -7890,7 +8122,7 @@
                           }
                         }
                       ],
-                      "id": 202,
+                      "id": 210,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -7926,7 +8158,7 @@
                           }
                         }
                       ],
-                      "id": 203,
+                      "id": 211,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -7976,13 +8208,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 201,
+                        "inputCollider": 209,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 201,
+                  "id": 209,
                   "name": "Part 3",
                   "transform": {
                     "rotation": 0.0,
@@ -8015,7 +8247,7 @@
                           }
                         }
                       ],
-                      "id": 205,
+                      "id": 213,
                       "name": "Part icon",
                       "transform": {
                         "rotation": 0.0,
@@ -8051,7 +8283,7 @@
                           }
                         }
                       ],
-                      "id": 206,
+                      "id": 214,
                       "name": "Part name",
                       "transform": {
                         "rotation": 0.0,
@@ -8101,13 +8333,13 @@
                     {
                       "type": "Deki2D::ButtonComponent",
                       "properties": {
-                        "inputCollider": 204,
+                        "inputCollider": 212,
                         "isEnabled": true,
                         "state": "Normal"
                       }
                     }
                   ],
-                  "id": 204,
+                  "id": 212,
                   "name": "Part 4",
                   "transform": {
                     "rotation": 0.0,
@@ -8143,7 +8375,7 @@
                       }
                     }
                   ],
-                  "id": 207,
+                  "id": 215,
                   "name": "Corner",
                   "transform": {
                     "rotation": 0.0,
@@ -8179,7 +8411,7 @@
                       }
                     }
                   ],
-                  "id": 208,
+                  "id": 216,
                   "name": "Name",
                   "transform": {
                     "rotation": 0.0,
@@ -8215,7 +8447,7 @@
                       }
                     }
                   ],
-                  "id": 209,
+                  "id": 217,
                   "name": "State",
                   "transform": {
                     "rotation": 0.0,
@@ -8245,7 +8477,7 @@
                       }
                     }
                   ],
-                  "id": 210,
+                  "id": 218,
                   "name": "Grip",
                   "transform": {
                     "rotation": 0.0,
@@ -8295,13 +8527,13 @@
                 {
                   "type": "Deki2D::ButtonComponent",
                   "properties": {
-                    "inputCollider": 185,
+                    "inputCollider": 192,
                     "isEnabled": true,
                     "state": "Normal"
                   }
                 }
               ],
-              "id": 185,
+              "id": 192,
               "name": "Tile 7",
               "transform": {
                 "rotation": 0.0,

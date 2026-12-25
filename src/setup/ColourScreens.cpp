@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/ColourScreens.h"
 
 #include "InputCollider.h"

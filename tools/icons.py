@@ -620,6 +620,13 @@ def star(i):
     i.shape(pts)
 
 
+def rooms(i):
+    # Four tiles
+    for x in (3.0, 13.2):
+        for y in (3.0, 13.2):
+            i.rect(x, y, x + 7.8, y + 7.8, 2.2)
+
+
 def brush(i):
     # A painter's palette, with four colours on it
     i.disc(12, 12, 9.6)
@@ -635,8 +642,8 @@ def clock(i):
 
 def help_(i):
     i.disc(12, 12, 9.4)
-    i.line(i.arc_pts(12, 9.6, 2.7, 180, 400) + [(12, 13.6)], w=1.7)
-    i.line([(12, 16.9), (12, 16.95)], w=2.0)
+    i.hole(i.arc_pts(12, 9.6, 2.7, 180, 400) + [(12, 13.6)], w=1.7)
+    i.hole([(12, 16.9), (12, 16.95)], w=2.0)
 
 
 def again(i):
@@ -652,7 +659,7 @@ ICONS = {
     'gear': gear, 'pencil': pencil, 'picture': picture, 'up': up, 'down': down, 'door': door, 'window': window, 'thermo': thermo, 'gauge': gauge, 'person': person, 'shield': shield,
     'leaf': leaf, 'washer': washer, 'car': car, 'tv': tv, 'star': star, 'calendar': calendar, 'list': list_,
     'bulb': bulb, 'sun': sun, 'moon': moon, 'film': film, 'away': away, 'bolt': bolt, 'drop': drop,
-    'flame': flame, 'cloud_sun': cloud_sun, 'cloud': cloud, 'rain': rain, 'clock': clock, 'brush': brush, 'help': help_, 'again': again,
+    'flame': flame, 'cloud_sun': cloud_sun, 'cloud': cloud, 'rain': rain, 'clock': clock, 'brush': brush, 'rooms': rooms, 'help': help_, 'again': again,
     'lock': lock, 'unlock': unlock, 'plus': plus, 'minus': minus,
     'vacuum': vacuum, 'snow': snow, 'wifi': wifi, 'wifi_mid': wifi_mid, 'wifi_low': wifi_low,
     'wifi_off': wifi_off, 'play': play, 'pause': pause, 'next': next_, 'prev': prev, 'mic': mic, 'bell': bell,

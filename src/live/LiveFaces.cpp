@@ -18,7 +18,7 @@ namespace
 constexpr float kCoverRound = 12.0f;
 }
 
-void LiveFaces::Wire(const Parts& parts)
+void LiveFaces::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, OnFaceAct act)
 {
     m_Home = parts.Find("Faces");
     for (int i = 0; i < kMusic; ++i)
@@ -32,6 +32,26 @@ void LiveFaces::Wire(const Parts& parts)
     m_Energy.ShowNone("Waiting for today");
     m_PowerPlace.root = parts.Find("Power face");
     m_Power.Wire(parts);
+
+    size_t next = 0;
+    const auto add = [&](Kind kind, HomeCard& card, const std::string& name)
+    {
+        m_Slots[next++] = { .kind = kind, .card = &card, .place = { .root = parts.Find(name + "face") } };
+        card.Start(parts, art, touch, name, act);
+    };
+    add(Kind::Clock, m_Clock, "Time ");
+    // m_TodoPlace
+    add(Kind::Todo, m_Todo, "Todo ");
+    add(Kind::Scenes, m_Scenes, "Quick ");
+    add(Kind::Lock, m_Lock, "Front ");
+    for (size_t i = 0; i < m_Dials.size(); ++i)
+    {
+        add(Kind::Dial, m_Dials[i], std::format("Dial {} ", i));
+    }
+    for (size_t i = 0; i < m_Levels.size(); ++i)
+    {
+        add(Kind::Level, m_Levels[i], std::format("Lamp {} ", i));
+    }
 }
 
 void LiveFaces::Start(HomeLink& link, HomePictures& pictures, const LiveThings& things, const HomeSetup& setup)
@@ -45,13 +65,109 @@ void LiveFaces::Start(HomeLink& link, HomePictures& pictures, const LiveThings& 
 void LiveFaces::Change(const HomeSetup& setup)
 {
     m_PowerId = setup.power;
+    m_WeatherId = setup.weather;
+    m_LockId = setup.lock;
+    m_DoorId = setup.lock.empty() ? std::string() : setup.camera;
     m_Solar = !setup.solar.empty();
 }
 
 bool LiveFaces::Has(std::string_view id, TileSize size) const
 {
-    return size != TileSize::Small &&
-           (DomainOf(id) == "media_player" || id == kEnergyToday || (!m_PowerId.empty() && id == m_PowerId));
+    return KindOf(id, size) != Kind::None;
+}
+
+LiveFaces::Kind LiveFaces::KindOf(std::string_view id, TileSize size) const
+{
+    if (id == kClockTile || id == kScenesTile)
+    {
+        return id == kClockTile ? Kind::Clock : Kind::Scenes;
+    }
+    if (size == TileSize::Small)
+    {
+        return Kind::None;
+    }
+    const std::string_view domain = DomainOf(id);
+    const bool level = domain == "light" || domain == "cover";
+    return domain == "media_player"                          ? Kind::Music
+           : id == kEnergyToday                              ? Kind::Energy
+           : !m_PowerId.empty() && id == m_PowerId           ? Kind::Power
+           : !m_DoorId.empty() && id == m_DoorId             ? Kind::Lock
+           : domain == "todo"                                ? Kind::Todo
+           : domain == "climate" || domain == "water_heater" ? Kind::Dial
+           : level && size != TileSize::Wide                 ? Kind::Level
+                                                             : Kind::None;
+}
+
+bool LiveFaces::Refresh(Slot& slot)
+{
+    if (slot.kind != Kind::Dial && slot.kind != Kind::Level)
+    {
+        return true;
+    }
+    const Entity* now = m_Things->Find(slot.place.id);
+    if (!now)
+    {
+        return false;
+    }
+    if (slot.seen != *now)
+    {
+        slot.seen = *now;
+        const Spot spot{ .ids = { slot.place.id } };
+        const Details details = DetailsOf(spot, m_Things->All());
+        // What keeps people out is no bar to slide over: it asks before it opens
+        slot.sets = slot.kind == Kind::Dial ? details.heat.has_value() : !details.bars.empty() && !IsWayIn(now->cls);
+        if (slot.sets)
+        {
+            slot.card->Show(ThingOf(spot, m_Things->All(), std::nullopt), details);
+        }
+    }
+    return slot.sets;
+}
+
+bool LiveFaces::ShowCard(Kind kind, std::string_view id, Deki::Object* tile, const FaceFrame& frame,
+                         const Deki2D::ClipComponent& clip)
+{
+    // Its own, or the one unused for longest
+    Slot* slot = nullptr;
+    for (Slot& one : m_Slots)
+    {
+        if (one.kind == kind && one.place.id == id)
+        {
+            slot = &one;
+            break;
+        }
+        if (one.kind == kind && !one.place.shown && (!slot || one.place.last < slot->place.last))
+        {
+            slot = &one;
+        }
+    }
+    if (!slot || slot->place.shown)
+    {
+        return false;
+    }
+    if (slot->place.id != id)
+    {
+        slot->place.id = slot->card->id = id;
+        slot->seen.reset();
+    }
+    const bool rests = m_Away || frame.rests;
+    if (slot->frame != frame || slot->place.last == 0)
+    {
+        slot->frame = frame;
+        slot->card->Rest(rests);
+        slot->card->Place(frame);
+        slot->seen.reset();
+    }
+    if (!Refresh(*slot))
+    {
+        return false;
+    }
+    PutOn(slot->place, tile);
+    for (DekiInput::InputCollider* hit : slot->card->Hits())
+    {
+        CutHit(hit, clip);
+    }
+    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -124,6 +240,11 @@ bool LiveFaces::Show(std::string_view id, Deki::Object* tile, float width, float
         }
         return true;
     }
+    const Kind kind = KindOf(id, frame.IsBig() ? TileSize::Tall : TileSize::Wide);
+    if (kind != Kind::Energy && kind != Kind::Power)
+    {
+        return ShowCard(kind, id, tile, frame, clip);
+    }
     const bool energy = id == kEnergyToday;
     Place& place = energy ? m_EnergyPlace : m_PowerPlace;
     if (place.shown)
@@ -162,15 +283,23 @@ void LiveFaces::Leave(const Deki::Object* tile)
 
 void LiveFaces::CancelInput()
 {
-    for (Music& music : m_Music)
+    const auto cancel = [](const auto& hits)
     {
-        for (DekiInput::InputCollider* hit : music.card.Hits())
+        for (DekiInput::InputCollider* hit : hits)
         {
             if (hit)
             {
                 hit->CancelInput();
             }
         }
+    };
+    for (Music& music : m_Music)
+    {
+        cancel(music.card.Hits());
+    }
+    for (Slot& slot : m_Slots)
+    {
+        cancel(slot.card->Hits());
     }
 }
 
@@ -245,8 +374,31 @@ void LiveFaces::ShowDay(const EnergyDay& day)
 }
 
 // `rests`: the home cannot be reached, and nobody knows how far a song is.
-void LiveFaces::Update(float seconds, std::optional<double> now, std::optional<float> watts, bool rests)
+void LiveFaces::Update(float seconds, std::optional<double> now, const HomeClock& clock, std::optional<float> watts,
+                       bool rests)
 {
+    if (std::exchange(m_Away, rests) != rests)
+    {
+        for (Slot& slot : m_Slots)
+        {
+            slot.card->Rest(rests || slot.frame.rests);
+            slot.seen.reset();
+        }
+        m_Scenes.Mark(std::nullopt);
+    }
+    for (LevelCard& level : m_Levels)
+    {
+        level.Update();
+    }
+    if (m_Slots.front().place.shown)
+    {
+        m_Clock.Tell(clock.Text(), clock.IsReal() ? HomeClock::Date(clock.Now()) : std::string(),
+                     m_Things->Find(m_WeatherId));
+    }
+    if (m_Slots[3].place.shown)
+    {
+        m_Lock.Tell(m_Things->Find(m_LockId), m_LockAsks);
+    }
     for (int i = 0; i < kMusic; ++i)
     {
         Music& music = m_Music[static_cast<size_t>(i)];

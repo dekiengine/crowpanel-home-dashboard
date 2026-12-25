@@ -9,6 +9,8 @@ Made with [Deki Engine](https://dekiengine.com).
 
 ## What it does
 
+- **Home on one screen.** Camera, clock and weather, music, to-do list, scenes, a
+  lamp and the heating, to use right there. Move and resize them as you like.
 - **Your rooms, by floor.** Lights, heating and cooling, blinds, locks, sensors
   and more, read from Home Assistant. Nothing to write by hand.
 - **Always your home as it is.** Rooms are Home Assistant's areas. Add, rename

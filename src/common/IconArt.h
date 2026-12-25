@@ -18,7 +18,7 @@ namespace Home
 class IconArt
 {
 public:
-    static constexpr size_t kCount = 57;
+    static constexpr size_t kCount = 59;
     // The rest are not for somebody to pick
     static constexpr size_t kToPick = 36;
     static constexpr std::string_view NameOf(size_t icon) { return kNames[icon]; }
@@ -50,7 +50,7 @@ private:
         "play",      "pause",  "bell",  "drop",   "thermo", "gauge",  "bolt",     "solar",  "sun",     "moon",
         "cloud_sun", "wind",   "snow",  "vacuum", "wifi",   "spark",  "close",    "plus",   "picture", "pencil",
         "up",        "down",   "stop",  "prev",   "next",   "power",  "calendar", "list",   "check",   "forward",
-        "back",      "cloud",  "rain",  "clock",  "help",   "again",  "brush",
+        "back",      "cloud",  "rain",  "clock",  "help",   "again",  "brush",    "rooms",  "away",
     };
     static constexpr size_t kStar = 7;
     static_assert(kNames[kStar] == "star");

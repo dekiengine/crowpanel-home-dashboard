@@ -32,6 +32,8 @@ public:
         ShowWifi(true);
         m_AfterWifi = std::move(back);
     }
+    // Also under a page that is still sliding
+    bool HomeShows() const { return m_Home && m_Home->IsActive(); }
     bool WifiWanted() const { return m_Wifi.want; }
     void ShowSetup(bool show) { Show(m_Setup, show); }
     bool SetupWanted() const { return m_Setup.want; }
@@ -59,6 +61,8 @@ private:
     Sheet m_Wifi;
     Sheet m_Setup;
     Deki::Object* m_Rail = nullptr;
+    // The greeting, and what comes in its place
+    Deki::Object* m_HeaderLeft = nullptr;
     std::function<void()> m_WifiOpened;
     std::function<void()> m_AfterWifi;
 };

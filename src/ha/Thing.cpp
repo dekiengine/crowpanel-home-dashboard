@@ -69,6 +69,8 @@ std::string_view KindWord(std::string_view id, std::string_view cls)
         Word{ "media_player", "speaker", "Speaker" },
         Word{ "media_player", "", "Player" },
         Word{ "energy", "", "Energy" },
+        Word{ "clock", "", "Clock" },
+        Word{ "scenes", "", "Scenes" },
         Word{ "event", "doorbell", "Doorbell" },
         Word{ "event", "", "Button press" },
         Word{ "light", "", "Light" },
@@ -271,8 +273,10 @@ std::string_view IconOf(std::string_view domain, std::string_view cls)
         std::string_view domain;
         std::string_view icon;
     };
-    static constexpr std::array<Pair, 30> kIcons{ {
+    static constexpr std::array<Pair, 32> kIcons{ {
         { "energy", "bolt" },
+        { "clock", "clock" },
+        { "scenes", "spark" },
         { "update", "down" },
         { "automation", "spark" },
         { "calendar", "calendar" },
@@ -523,9 +527,11 @@ ThingState ThingOf(const std::string& id, const Entities& entities, std::optiona
     const auto it = entities.find(id);
     const Entity e = it != entities.end() ? it->second : Entity{};
     ThingState out;
-    out.name = id == kEnergyToday ? std::string("Energy today")
-               : e.name.empty()   ? Nice(id.substr(domain.size() + 1))
-                                  : Drawable(e.name);
+    out.name = id == kEnergyToday  ? std::string("Energy today")
+               : id == kClockTile  ? std::string("Clock and weather")
+               : id == kScenesTile ? std::string("Scenes")
+               : e.name.empty()    ? Nice(id.substr(domain.size() + 1))
+                                   : Drawable(e.name);
     out.icon = IconOf(domain, e.cls);
     // Those have no state until they ran once
     const bool fresh = e.state == "unknown" && OneOf(domain, { "scene", "button", "input_button", "event" });

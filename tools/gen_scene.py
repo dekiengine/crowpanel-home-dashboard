@@ -58,7 +58,7 @@ ICON_ART = ('house', 'bulb', 'flame', 'blinds', 'plug', 'fan', 'dots', 'star', '
             'unlock', 'shield', 'camera', 'person', 'washer', 'tv', 'film', 'play', 'pause', 'bell', 'drop', 'thermo',
             'gauge', 'bolt', 'solar', 'sun', 'moon', 'cloud_sun', 'wind', 'snow', 'vacuum', 'wifi', 'spark', 'close', 'plus', 'picture',
             'pencil', 'up', 'down', 'stop', 'prev', 'next', 'power', 'calendar', 'list', 'check', 'forward', 'back',
-            'cloud', 'rain', 'clock', 'help', 'again', 'brush')
+            'cloud', 'rain', 'clock', 'help', 'again', 'brush', 'rooms', 'away')
 
 
 # The header's height: the pages are under it
@@ -69,7 +69,7 @@ LAP = 4
 BACK_CX = 558 - LAP / 2
 BACK_CY = PAGE_CY - LAP / 2
 # The tiles' page is between these; the side menu is left of it
-LEFT, RIGHT = 100, 1004
+LEFT, RIGHT = 92, 1008
 
 _next_id = [1]
 
@@ -265,7 +265,7 @@ MUSIC_FACES = 4
 
 def room_cover(page):
     """Over the card beside a room's tiles while the panel is changed: a pencil, and what there is to change."""
-    x0, y0, x1, y1, o = 632, 84, 1004, 584, 8
+    x0, y0, x1, y1, o = 632, 84, RIGHT, 584, 8
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     card = rect('Edit card 0', x0, y0, x1, y1, POPUP, radius=20, order=o, parent=page)
     button(card, x1 - x0, y1 - y0)
@@ -276,6 +276,97 @@ def room_cover(page):
     text('Edit card 0 title', x0 + 16, x1 - 16, cy + 14, '', 'semibold', 20, align='Center', order=o + 1, parent=card)
     text('Edit card 0 note', x0 + 16, x1 - 16, cy + 42, 'Its picture, and what it shows', 'regular', 14,
          SOFT, align='Center', order=o + 1, parent=card)
+
+
+def ticks(name, cx, cy, w, h, order, parent, dial=True):
+    """Short strokes round a dial, or side by side like a sound (src/common/TicksComponent.h)."""
+    o = obj(name, cx, cy, parent)
+    o.add('TicksComponent', width=m(w), height=m(h), dial=dial, share=0.5, cool=False, sortingOrder=order,
+          alphaMode='Blend', ignoreClip=False)
+    return o
+
+
+def home_cards(home):
+    """What the large tiles of Home show and do (src/cards/HomeCards.h), which places the parts."""
+    cx, cy = SW / 2, SH / 2
+
+    face = obj('Time face', cx, cy, home)
+    text('Time time', cx - 90, cx + 90, cy, '', 'semibold', 72, order=1, parent=face, h=100)
+    text('Time date', cx - 90, cx + 90, cy, '', 'medium', 16, DIM, order=1, parent=face)
+    sprite('Time sky', cx, cy, 'icon_cloud', 40, 40, tint=DIM, order=1, parent=face)
+    text('Time degrees', cx - 40, cx + 40, cy, '', 'semibold', 34, order=1, parent=face, h=46)
+
+    face = obj('Todo face', cx, cy, home)
+    for i in range(4):
+        name = 'Todo row %d ' % i
+        box = obj(name + 'box', cx, cy, face)
+        # Pressed in while there is something to do, and full once it is done
+        box.add('CeramicComponent', speckles=0, carved=True, sortingOrder=1, alphaMode='Blend', ignoreClip=False)
+        shape(box, 34, 34, GROOVE, radius=9, order=1)
+        button(box, 56, 56)
+        on = obj(name + 'on', cx, cy, box)
+        on.add('CeramicComponent', speckles=0, sortingOrder=2, alphaMode='Blend', ignoreClip=False)
+        shape(on, 34, 34, ACCENT, radius=9, order=2)
+        sprite(name + 'check', cx, cy, 'icon_check', 22, 22, tint=DARK_TEXT, order=3, parent=on)
+        on.active = False
+        text(name + 'text', cx - 70, cx + 70, cy, '', 'medium', 19, order=1, parent=face)
+        rect(name + 'strike', cx - 30, cy - 1, cx + 30, cy + 1, DIM, order=2, parent=face)
+    text('Todo note', cx - 90, cx + 90, cy, '', 'regular', 15, DIM, align='Center', order=1, parent=face)
+
+    face = obj('Quick face', cx, cy, home)
+    for i in range(4):
+        name = 'Quick button %d' % i
+        b = obj(name, cx, cy, face)
+        shape(b, 104, 132, CHIP, radius=16, order=0)
+        button(b, 104, 132)
+        sprite(name + ' icon', cx, cy - 20, 'icon_star', 38, 38, tint=ACCENT, order=1, parent=b)
+        text(name + ' name', cx - 46, cx + 46, cy + 32, '', 'medium', 16, align='Center', order=1, parent=b)
+
+    face = obj('Front face', cx, cy, home)
+    b = obj('Front button', cx, cy, face)
+    shape(b, 60, 60, ACCENT, radius=16, order=6)
+    button(b, 76, 76)
+    sprite('Front icon', cx, cy, 'icon_lock', 30, 30, tint=DARK_TEXT, order=1, parent=b)
+    text('Front ask', cx - 90, cx + 90, cy, '', 'semibold', 16, WHITE, order=6, parent=face)
+
+    for i in range(4):
+        name = 'Dial %d ' % i
+        face = obj(name + 'face', cx, cy, home)
+        ticks(name + 'ticks', cx, cy, 172, 172, order=1, parent=face)
+        text(name + 'target', cx - 80, cx + 80, cy, '', 'semibold', 38, align='Center', order=1, parent=face, h=54)
+        sprite(name + 'thermo', cx, cy, 'icon_thermo', 20, 20, tint=DIM, order=1, parent=face)
+        text(name + 'now', cx - 30, cx + 30, cy, '', 'medium', 15, DIM, order=1, parent=face)
+        text(name + 'title', cx - 90, cx + 90, cy, '', 'semibold', 16, order=1, parent=face)
+        for which, art, colour, tint in (('less', 'icon_minus', TRACK, TEXT), ('more', 'icon_plus', ACCENT, DARK_TEXT)):
+            b = obj(name + which, cx, cy, face)
+            shape(b, 86, 54, colour, radius=14, order=1)
+            button(b, 86, 54)
+            sprite(name + which + ' icon', cx, cy, art, 28, 28, tint=tint, order=2, parent=b)
+
+    for i in range(6):
+        name = 'Lamp %d ' % i
+        face = obj(name + 'face', cx, cy, home)
+        b = obj(name + 'badge', cx, cy, face)
+        shape(b, 48, 48, TRACK, radius=14, order=1)
+        button(b, 64, 64)
+        sprite(name + 'icon', cx, cy, 'icon_bulb', 28, 28, tint=TEXT, order=2, parent=b)
+        text(name + 'title', cx - 45, cx + 45, cy, '', 'semibold', 17, order=1, parent=face)
+        text(name + 'says', cx - 90, cx + 90, cy, '', 'semibold', 44, align='Center', order=1, parent=face, h=60)
+        carved(name + 'groove', cx, cy, 90, 238, radius=16, order=1, parent=face)
+        sl = obj(name + 'slider', cx, cy, face)
+        sl.add('Deki2D::SliderComponent', value=50.0, minValue=0.0, maxValue=100.0, step=1.0, keyStep=0.0,
+               orientation='Vertical', width=m(84), height=m(232), knobSize=m(1), glideSpeed=0.0, inputCollider=sl.id)
+        collider(sl, 84, 232)
+        shape(obj('Track', cx, cy, sl), 84, 232, CLEAR, radius=13, order=1, flat=True)
+        shape(obj('Fill', cx, cy, sl), 84, 116, ACCENT, radius=13, order=2, flat=True)
+        shape(obj('Knob', cx, cy, sl), 1, 1, CLEAR, order=2, flat=True)
+        rect('Handle', cx - 15, cy - 2.5, cx + 15, cy + 2.5, WHITE, radius=2.5, order=3, parent=sl)
+        for k in range(3):
+            dot = obj(name + 'colour %d' % k, cx, cy, face)
+            shape(dot, 28, 28, WHITE, kind='Ellipse', order=2)
+            button(dot, 50, 42)
+            shape(obj(name + 'colour %d ring' % k, cx, cy, dot), 36, 36, TEXT[:7] + '00', kind='Ellipse', line=3.0,
+                  order=1)
 
 
 def faces(page):
@@ -294,28 +385,24 @@ def faces(page):
                      parent=face)
         sprite(name + 'cover icon', cx, cy, 'icon_speaker', 44, 44, tint=DIM, order=2, parent=plain)
         sprite(name + 'cover own', cx, cy, None, 112, 112, order=2, parent=face).active = False
-        text(name + 'title', cx - 90, cx + 90, cy, '', 'semibold', 18, order=1, parent=face)
+        text(name + 'title', cx - 90, cx + 90, cy, '', 'semibold', 20, order=1, parent=face)
         text(name + 'artist', cx - 90, cx + 90, cy, '', 'regular', 14, DIM, order=1, parent=face)
         text(name + 'speaker', cx - 90, cx + 90, cy, '', 'regular', 13, DIM, order=1, parent=face)
-        for k in range(3):
-            rect(name + 'level %d' % k, cx - 1.5, cy, cx + 1.5, cy + 3, ACCENT, radius=1, order=1, parent=face)
+        ticks(name + 'wave', cx, cy, 190, 44, order=1, parent=face, dial=False)
         # All that works the player, hidden as one when there is none
         controls = obj(name + 'controls', cx, cy, face)
         for which, art in (('prev', 'icon_prev'), ('next', 'icon_next')):
             b = obj(name + which, cx, cy, controls)
-            shape(b, 40, 40, BADGE, kind='Ellipse', order=1)
-            button(b, 48, 48)
+            shape(b, 48, 48, TRACK, radius=14, order=1)
+            button(b, 56, 60)
             sprite(name + which + ' icon', cx, cy, art, 26, 26, order=2, parent=b)
         play = obj(name + 'play', cx, cy, controls)
-        shape(play, 46, 46, ACCENT, kind='Ellipse', order=1)
-        button(play, 52, 52)
-        sprite(name + 'play icon', cx + 1, cy, 'icon_play', 26, 26, tint=DARK_TEXT, order=2, parent=play).active = False
-        sprite(name + 'pause icon', cx, cy, 'icon_pause', 26, 26, tint=DARK_TEXT, order=2, parent=play)
-        bar = obj(name + 'progress', cx, cy, face)
-        carved(name + 'track', cx, cy, 106, 14, radius=7, order=1, parent=bar)
-        rect(name + 'fill', cx - 50, cy - 4, cx + 50, cy + 4, ACCENT, radius=4, order=2, parent=bar)
-        text(name + 'elapsed', cx - 34, cx + 34, cy, '', 'regular', 12, DIM, order=1, parent=bar)
-        text(name + 'length', cx - 34, cx + 34, cy, '', 'regular', 12, DIM, align='Right', order=1, parent=bar)
+        shape(play, 66, 66, ACCENT, radius=16, order=1)
+        button(play, 76, 76)
+        sprite(name + 'play icon', cx + 1, cy, 'icon_play', 32, 32, tint=DARK_TEXT, order=2, parent=play).active = False
+        sprite(name + 'pause icon', cx, cy, 'icon_pause', 32, 32, tint=DARK_TEXT, order=2, parent=play)
+
+    home_cards(home)
 
     # The hours as bars, solar under grid
     face = obj('Energy face', cx, cy, home)
@@ -930,9 +1017,9 @@ def art_page():
 
 ROW_GUID = det_guid('home-demo:room-row')
 RAIL_ITEM_GUID = det_guid('home-demo:rail-item')
-# The side menu: from under the header to the foot of the screen, a button
-# every RAIL_STEP pixels
-RAIL_TOP = 80
+# The side menu: down to the gear at the foot of the screen, a button every
+# RAIL_STEP pixels
+RAIL_TOP = 8
 RAIL_TALL = 504
 RAIL_CY = RAIL_TOP + RAIL_TALL / 2
 RAIL_STEP = 72
@@ -973,6 +1060,10 @@ def board_tile(name, x, cy, order, parent=None):
     level = obj('Level now', x + 70, cy - 40, tile)
     shape(level, 8, 48, DIM, radius=4, order=order + 2)
     level.active = False
+    # On a camera's picture: it is of now
+    live = obj('Live', x - 64, cy - 52, tile)
+    shape(live, 11, 11, '#FF4B3EFF', kind='Ellipse', order=order + 2)
+    live.active = False
     frame = obj('Frame', x, cy, tile)
     shape(frame, 184, 160, ACCENT, radius=16, line=3.0, order=order + 3)
     frame.active = False
@@ -1101,50 +1192,55 @@ def build():
     backdrop('Header backdrop', SW / 2, HEADER / 2, SW, HEADER, order=-20)
 
     # ---- Header
-    group('Group header', SW / 2, 44)
-    text('Greeting', 28, 300, 36, 'Hello', 'semibold', 26)
+    header = group('Group header', SW / 2, 44)
+    # Beside the menu, or where that is while a page is over it (Pages)
+    GROUP[0] = obj('Header left', SW / 2, 44)
+    text('Greeting', 104, 390, 36, 'Hello', 'semibold', 26)
     # As far as the bell while the home cannot be reached: the door and the
     # vacuum are not there then
-    text('Date', 28, 636, 63, '', 'regular', 15, DIM)
+    text('Date', 104, 690, 63, '', 'regular', 15, DIM)
     # Over both, while the line under the greeting opens something (Header)
-    notice = rect('Notice', 16, 16, 312, 80, CLEAR, radius=20, order=0)
+    notice = rect('Notice', 92, 16, 388, 80, CLEAR, radius=20, order=0)
     button(notice, 296, 64)
     notice.active = False
     # In place of both while there is water, smoke or gas: what, and where
-    alarm = rect('Alarm', 14, 13, 312, 71, '#C22F3BFF', radius=18, order=0)
+    alarm = rect('Alarm', 90, 13, 388, 71, '#C22F3BFF', radius=18, order=0)
     button(alarm, 298, 64)
     alarm.active = False
-    dot = obj('Alarm dot', 44, 42, alarm)
+    dot = obj('Alarm dot', 120, 42, alarm)
     shape(dot, 38, 38, '#FFFFFF2E', kind='Ellipse', order=1)
     for icon in ('drop', 'flame', 'cloud'):
-        sprite('Alarm ' + icon, 44, 42, 'icon_' + icon, 22, 22, tint=WHITE, order=2, parent=dot).active = False
-    text('Alarm what', 74, 278, 32, '', 'semibold', 18, WHITE, order=2, parent=alarm)
-    text('Alarm where', 74, 278, 54, '', 'medium', 14, '#FFE1E1FF', order=2, parent=alarm)
-    sprite('Alarm open', 294, 42, 'icon_chevron', 18, 18, tint='#FFFFFFB4', order=2, parent=alarm)
+        sprite('Alarm ' + icon, 120, 42, 'icon_' + icon, 22, 22, tint=WHITE, order=2, parent=dot).active = False
+    text('Alarm what', 150, 354, 32, '', 'semibold', 18, WHITE, order=2, parent=alarm)
+    text('Alarm where', 150, 354, 54, '', 'medium', 14, '#FFE1E1FF', order=2, parent=alarm)
+    sprite('Alarm open', 370, 42, 'icon_chevron', 18, 18, tint='#FFFFFFB4', order=2, parent=alarm)
 
     # The door and the vacuum, each only while there is something to see to
-    door = rect('Door', 322, 24, 452, 64, CLEAR, radius=20, order=0)
+    door = rect('Door', 398, 24, 528, 64, CLEAR, radius=20, order=0)
     button(door, 130, 40)
     door.active = False
-    sprite('Lock icon', 342, 44, 'icon_lock', 22, 22, tint=AMBER, order=2, parent=door)
-    un = sprite('Unlock icon', 342, 44, 'icon_unlock', 22, 22, tint=AMBER, order=2, parent=door)
+    sprite('Lock icon', 418, 44, 'icon_lock', 22, 22, tint=AMBER, order=2, parent=door)
+    un = sprite('Unlock icon', 418, 44, 'icon_unlock', 22, 22, tint=AMBER, order=2, parent=door)
     un.active = False
-    text('Door text', 362, 452, 44, '', 'medium', 14, parent=door, order=2)
+    text('Door text', 438, 528, 44, '', 'medium', 14, parent=door, order=2)
 
-    robo = rect('Robot chip', 446, 24, 600, 64, CLEAR, radius=20, order=0)
+    robo = rect('Robot chip', 522, 24, 676, 64, CLEAR, radius=20, order=0)
     button(robo, 154, 40)
     robo.active = False
-    sprite('Robot chip icon', 464, 44, 'icon_vacuum', 22, 22, tint=ACCENT, order=2, parent=robo)
-    text('Robot text', 484, 600, 44, '', 'medium', 14, parent=robo, order=2)
+    sprite('Robot chip icon', 540, 44, 'icon_vacuum', 22, 22, tint=ACCENT, order=2, parent=robo)
+    text('Robot text', 560, 676, 44, '', 'medium', 14, parent=robo, order=2)
+
+    GROUP[0] = header
 
     # The notifications; there once there is a home
-    bell = obj('Bell chip', 664, 44)
+    bell = obj('Bell chip', 714, 44)
     shape(bell, 40, 40, CLEAR, kind='Ellipse')
     button(bell, 48, 48)
-    sprite('Bell chip icon', 664, 44, 'icon_bell', 26, 26, tint=DIM, order=2, parent=bell)
-    shape(obj('Bell chip dot', 674, 34, bell), 9, 9, AMBER[:7] + '00', kind='Ellipse', order=3)
+    sprite('Bell chip icon', 714, 44, 'icon_bell', 26, 26, tint=DIM, order=2, parent=bell)
+    shape(obj('Bell chip dot', 724, 34, bell), 9, 9, AMBER[:7] + '00', kind='Ellipse', order=3)
     bell.active = False
 
+    # The menu has it once there is a home
     gear = obj('Settings chip', 714, 44)
     shape(gear, 40, 40, CLEAR, kind='Ellipse')
     button(gear, 48, 48)
@@ -1180,8 +1276,8 @@ def build():
     GROUP[0] = None
     bar = obj('Edit bar', SW / 2, 44)
     bar.active = False
-    text('Edit title', 28, 510, 36, 'Change your panel', 'semibold', 26, parent=bar)
-    text('Edit hint', 28, 720, 63, 'Tap a pencil to change that part', 'regular', 15, DIM, parent=bar)
+    text('Edit title', 104, 586, 36, 'Change your panel', 'semibold', 26, parent=bar)
+    text('Edit hint', 104, 730, 63, 'Tap a pencil to change that part', 'regular', 15, DIM, parent=bar)
     add = rect('Edit add', 734, 24, 870, 64, CHIP, radius=20, order=1, parent=bar)
     button(add, 140, 52)
     sprite('Edit add icon', 760, 44, 'icon_plus', 22, 22, tint=TEXT, order=2, parent=add)
@@ -1201,7 +1297,7 @@ def build():
              ('pencil', 'Tap a pencil', 'Rename a page, give it another icon, or take it off'),
              ('bulb', 'Drag a tile', 'It goes where you drop it. Pull its corner to make it bigger'),
              ('plus', 'Tap Show more', 'Lights, cameras, music, energy: tick what this page shows'),
-             ('house', 'Home fills itself', 'It shows your rooms and devices from Home Assistant'))
+             ('house', 'Rooms fill themselves', 'They show your devices as Home Assistant has them'))
     for i, (icon, head, line) in enumerate(steps):
         y = 192 + 62 * i
         dot = obj('Edit guide dot %d' % i, 282, y, card)
@@ -1215,6 +1311,12 @@ def build():
          parent=card)
 
     weather_page()
+
+    # On Home, which has no header: what has to be said all the same
+    note = rect('Home note', 340, 14, 700, 54, ACCENT, radius=20, order=32)
+    button(note, 360, 60)
+    note.active = False
+    text('Home note text', 250, 790, 34, '', 'semibold', 15, DARK_TEXT, align='Center', order=34, parent=note)
 
     # Once, for somebody new here
     tip = rect('Edit tip', 322, 26, 682, 62, ACCENT, radius=18, order=32)
@@ -1233,12 +1335,16 @@ def build():
     # ---- The side menu: a button for each page, in a list that scrolls when
     # there are more than fit. Each is a rail-item.scene, which Rail fills.
     rail = obj('Rail', 48, 333)
-    backdrop('Rail backdrop', 46, BACK_CY, 92, SH - HEADER + LAP, order=-20, parent=rail)
+    backdrop('Rail backdrop', 44, SH / 2, 88, SH, order=-20, parent=rail)
+    gear = obj('Rail gear', 48, 556, rail)
+    shape(gear, 56, 56, CLEAR, radius=16, order=1)
+    button(gear, 88, 72)
+    sprite('Rail gear icon', 48, 556, 'icon_gear', 30, 30, tint=DIM, order=2, parent=gear)
     scroll = obj('Rail scroll', 48, RAIL_CY, rail)
     scroll.add('DekiInput::InputCollider', width=m(92), height=m(RAIL_TALL), consumeInput=False, paddingBottom=0.0,
                paddingLeft=0.0, paddingRight=0.0, paddingTop=0.0)
     scroll.add('Deki2D::ScrollComponent', inputCollider=scroll.id, mode='Template', itemScene=RAIL_ITEM_GUID,
-               direction='Vertical', itemSpacing=0.0, paddingTop=m(4), paddingBottom=m(4), paddingLeft=0.0,
+               direction='Vertical', itemSpacing=0.0, paddingTop=0.0, paddingBottom=0.0, paddingLeft=0.0,
                paddingRight=0.0, deceleration=0.95, bounceStiffness=0.15, enableBounce=True, enableInertia=True,
                reverseDrag=False)
     window = obj('Clip', 48, RAIL_CY, scroll)
@@ -1290,16 +1396,21 @@ def build():
     row = obj('Template', 360, 294, window)
     row.add('Deki2D::ScrollElement', width=m(520), height=m(160))
     # Tiles that go on below fade out
-    sprite('Fade low left', 360, 487, 'fade_wide', 528, 42, tint=FADE, order=7)
-    sprite('Fade low right', 816, 487, 'fade_narrow', 384, 42, tint=FADE, order=7)
-    sprite('Fade left', 360, 565, 'fade_wide', 528, 42, tint=FADE, order=7)
-    sprite('Fade right', 816, 565, 'fade_narrow', 384, 42, tint=FADE, order=7)
+    sprite('Fade low left', 358, 487, 'fade_wide', 540, 42, tint=FADE, order=7)
+    sprite('Fade low right', 820, 487, 'fade_narrow', 384, 42, tint=FADE, order=7)
+    sprite('Fade left', 358, 565, 'fade_wide', 540, 42, tint=FADE, order=7)
+    sprite('Fade right', 820, 565, 'fade_narrow', 384, 42, tint=FADE, order=7)
 
     # ---- The card beside them, or over them on a page of somebody's own. Its
     # orders are over those of the tiles
     GROUP[0] = None
     panel = obj('Room panel', 818, 334, page_home)
-    rect('Room card', 632, 84, 1004, 584, CHIP, radius=16, order=8, parent=panel)
+    # Under it on Home, where it lies over the tiles (TileSide)
+    shade = rect('Room shade', -100, -100, SW + 100, SH + 200, '#05080DA0', order=7, parent=panel)
+    button(shade, SW + 200, SH + 300)
+    shade.active = False
+    card = rect('Room card', 632, 84, RIGHT, 584, CHIP, radius=16, order=8, parent=panel)
+    collider(card, RIGHT - 632, 500)
     inspector(panel)
 
     # ---- Changing a scene button, in the same place (SceneEdit)
@@ -1355,15 +1466,15 @@ def build():
     faces(page_home)
 
     # ---- One camera over the whole page (CameraView)
-    view = rect('Camera view', LEFT, 84, RIGHT, 584, CHIP, radius=20, order=14, parent=page_home)
+    view = rect('Camera view', LEFT, 84, RIGHT, 584, CHIP, radius=16, order=14, parent=page_home)
     view.active = False
-    sprite('Camera view picture', 552, 334, None, 904, 500, order=15, parent=view).active = False
-    text('Camera view name', 124, 800, 538, '', 'semibold', 22, order=16, parent=view)
-    text('Camera view note', 124, 800, 564, '', 'regular', 14, DIM, order=16, parent=view)
+    sprite('Camera view picture', 550, 334, None, 904, 488, order=15, parent=view).active = False
+    text('Camera view name', 124, 800, 538, '', 'semibold', 22, WHITE, order=16, parent=view)
+    text('Camera view note', 124, 800, 564, '', 'regular', 14, WHITE, order=16, parent=view)
     cross = obj('Camera view close', 966, 122, view)
     shape(cross, 48, 48, SCRIM, kind='Ellipse', order=16)
     button(cross, 72, 72)
-    sprite('Camera view close icon', 966, 122, 'icon_close', 26, 26, tint=TEXT, order=17, parent=cross)
+    sprite('Camera view close icon', 966, 122, 'icon_close', 26, 26, tint=WHITE, order=17, parent=cross)
 
     # ---- Under the tiles of somebody's own page, while it is changed (TileTools)
     tools = obj('Tile tools', 552, 552, page_home)

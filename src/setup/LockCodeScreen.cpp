@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/LockCodeScreen.h"
 
 #include "common/Style.h"

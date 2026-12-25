@@ -50,8 +50,9 @@ public:
     void ShowRoom(bool show, const std::string& name);
     // How to get here, to somebody new.
     void ShowTip() { m_TipFor = kTipSeconds; }
-    // `free`: no page is over the home.
-    void Update(float seconds, bool free);
+    // `free`: no page is over the home. `header`: the page shown has the line
+    // at the top.
+    void Update(float seconds, bool free, bool header);
 
 private:
     static constexpr float kTipSeconds = 20.0f;

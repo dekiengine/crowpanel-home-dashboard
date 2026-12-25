@@ -11,6 +11,8 @@ namespace
 {
 // A page sliding in or out
 constexpr float kSlideSeconds = 0.32f;
+// In pixels: as wide as the menu
+constexpr float kHeaderMoves = -76.0f;
 }
 
 void Pages::Wire(const Parts& parts, bool home, std::function<void()> wifiOpened)
@@ -22,6 +24,7 @@ void Pages::Wire(const Parts& parts, bool home, std::function<void()> wifiOpened
     SetShown(tiles, home);
     SetShown(rail, home);
     SetShown(welcome, !home);
+    m_HeaderLeft = parts.Find("Header left");
     m_Home = home ? tiles : welcome;
     m_Rail = home ? rail : nullptr;
     // Off what the camera shows, whatever the screen's size and shape
@@ -112,6 +115,15 @@ void Pages::Update(float seconds)
         SetShown(m_Wifi.root, false);
     }
     SetShown(m_Rail, !over);
+    // Without the menu under it the header starts where the page does
+    if (m_HeaderLeft)
+    {
+        const float x = over || !m_Rail ? kHeaderMoves * OnePixel() : 0.0f;
+        if (m_HeaderLeft->GetX() != x)
+        {
+            m_HeaderLeft->SetLocalPosition(x, 0.0f);
+        }
+    }
 }
 
 }

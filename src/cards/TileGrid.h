@@ -13,12 +13,17 @@ namespace Home
 struct TileGrid
 {
     // Between two tiles
-    static constexpr float kGap = 10.0f;
+    static constexpr float kGap = 12.0f;
+    // The left edge of the tiles
+    static constexpr float kLeft = 92.0f;
 
     struct Ask
     {
         // The page of rooms, which they fill; elsewhere tiles keep one size
         bool rooms = false;
+        // Home, which has the whole screen unless something is over it
+        bool home = false;
+        bool bare = false;
         // Somebody's own page, where a tile can be larger
         bool own = false;
         // Something is beside the tiles, or under them

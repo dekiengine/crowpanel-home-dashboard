@@ -1,14 +1,30 @@
 #include "cards/TileSide.h"
 
+#include "FocusSystem.h"
+
 #include <utility>
 
 namespace Home
 {
 
+namespace
+{
+// In pixels: on Home there is no line at the top
+constexpr float kPanelUp = 34.0f;
+}  // namespace
+
+TileSide::~TileSide()
+{
+    // The screen can start anew under it
+    Deki2D::FocusSystem::PopScope(m_Panel);
+}
+
 void TileSide::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch)
 {
     m_Panel = parts.Find("Room panel");
     m_Tiles = parts.Find("Group board");
+    m_Shade = ObjectOf(parts.Button("Room shade", [this] { m_Needs.board.Pick(-1); }));
+    SetShown(m_Shade, false);
     LiveHome& live = m_Needs.live;
     const auto on = [this](auto run)
     { return [this, run](auto... args) { Picked([&](int tile) { run(tile, args...); }); }; };
@@ -115,23 +131,37 @@ void TileSide::ChangeOwn(const std::function<void(MenuPage& page)>& change)
     }
 }
 
+// It is moved up, and what is under it is dimmed and left alone.
+void TileSide::LieOver(bool over)
+{
+    if (over == m_Over || !m_Panel)
+    {
+        return;
+    }
+    m_Over = over;
+    SetShown(m_Shade, over);
+    m_Panel->SetLocalPosition(m_Panel->GetX(), m_Panel->GetY() + (over ? kPanelUp : -kPanelUp) * OnePixel());
+    over ? Deki2D::FocusSystem::PushScope(m_Panel, nullptr) : Deki2D::FocusSystem::PopScope(m_Panel);
+}
+
 void TileSide::Inspect(int tile)
 {
     using View = RoomBoard::View;
     const View view = m_Needs.board.Shown().view;
     const bool own = view == View::Own;
+    const bool home = view == View::Home;
     // Every page but the rooms is somebody's to arrange
-    const bool arranges = view != View::Home && view != View::Room;
+    const bool arranges = view != View::Rooms && view != View::Room;
     const bool picked = tile >= 0;
     const bool editing = m_Needs.editing();
-    m_Tools.Show(arranges && editing, picked && arranges,
-                 picked && m_Needs.live.Spots()[tile].ids.front() != kEnergyToday);
+    m_Tools.Show(arranges && editing, picked && arranges, picked && !IsOurs(m_Needs.live.Spots()[tile].ids.front()));
     const bool inspects = picked && !editing;
     if (inspects)
     {
-        m_Inspector.Show(m_Needs.live.Tiles()[tile], m_Needs.live.DetailsFor(tile), own);
+        m_Inspector.Show(m_Needs.live.Tiles()[tile], m_Needs.live.DetailsFor(tile), own || home);
     }
     ShowPanel(inspects || m_Needs.sceneEditing());
+    LieOver(inspects && home);
     // On a page of somebody's own it lies over the tiles
     m_Needs.board.SetCovered(inspects && own);
 }
@@ -147,6 +177,7 @@ void TileSide::Watch(int tile)
     // They would take the touches
     SetShown(m_Tiles, false);
     SetShown(m_Panel, false);
+    LieOver(false);
 }
 
 void TileSide::Refresh()

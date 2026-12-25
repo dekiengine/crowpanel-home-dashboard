@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/MenuScreens.h"
 
 #include "common/Style.h"
@@ -52,7 +54,7 @@ void MenuScreens::ShowMenu(SetupView& view)
     }
     if (!m_State.draft.menu.empty())
     {
-        lines.push_back({ .row = { .icon = "dots", .name = "Start the menu again", .note = "Only Home stays" },
+        lines.push_back({ .row = { .icon = "dots", .name = "Start the menu again", .note = "Only Home and Rooms stay" },
                           .tap =
                               [this](RowTap)
                           {
@@ -74,6 +76,7 @@ void MenuScreens::ShowMenuPage(SetupView& view, size_t at)
     }
     const MenuPage page = Dressed(menu[at]);
     const bool own = page.kind == MenuPage::Kind::Own;
+    const bool rooms = page.kind == MenuPage::Kind::Rooms;
     view.title = page.name;
     std::vector<SetupLine> lines;
     lines.push_back({ .row = { .icon = "pencil", .name = "Name", .value = page.name, .end = SetupRow::End::Open },
@@ -114,11 +117,13 @@ void MenuScreens::ShowMenuPage(SetupView& view, size_t at)
     }
     // A page of a kind keeps up with the home; one somebody fills keeps what
     // they chose
-    else if (page.kind != MenuPage::Kind::Home)
+    else if (!rooms)
     {
         lines.push_back({ .row = { .icon = "plug",
                                    .name = "Choose what it shows",
-                                   .note = "Now all of them, kept up to date. After a change it is yours to fill",
+                                   .note = page.kind == MenuPage::Kind::Home
+                                               ? "Lights, blinds, music, cameras: what you use most"
+                                               : "Now all of them, kept up to date. After a change it is yours to fill",
                                    .end = SetupRow::End::Open },
                           .tap = [this, at](RowTap) { m_Picker.PickForPage(at); } });
     }
@@ -130,8 +135,8 @@ void MenuScreens::ShowMenuPage(SetupView& view, size_t at)
                                    .end = SetupRow::End::Open },
                           .tap = [this](RowTap) { m_Rooms(); } });
     }
-    // The rooms are what the panel starts with
-    if (page.kind != MenuPage::Kind::Home)
+    // Those two are what the panel starts with
+    if (!rooms && page.kind != MenuPage::Kind::Home)
     {
         lines.push_back({ .row = { .icon = "close", .name = own ? "Remove this page" : "Hide this button" },
                           .tap =

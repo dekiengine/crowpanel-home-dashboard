@@ -23,7 +23,7 @@ namespace
 // In pixels, on the screen the scene is laid out for (gen_scene.py)
 constexpr float kScreenWidth = 1024.0f;
 constexpr float kScreenHeight = 600.0f;
-constexpr float kLeft = 100.0f;
+constexpr float kLeft = TileGrid::kLeft;
 constexpr float kGap = TileGrid::kGap;
 // Under the last row when there are more than fit: clear of the fade
 constexpr float kPadding = 30.0f;
@@ -33,8 +33,9 @@ constexpr float kAllWidth = 108.0f;
 constexpr float kPartStep = 84.0f;
 constexpr float kLevelWide = 8.0f;
 constexpr float kLevelTall = 48.0f;
-// A camera's picture: as round as its tile, and dark under its name
-constexpr float kTileRound = 16.0f;
+// A camera's picture: this far inside its tile, and dark under its name
+constexpr float kPictureIn = 8.0f;
+constexpr float kPictureRound = 11.0f;
 constexpr int kPictureShade = 56;
 
 // An even number of pixels, so its middle is on a whole one.
@@ -156,7 +157,7 @@ void RoomBoard::FindUsed()
                                      : view == View::Others  ? std::optional(Kind::Plugs)
                                                              : std::nullopt;
     m_Used.clear();
-    for (size_t f = 0; (kind || view == View::Home) && f < m_Floors.size(); ++f)
+    for (size_t f = 0; (kind || view == View::Rooms) && f < m_Floors.size(); ++f)
     {
         if (!kind || HasIn(*m_Setup, *kind, m_Floors[f].rooms))
         {
@@ -206,6 +207,7 @@ std::vector<Spot> RoomBoard::SpotsNow() const
         case View::Others: return OfKind(*m_Setup, MenuPage::Kind::Plugs, rooms);
         case View::Security: return OfKind(*m_Setup, MenuPage::Kind::Security, rooms);
         case View::Media: return OfKind(*m_Setup, MenuPage::Kind::Media, rooms);
+        case View::Home:
         case View::Own: return OnPage(m_Page.own);
         default: break;
     }
@@ -299,8 +301,8 @@ void RoomBoard::ShowFloor(int floor, bool fromTop)
 void RoomBoard::ShowNote()
 {
     SetShown(ObjectOf(m_Note), m_Items.empty());
-    SetText(m_Note, m_Page.view == View::Own ? m_Page.editing ? "Nothing here yet. Tap Show more."
-                                                              : "Nothing here yet. Hold the menu, then tap Show more."
+    SetText(m_Note, IsBoard() ? m_Page.editing ? "Nothing here yet. Tap Show more."
+                                               : "Nothing here yet. Hold the menu, then tap Show more."
                     : m_Page.view == View::Room     ? "Everything in this room is hidden"
                     : m_House->Count() == 0         ? "No rooms yet. They come from the areas in Home Assistant."
                     : m_Page.view == View::Lights   ? "No lights on this floor"
@@ -315,16 +317,16 @@ void RoomBoard::Fill(bool fromTop)
 {
     const View view = m_Page.view;
     m_Items.clear();
-    if (view == View::Home)
+    if (view == View::Rooms)
     {
         for (const int room : m_Floors[m_Floor].rooms)
         {
             m_Items.push_back({ .room = room, .size = m_Setup->rooms[static_cast<size_t>(room)].size });
         }
     }
-    for (size_t i = 0; view != View::Home && i < m_Spots.size(); ++i)
+    for (size_t i = 0; view != View::Rooms && i < m_Spots.size(); ++i)
     {
-        const bool sized = view == View::Own || view == View::Room;
+        const bool sized = IsBoard() || view == View::Room;
         m_Items.push_back({ .thing = static_cast<int>(i), .size = sized ? m_Spots[i].size : TileSize::Small });
     }
     m_HasCameras = std::ranges::any_of(m_Spots, [](const Spot& s) { return DomainOf(s.ids.front()) == "camera"; });
@@ -351,11 +353,14 @@ std::vector<TileSize> RoomBoard::SizesNow() const
 TileGrid RoomBoard::GridFor(std::vector<TileSize> sizes) const
 {
     const View view = m_Page.view;
-    return TileGrid::Of({ .rooms = view == View::Home,
-                          .own = view == View::Own,
+    const bool home = view == View::Home;
+    return TileGrid::Of({ .rooms = view == View::Rooms,
+                          .home = home,
+                          .bare = home && !m_Page.editing,
+                          .own = IsBoard(),
                           .narrow = Narrow(),
                           .low = m_Page.low,
-                          .underButtons = view != View::Home || Floors() > 0,
+                          .underButtons = !home && (view != View::Rooms || Floors() > 0),
                           .sizes = std::move(sizes) });
 }
 
@@ -436,7 +441,7 @@ void RoomBoard::ShowTop()
 
     SetShown(m_Back, inside);
     SetShown(ObjectOf(m_Info), inside);
-    SetShown(ObjectOf(m_Title), Floors() == 0 && m_Page.view != View::Home);
+    SetShown(ObjectOf(m_Title), Floors() == 0 && m_Page.view != View::Rooms && m_Page.view != View::Home);
     ShowRoomInfo();
     if (m_Title)
     {
@@ -544,6 +549,7 @@ RoomBoard::Tile RoomBoard::TileOf(Deki::Object* o)
         tile.badgeHit = badge->GetComponent<DekiInput::InputCollider>();
         tile.icon = In<Deki2D::SpriteComponent>(badge, "Icon");
         tile.picture = In<Deki2D::SpriteComponent>(o, "Picture");
+        tile.live = o->FindChildByName("Live");
         tile.level = In<Deki2D::ShapeComponent>(o, "Level");
         tile.levelNow = In<Deki2D::ShapeComponent>(o, "Level now");
         tile.grip = In<Deki2D::SpriteComponent>(o, "Grip");
@@ -688,8 +694,8 @@ void RoomBoard::PlaceTile(Tile& tile, const Item& item)
     tile.hit->height = height;
     if (tile.picture)
     {
-        tile.picture->width = width;
-        tile.picture->height = height;
+        tile.picture->width = width - 2.0f * kPictureIn * px;
+        tile.picture->height = height - 2.0f * kPictureIn * px;
     }
     if (tile.frame)
     {
@@ -710,6 +716,10 @@ void RoomBoard::PlaceTile(Tile& tile, const Item& item)
         text->width = to - from;
         text->GetOwner()->SetLocalPosition(WholePixels((from + to) * 0.5f), at);
     };
+    if (tile.live)
+    {
+        tile.live->SetLocalPosition(WholePixels(left + 28.0f * px), WholePixels(top - 28.0f * px));
+    }
     if (tile.grip)
     {
         tile.grip->GetOwner()->SetLocalPosition(WholePixels(-left - 16.0f * px), WholePixels(-top + 16.0f * px));
@@ -735,8 +745,10 @@ void RoomBoard::PlaceTile(Tile& tile, const Item& item)
         }
         return;
     }
-    place(tile.name, left + 18.0f * px, right, -top + (camera ? 24.0f : 45.0f) * px);
-    place(tile.state, left + 18.0f * px, right, -top + (camera ? 47.0f : 23.0f) * px);
+    // Clear of the lock at the front door
+    place(tile.name, left + (camera ? 26.0f : 18.0f) * px, right - (camera ? 76.0f : 0.0f) * px,
+          -top + (camera ? 32.0f : 45.0f) * px);
+    place(tile.state, left + (camera ? 26.0f : 18.0f) * px, right, -top + (camera ? 57.0f : 23.0f) * px);
 }
 
 void RoomBoard::PutTile(Tile& tile, const Item& item)
@@ -782,9 +794,17 @@ void RoomBoard::Press(const Item& item, bool badge)
         m_Events.tap(item.thing);
         return;
     }
-    if (m_Page.view == View::Own && IsCamera(item))
+    if (IsBoard() && IsCamera(item))
     {
         m_Events.watch(item.thing);
+        return;
+    }
+    if (const std::string& id = SpotOf(item).ids.front(); IsOurs(id) && id != kEnergyToday)
+    {
+        if (id == kClockTile)
+        {
+            m_Events.weather();
+        }
         return;
     }
     Pick(item.thing);
@@ -1015,7 +1035,9 @@ void RoomBoard::ColourTile(Tile& tile)
     const bool empty = IsHeld(item) && &tile != &m_Held;
     const TileLook look = LookOf(item);
     const bool fills = look.fills && !m_Rests;
-    tile.shape->color = empty ? WithAlpha(kAccent, 0.12f) : picked ? kPicked : kChip;
+    // The scenes are buttons side by side, each its own tile
+    const bool bare = tile.faced && !m_Page.editing && SpotOf(item).ids.front() == kScenesTile;
+    tile.shape->color = empty ? WithAlpha(kAccent, 0.12f) : bare ? WithAlpha(kChip, 0.0f) : picked ? kPicked : kChip;
     SetShown(ObjectOf(tile.frame), m_Page.editing && picked && !IsSized(item));
     if (tile.grip)
     {
@@ -1023,8 +1045,9 @@ void RoomBoard::ColourTile(Tile& tile)
     }
     // Its pencil bounces, but not while it is picked to be moved
     Bounce(ObjectOf(tile.badge), m_Page.editing && !item.IsNew() && !picked);
-    // Over a camera's picture it is always dark
-    tile.name->SetColor(IsCamera(item) ? kWhite : m_Rests ? kDim : kText);
+    // A camera's picture is always dark under them
+    const bool onPicture = IsCamera(item) && tile.picture && tile.picture->sprite.Get();
+    tile.name->SetColor(onPicture ? kWhite : m_Rests ? kDim : kText);
     tile.corner->SetColor(kDim);
     ColourParts(tile);
     if (tile.level && tile.levelNow)
@@ -1035,7 +1058,7 @@ void RoomBoard::ColourTile(Tile& tile)
     {
         tile.badge->color = item.IsNew() ? kBadgeOff : kAccent;
         tile.icon->tintColor = item.IsNew() ? kText : kDarkText;
-        tile.state->SetColor(IsCamera(item) ? kWhite : kDim);
+        tile.state->SetColor(onPicture ? kWhite : kDim);
         return;
     }
     const ThingState* thing = item.thing >= 0 ? &(*m_Things)[static_cast<size_t>(item.thing)] : nullptr;
@@ -1044,7 +1067,7 @@ void RoomBoard::ColourTile(Tile& tile)
     const bool lit = !m_Rests && LitOf(item) > 0.0f;
     tile.icon->tintColor = fills ? kDarkText : lit ? look.colour : kDim;
     // What a sensor says is all there is to it
-    tile.state->SetColor(IsCamera(item)                                                 ? kWhite
+    tile.state->SetColor(onPicture                                                      ? kWhite
                          : !m_Rests && (lit || (thing && thing->known && !thing->taps)) ? kTold
                                                                                         : kDim);
 }
@@ -1115,9 +1138,11 @@ void RoomBoard::ShowFaces()
             // On the one under the finger, while that is this one
             const bool held = IsHeld(item);
             Tile& on = held && m_Held.hit ? m_Held : tile;
+            // What is on a camera's picture leaves its name there
             const bool faced =
                 item.thing >= 0 && m_Faces->Has(SpotOf(item).ids.front(), item.size) &&
-                m_Faces->Show(SpotOf(item).ids.front(), ObjectOf(on.shape), on.hit->width, on.hit->height, *m_Clip);
+                m_Faces->Show(SpotOf(item).ids.front(), ObjectOf(on.shape), on.hit->width, on.hit->height, *m_Clip) &&
+                !IsCamera(item);
             if (on.faced != faced)
             {
                 on.faced = faced;
@@ -1175,9 +1200,9 @@ LiveStills::Want RoomBoard::WantOf(const Tile& tile) const
 {
     const auto pixels = [](float meters) { return static_cast<int>(std::lround(meters * PixelsPerMeter())); };
     return { .camera = SpotOf(ItemOn(tile)).ids.front(),
-             .width = pixels(tile.hit->width),
-             .height = pixels(tile.hit->height),
-             .round = kTileRound,
+             .width = pixels(tile.hit->width) - static_cast<int>(2.0f * kPictureIn),
+             .height = pixels(tile.hit->height) - static_cast<int>(2.0f * kPictureIn),
+             .round = kPictureRound,
              .shade = kPictureShade };
 }
 
@@ -1239,11 +1264,18 @@ void RoomBoard::ShowPictures(const LiveStills& stills)
                     SetShown(ObjectOf(tile.badge), !picture || m_Page.editing);
                 }
             }
+            const bool had = tile.picture->sprite.Get() != nullptr;
             if (tile.picture->sprite.Get() != picture)
             {
                 tile.picture->sprite = picture;
             }
+            if (had != (picture != nullptr))
+            {
+                // Its name is white on a picture only
+                ColourTile(tile);
+            }
             SetShown(ObjectOf(tile.picture), picture != nullptr);
+            SetShown(tile.live, picture != nullptr && !m_Page.editing);
         }
     }
 }

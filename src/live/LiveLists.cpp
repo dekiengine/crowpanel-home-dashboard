@@ -22,7 +22,7 @@ void LiveLists::Show(const std::string& entity, ListKind kind, bool adds)
         {
             m_Kind = ListKind::None;
             m_Entity.clear();
-            m_Link->Look(std::nullopt);
+            m_Link->Look(m_Which, std::nullopt);
         }
         return;
     }
@@ -45,7 +45,7 @@ void LiveLists::Ask()
         ask.contentId = m_Path.back().id;
         ask.contentType = m_Path.back().type;
     }
-    m_Link->Look(std::move(ask));
+    m_Link->Look(m_Which, std::move(ask));
     m_Items.clear();
     m_Waiting = true;
     m_Waited = 0.0f;
@@ -55,18 +55,21 @@ void LiveLists::Ask()
 
 void LiveLists::Take(const HomeLink::News& news)
 {
-    if (!news.list || news.list->serial != m_Serial || m_Kind == ListKind::None)
+    for (const ListAnswer& answer : news.lists)
     {
-        return;
+        if (answer.serial != m_Serial || m_Kind == ListKind::None)
+        {
+            continue;
+        }
+        m_Waiting = false;
+        m_Failed = answer.failed;
+        m_Items = answer.items;
+        if (!m_Path.empty() && !answer.title.empty())
+        {
+            m_Path.back().title = answer.title;
+        }
+        MakeRows();
     }
-    m_Waiting = false;
-    m_Failed = news.list->failed;
-    m_Items = news.list->items;
-    if (!m_Path.empty() && !news.list->title.empty())
-    {
-        m_Path.back().title = news.list->title;
-    }
-    MakeRows();
 }
 
 void LiveLists::Update(float seconds)

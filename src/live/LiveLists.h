@@ -16,7 +16,14 @@ namespace Home
 class LiveLists
 {
 public:
-    void Start(HomeLink& link) { m_Link = &link; }
+    // `which` of the lists that can be there at once
+    void Start(HomeLink& link, size_t which)
+    {
+        m_Link = &link;
+        m_Which = which;
+        // Not taken for each other's
+        m_Serial = static_cast<int>(which) * 1000000;
+    }
 
     // The device the inspector shows, each frame; ListKind::None for none.
     // `adds`: the first row is to add one.
@@ -44,6 +51,7 @@ private:
     void MakeRows();
 
     HomeLink* m_Link = nullptr;
+    size_t m_Which = 0;
     std::string m_Entity;
     ListKind m_Kind = ListKind::None;
     bool m_Adds = false;

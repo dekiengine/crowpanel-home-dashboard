@@ -41,16 +41,17 @@ std::vector<Spot> InRoom(const HomeSetup& setup, int room);
 // As large as a device is when somebody puts it on a page: what has more to
 // show than a name gets the room for it.
 TileSize SizeToStart(const HomeSetup& setup, std::string_view id);
-// A page of the menu with what a home has one of: what its front door's camera
-// sees, the music, the energy. An ordinary page, to arrange or take off; none
-// when there is nothing for it. `at`: its place in the menu.
-void AddOverview(HomeSetup& setup, size_t at = kMaxPages);
-// The panel as it comes, for that home: its rooms, and one page beside them.
+// Home as the panel fills it: what the front door's camera sees, the time, the
+// music, the to-do list, the scenes, a lamp and the heating, each large enough
+// to be used there, and in the places left some more to switch. One somebody
+// arranged is as it was.
+MenuPage HomePage(const HomeSetup& setup, const MenuPage& page);
+// The panel as it comes, for that home.
 HomeSetup FirstSetup(const HomeList& home, const std::string& server, const std::string& token);
 // The devices on a page now. One of a kind has every one of that kind.
 std::vector<std::string> DevicesOn(const HomeSetup& setup, const MenuPage& page);
 // Puts a device on that page of the setup's menu, last, or takes it off. A page
-// of a kind is somebody's own from then on; "Home" follows the home, and stays.
+// of a kind is somebody's own from then on; the rooms follow the home, and stay.
 void PutOn(HomeSetup& setup, size_t page, std::string_view id);
 void TakeOff(HomeSetup& setup, size_t page, std::string_view id);
 // What a room's order and sizes call it

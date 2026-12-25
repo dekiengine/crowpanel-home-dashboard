@@ -36,6 +36,7 @@
 #include "net/Json.h"
 #include "net/WebSocket.h"
 #include "live/LiveThings.h"
+#include "live/ScaledPart.h"
 
 #include <algorithm>
 #include <array>
@@ -1601,24 +1602,24 @@ void TestMenu()
 {
     using Kind = MenuPage::Kind;
     const std::vector<MenuPage> plain = MenuOf({}, [](Kind kind) { return kind != Kind::Blinds; });
-    CHECK(plain.size() == 6 && plain[0].name == "Home" && plain[0].icon == "house");
-    CHECK(plain[2].name == "Climate" && plain[3].name == "Security" && plain[4].name == "Media" &&
-          plain[5].name == "Switches");
+    CHECK(plain.size() == 7 && plain[0].name == "Home" && plain[0].icon == "house" && plain[1].name == "Rooms");
+    CHECK(plain[3].name == "Climate" && plain[4].name == "Security" && plain[5].name == "Media" &&
+          plain[6].name == "Switches");
     CHECK(!std::ranges::contains(plain, Kind::Blinds, &MenuPage::kind));
 
     const HomeSetup setup = FromJson(JsonView::Parse(R"({"menu":[
         {"kind":"own","name":"Garden","icon":"leaf","devices":["switch.pump","not an id","sensor.rain"]},
         {"kind":"lights","name":"Lamps"},{"kind":"lights"},{"kind":"nonsense"}]})"));
-    // Home cannot be lost, and no kind is there twice
-    CHECK(setup.menu.size() == 3 && setup.menu[0].kind == Kind::Home);
-    CHECK(setup.menu[1].devices == std::vector<std::string>{ "switch.pump", "sensor.rain" });
+    // Home and the rooms cannot be lost, and no kind is there twice
+    CHECK(setup.menu.size() == 4 && setup.menu[0].kind == Kind::Home && setup.menu[1].kind == Kind::Rooms);
+    CHECK(setup.menu[2].devices == std::vector<std::string>{ "switch.pump", "sensor.rain" });
     CHECK(FromJson(JsonView::Parse(ToJson(setup))) == setup);
     CHECK(setup.Entities() == std::vector<std::string>{ "sensor.rain", "switch.pump" });
     const std::vector<MenuPage> shown = MenuOf(setup.menu, [](Kind) { return true; });
-    CHECK(shown.size() == 3 && shown[1].name == "Garden" && shown[1].icon == "leaf");
-    CHECK(shown[2].name == "Lamps" && shown[2].icon == "bulb");
+    CHECK(shown.size() == 4 && shown[2].name == "Garden" && shown[2].icon == "leaf");
+    CHECK(shown[3].name == "Lamps" && shown[3].icon == "bulb");
     // What the home has no more is left out; somebody's own page stays
-    CHECK(MenuOf(setup.menu, [](Kind) { return false; }).size() == 2);
+    CHECK(MenuOf(setup.menu, [](Kind) { return false; }).size() == 3);
 
     std::string many = R"({"menu":[)";
     for (int i = 0; i < 20; ++i)
@@ -1749,7 +1750,7 @@ void TestPlaces()
         }
         return out;
     };
-    CHECK(kinds(PlainMenu()) == "Home ");
+    CHECK(kinds(PlainMenu()) == "Home Rooms ");
     CHECK(kinds(KindPages(safe)) == "Lights Climate Blinds Security Media Switches ");
     CHECK(KindPages(HomeSetup{}).empty());
     // Arranged by somebody: the devices it has now, once each, its name and icon
@@ -1765,7 +1766,7 @@ void TestPlaces()
                    .sizes = { { "light.b", TileSize::Wide } } };
     CHECK(SizeOn(page, "camera.a") == TileSize::Big && SizeOn(page, "light.a") == TileSize::Small);
     CHECK(OnPage(page)[2].size == TileSize::Wide);
-    setup.menu = { { .kind = Kind::Home }, page };
+    setup.menu = { { .kind = Kind::Home }, { .kind = Kind::Rooms }, page };
     CHECK(FromJson(JsonView::Parse(ToJson(setup))).menu == setup.menu);
 
     const std::vector<TileSize> sizes{ TileSize::Small, TileSize::Big, TileSize::Big, TileSize::Small, TileSize::Wide };
@@ -1783,6 +1784,10 @@ void TestPlaces()
           (std::vector<Cell>{ { 0, 0, 1, 1 }, { 0, 1, 1, 1 }, { 1, 0, 1, 1 }, { 0, 2, 2, 2 }, { 1, 1, 1, 1 } }));
     CHECK(pack({ Small, Small, Big }, 3) == (std::vector<Cell>{ { 0, 0, 1, 1 }, { 1, 0, 1, 1 }, { 0, 1, 2, 2 } }));
     CHECK((pack({ Big, Big, Wide, Wide, Big }, 4)[4] == Cell{ 2, 2, 2, 2 }));
+    // One over the other: beside what is before it, and four of them in a row
+    CHECK(pack({ Small, Small, Tall }, 2) == (std::vector<Cell>{ { 0, 0, 1, 1 }, { 1, 0, 1, 1 }, { 0, 1, 1, 2 } }));
+    CHECK(pack({ Big, Wide, Wide, Tall, Tall }, 4) ==
+          (std::vector<Cell>{ { 0, 0, 2, 2 }, { 0, 2, 2, 1 }, { 1, 2, 2, 1 }, { 2, 0, 1, 2 }, { 2, 1, 1, 2 } }));
     // Beside a wide one there is no room for it when only three are across
     CHECK((pack({ Wide, Small, Big }, 3)[2] == Cell{ 2, 0, 2, 2 }));
     // However they come, no two are in one place and none is outside
@@ -1793,7 +1798,7 @@ void TestPlaces()
         for (TileSize& size : all)
         {
             seed = seed * 1103515245u + 12345u;
-            size = static_cast<TileSize>((seed >> 16) % 3);
+            size = static_cast<TileSize>((seed >> 16) % 4);
         }
         const int across = 1 + round % 4;
         std::map<std::pair<int, int>, int> uses;
@@ -1819,18 +1824,18 @@ void TestPanelMenu()
     HomeSetup setup = Sample();
     PanelMenu menu(setup);
     menu.Build();
-    // It starts with the rooms, and nothing of a kind
+    // It starts with Home and the rooms, and nothing of a kind
     CHECK(menu.Size() >= 1 && menu[0].kind == Kind::Home &&
           !std::ranges::contains(menu.Pages(), Kind::Lights, &MenuPage::kind));
     // A page of the lights, added ready made
-    setup.menu = { MenuPage{ .kind = Kind::Home }, MenuPage{ .kind = Kind::Lights } };
+    setup.menu = { MenuPage{ .kind = Kind::Rooms }, MenuPage{ .kind = Kind::Lights } };
     menu.Build();
     const auto lights =
         static_cast<size_t>(std::ranges::find(menu.Pages(), Kind::Lights, &MenuPage::kind) - menu.Pages().begin());
     CHECK(lights == 1 && lights < menu.Size() && !menu.Due(10.0f));
-    // Home stays the panel's own
+    // The rooms stay the panel's own
     menu.MakeOwn(0);
-    CHECK(menu[0].kind == Kind::Home && !menu.Change(0, [](MenuPage&) {}));
+    CHECK(menu[0].kind == Kind::Rooms && !menu.Change(0, [](MenuPage&) {}));
 
     CHECK(menu.OwnPlace(lights, "light.b") == 1 && menu.OwnPlace(lights, "light.none") == -1);
     CHECK(menu[lights].kind == Kind::Own && menu[lights].name == "Lights");
@@ -1843,6 +1848,16 @@ void TestPanelMenu()
     // Its place stays where it was
     menu.Build();
     CHECK(menu[lights].kind == Kind::Own && menu.Change(lights, [](MenuPage&) {}));
+
+    // Home is filled by the panel until somebody changes it
+    setup.menu.clear();
+    menu.Build();
+    const std::vector<std::string> filled = menu[0].devices;
+    CHECK(menu[0].kind == Kind::Home && std::ranges::contains(filled, kClockTile) && setup.menu.empty());
+    CHECK(menu.OwnPlace(0, filled.back()) == static_cast<int>(filled.size()) - 1);
+    CHECK(menu.Change(0, [](MenuPage& page) { page.devices.pop_back(); }));
+    CHECK(menu[0].kind == Kind::Home && menu[0].devices.size() == filled.size() - 1 &&
+          setup.menu[0].devices == menu[0].devices);
 }
 
 // Where the board's tiles go: the rooms fill the page, other tiles keep one
@@ -1853,7 +1868,7 @@ void TestTileGrid()
     const TileGrid four = TileGrid::Of({ .rooms = true, .sizes = smalls(4) });
     CHECK(four.columns == 2 && four.rows == 2 && !four.more && four.width == TileGrid::WidthOf(false));
     // Not taller than wide, and on even pixels
-    CHECK(four.tileHeight == 182.0f && four.tileWidth == 446.0f);
+    CHECK(four.tileHeight == 182.0f && four.tileWidth == 452.0f);
     CHECK(TileGrid::Of({ .rooms = true, .sizes = smalls(5) }).columns == 3);
     CHECK(TileGrid::Of({ .rooms = true, .narrow = true, .sizes = smalls(2) }).columns == 3);
     const TileGrid devices = TileGrid::Of({ .underButtons = true, .sizes = smalls(13) });
@@ -1862,12 +1877,18 @@ void TestTileGrid()
     CHECK(devices.height > 3.0f * devices.tileHeight + 2.0f * TileGrid::kGap);
     const TileGrid own = TileGrid::Of({ .own = true, .low = true, .sizes = { TileSize::Big, TileSize::Small } });
     CHECK(own.bands == 2 && own.rows == 2 && !own.more && own.height == TileGrid::FootOf(true) - 84.0f);
-    CHECK(TileGrid::Span(100.0f, 3) == 320.0f && TileGrid::Of({}).rows == 0);
+    // Home: four rows are the whole screen; under the bar for changing it they scroll
+    const std::vector<TileSize> all{ TileSize::Big, TileSize::Wide, TileSize::Wide, TileSize::Tall, TileSize::Tall };
+    const TileGrid home = TileGrid::Of({ .home = true, .bare = true, .own = true, .sizes = all });
+    CHECK(home.rows == 4 && !home.more && home.top == 16.0f && home.tileWidth == 220.0f &&
+          TileGrid::Span(home.tileHeight, 4) == home.height);
+    const TileGrid changed = TileGrid::Of({ .home = true, .own = true, .low = true, .sizes = all });
+    CHECK(changed.more && changed.top == 84.0f && changed.tileHeight == home.tileHeight);
+    CHECK(TileGrid::Span(100.0f, 3) == 324.0f && TileGrid::Of({}).rows == 0);
 }
 
-// What was on the page of cards once is on a page like any other, and what
-// somebody puts on one.
-void TestOverview()
+// Home as the panel fills it, and what somebody puts on a page.
+void TestHomePage()
 {
     using Kind = MenuPage::Kind;
     using Ids = std::vector<std::string>;
@@ -1875,41 +1896,52 @@ void TestOverview()
     all.power = "sensor.watts";
     all.vacuum = "vacuum.a";
     all.camera = "camera.door";
-    // Kept while the panel still had it, between two others
-    const auto old = [](const HomeSetup& setup, std::string_view menu)
+    all.todo = "todo.shopping";
+    all.scenes = { { .name = "Night", .entity = "scene.night" } };
+    const auto places = [](const MenuPage& page)
     {
-        std::string text = ToJson(setup);
-        const std::string mark = ",\"widgets\":true";
-        const size_t from = text.find(",\"menu\":");
-        const size_t to = text.find(mark) + mark.size();
-        return FromJson(JsonView::Parse(text.replace(from, to - from, ",\"menu\":" + std::string(menu))));
+        int count = 0;
+        for (const Cell& cell : Pack(
+                 [&page]
+                 {
+                     std::vector<TileSize> sizes;
+                     std::ranges::transform(OnPage(page), std::back_inserter(sizes), &Spot::size);
+                     return sizes;
+                 }(),
+                 4))
+        {
+            count += cell.row + cell.tall <= 4 ? cell.wide * cell.tall : 100;
+        }
+        return count;
     };
-    const HomeSetup now = old(all, R"([{"kind":"home"},{"kind":"more"},{"kind":"lights"}])");
-    CHECK(now.menu.size() == 3 && now.menu[2].kind == Kind::Lights);
-    const MenuPage& page = now.menu[1];
-    CHECK(page.kind == Kind::Own && page.name == "Overview");
-    CHECK(page.devices == Ids{ "camera.door", "media_player.tv", "energy.today", "sensor.watts", "vacuum.a" });
-    CHECK(SizeOn(page, "camera.door") == TileSize::Big && SizeOn(page, "energy.today") == TileSize::Wide &&
-          SizeOn(page, "vacuum.a") == TileSize::Small);
-    // The energy is no device to ask about
-    CHECK(!std::ranges::contains(now.Entities(), kEnergyToday) &&
-          std::ranges::contains(now.Entities(), "sensor.watts"));
-    // Once: taken off, it stays off
-    HomeSetup less = now;
-    less.menu.erase(less.menu.begin() + 1);
-    CHECK(FromJson(JsonView::Parse(ToJson(less))) == less && FromJson(JsonView::Parse(ToJson(now))) == now);
-    // The menu nobody arranged had it; one it was taken off had not
-    CHECK(old(all, "[]").menu.size() == 2);
-    CHECK(old(all, R"([{"kind":"home"},{"kind":"lights"}])").menu.size() == 2);
+    const MenuPage filled = HomePage(all, { .kind = Kind::Home });
+    CHECK(filled.devices ==
+          Ids{ "camera.door", "clock.now", "media_player.tv", "todo.shopping", "scenes.all", "light.a", "climate.k" });
+    CHECK(SizeOn(filled, "camera.door") == TileSize::Big && SizeOn(filled, "clock.now") == TileSize::Wide &&
+          SizeOn(filled, "climate.k") == TileSize::Tall);
+    CHECK(places(filled) == 16);
+    // A home with less has more lights and blinds in the places left
     HomeSetup bare = all;
-    bare.camera = bare.media = bare.grid = bare.solar = bare.power = bare.vacuum = {};
-    CHECK(old(bare, R"([{"kind":"home"},{"kind":"more"}])").menu.size() == 1);
+    bare.camera = bare.media = bare.todo = {};
+    bare.scenes.clear();
+    CHECK(HomePage(bare, { .kind = Kind::Home }).devices.size() > 3 &&
+          places(HomePage(bare, { .kind = Kind::Home })) <= 16);
+    CHECK(HomePage(HomeSetup{}, { .kind = Kind::Home }).devices == Ids{ "clock.now" });
+    // One somebody arranged is as it was, and so is any other
+    const MenuPage mine{ .kind = Kind::Home, .devices = { "light.b" } };
+    CHECK(HomePage(all, mine) == mine && HomePage(all, { .kind = Kind::Rooms }).devices.empty());
+    // It comes back as it was kept, and what is no device is not asked about
+    HomeSetup kept = all;
+    kept.menu = { filled, { .kind = Kind::Rooms } };
+    CHECK(FromJson(JsonView::Parse(ToJson(kept))) == kept);
+    CHECK(std::ranges::none_of(kept.Entities(), IsOurs) && std::ranges::contains(kept.Entities(), "todo.shopping"));
 
     // On any page but the rooms', which follow the home
     HomeSetup setup = all;
-    setup.menu = { { .kind = Kind::Home }, { .kind = Kind::Lights }, { .kind = Kind::Own, .name = "Mine" } };
+    setup.menu = { { .kind = Kind::Rooms }, { .kind = Kind::Lights }, { .kind = Kind::Own, .name = "Mine" } };
     PutOn(setup, 0, "light.x");
-    CHECK(setup.menu[0].devices.empty() && setup.menu[0].kind == Kind::Home && DevicesOn(setup, setup.menu[0]).empty());
+    CHECK(setup.menu[0].devices.empty() && setup.menu[0].kind == Kind::Rooms &&
+          DevicesOn(setup, setup.menu[0]).empty());
     PutOn(setup, 2, "media_player.tv");
     PutOn(setup, 2, "media_player.tv");
     PutOn(setup, 2, "light.a");
@@ -2796,6 +2828,46 @@ void TestTheme()
           Home::FromHue(0.3f, 1.0f, 1.0f) == (Rgb{ 255, 255, 255 }));
 }
 
+void TestScaledPart()
+{
+    // The camera on Home, whose picture the scaler did not finish: at 12
+    // steps the last it wrote was 4 pixels by 10
+    const auto home = FitForScaler(436, 262, 624, 416);
+    CHECK(home.has_value());
+    if (home)
+    {
+        CHECK(home->steps == 13);
+    }
+    int without = 0;
+    bool fits = true;
+    bool whole = true;
+    for (int wide = 120; wide <= 1024; wide += 8)
+    {
+        for (int high = 90; high <= 600; high += 5)
+        {
+            const auto part = FitForScaler(wide, high, 640, 360);
+            if (!part)
+            {
+                ++without;
+                continue;
+            }
+            const int outWide = ScaledPart::Scaled(part->blockWide, part->steps);
+            const int outHigh = ScaledPart::Scaled(part->blockHigh, part->steps);
+            fits = fits && part->blockWide <= 640 && part->blockHigh <= 360 && outWide <= wide && outHigh <= high &&
+                   wide - outWide <= 3 && high - outHigh <= 3;
+            const int lastWide = ScaledPart::Scaled((part->blockWide - 1) % 64 + 1, part->steps);
+            const int lastHigh = ScaledPart::Scaled((part->blockHigh - 1) % 16 + 1, part->steps);
+            whole = whole && lastWide * lastHigh * 16 > 1536;
+        }
+    }
+    CHECK(fits);
+    CHECK(whole);
+    CHECK(without == 0);
+    CHECK(!FitForScaler(0, 100, 640, 360));
+    CHECK(!FitForScaler(100, 100, 0, 360));
+    CHECK(!FitForScaler(2, 2, 640, 360));
+}
+
 void TestGlaze()
 {
     std::vector<uint8_t> speckles(static_cast<size_t>(Home::kSpeckleSide) * Home::kSpeckleSide);
@@ -2963,7 +3035,8 @@ void TestFollow()
     page.name = "Favourites";
     page.devices = { "light.sofa", "light.old", "camera.door" };
     page.sizes = { { "light.old", Home::TileSize::Big }, { "light.sofa", Home::TileSize::Wide } };
-    setup.menu = { Home::MenuPage{ .kind = Home::MenuPage::Kind::Home }, page };
+    setup.menu = { Home::MenuPage{ .kind = Home::MenuPage::Kind::Home },
+                   Home::MenuPage{ .kind = Home::MenuPage::Kind::Rooms }, page };
     setup.media = "media_player.old";
     setup.camera = "camera.door";
 
@@ -3042,8 +3115,8 @@ void TestFollow()
     CHECK(heat.size() == 3 && heat.back().ids == Ids{ "climate.heater" });
     // What the home has no more leaves the pages, buttons and cards; the
     // rest of what somebody arranged stays
-    CHECK(next.menu.size() == 2 && next.menu[1].name == "Favourites");
-    CHECK(next.menu[1].devices == Ids{ "light.sofa", "camera.door" } && next.menu[1].sizes.size() == 1);
+    CHECK(next.menu.size() == 3 && next.menu[2].name == "Favourites");
+    CHECK(next.menu[2].devices == Ids{ "light.sofa", "camera.door" } && next.menu[2].sizes.size() == 1);
     CHECK(next.scenes.size() == 2 && next.scenes[0].name == "Good night" && next.scenes[1].name == "Mine");
     CHECK(next.media.empty() && next.camera == "camera.door");
     // Said again, nothing changes; written and read, it is the same
@@ -3059,12 +3132,11 @@ void TestFollow()
     CHECK(own.of == Home::MenuPage::Kind::Lights && own.devices.size() == 5);
     std::erase(own.devices, "light.sofa");
     arranged.menu.push_back(own);
-    // Which page shows a device: one of a kind, an arranged one, or none. Home
-    // is no answer
+    // Which page shows a device: one of a kind, an arranged one, or none
     CHECK(Home::PageWith(next, std::array{ Home::MenuPage{}, kind }, "light.loose") == "Lights");
     CHECK(Home::PageWith(next, std::array{ Home::MenuPage{}, own }, "light.loose") == "Lights");
     CHECK(Home::PageWith(next, std::array{ Home::MenuPage{}, own }, "light.sofa").empty());
-    CHECK(Home::PageWith(next, next.menu, "camera.door") == "Favourites");
+    CHECK(Home::PageWith(next, std::array{ next.menu[2] }, "camera.door") == "Favourites");
     CHECK(Home::Follow(arranged, list) == arranged);
     CHECK(Home::FromJson(Home::JsonView::Parse(Home::ToJson(arranged))) == arranged);
     const Home::HomeList more("deki\nA\tliving\tLiving Room\nE\tlight.sofa\tSofa lamp\tliving\t\t\n"
@@ -3074,8 +3146,8 @@ void TestFollow()
     const auto kept = Home::FromJson(Home::JsonView::Parse(
         "{\"menu\":[{\"kind\":\"own\",\"name\":\"Lights\",\"icon\":\"bulb\",\"devices\":[\"light.a\"]},"
         "{\"kind\":\"own\",\"name\":\"Mine\",\"icon\":\"star\",\"devices\":[\"light.a\"]}]}"));
-    CHECK(kept.menu.size() == 3 && kept.menu[1].of == Home::MenuPage::Kind::Lights &&
-          kept.menu[2].of == Home::MenuPage::Kind::Own);
+    CHECK(kept.menu.size() == 4 && kept.menu[2].of == Home::MenuPage::Kind::Lights &&
+          kept.menu[3].of == Home::MenuPage::Kind::Own);
 
     // What somebody will see change
     const std::vector<std::string> lines = Home::Differences(setup, next, list);
@@ -3104,7 +3176,7 @@ void TestFollow()
     CHECK(moved.rooms[1].lights == Ids{ "light.corner", "light.loose" });
     CHECK(moved.rooms[0].lights == Ids{ "light.bed", "light.sofa" } && moved.rooms[0].climate == "climate.bed");
     CHECK(moved.loose == Ids{ "camera.door" } && moved.blinds.size() == 1);
-    CHECK(moved.menu[1].devices == Ids{ "light.sofa", "camera.door" });
+    CHECK(moved.menu[2].devices == Ids{ "light.sofa", "camera.door" });
 
     // Somebody takes the corner lamp and a blind off in Edit: they stay off,
     // also when the home is read again
@@ -3133,7 +3205,7 @@ void TestFollow()
     Home::HideDevice(one, "light.loose");
     Home::HideDevice(one, "sensor.bed_t");
     CHECK(!Home::Shows(one, "light.sofa") && !Home::Shows(one, "cover.bed") && !Home::Shows(one, "light.loose"));
-    CHECK(one.hidden.size() == 4 && one.rooms[0].temperature.empty() && one.menu[1].devices.front() == "light.sofa");
+    CHECK(one.hidden.size() == 4 && one.rooms[0].temperature.empty() && one.menu[2].devices.front() == "light.sofa");
     CHECK(Home::Follow(one, list) == one);
     Home::ShowDevice(one, list, "light.sofa");
     Home::ShowDevice(one, list, "cover.bed");
@@ -3192,7 +3264,7 @@ void TestFollow()
                               "S\tshort");
     CHECK(!part.IsWhole());
     const Home::HomeSetup less = Home::Follow(next, part);
-    CHECK(less.menu[1].devices == Ids{ "light.sofa", "camera.door" } && less.camera == "camera.door");
+    CHECK(less.menu[2].devices == Ids{ "light.sofa", "camera.door" } && less.camera == "camera.door");
     CHECK(less.scenes.size() == 2);
 
     // A home where nothing has an area has no rooms: all is on its kind's page
@@ -3370,7 +3442,9 @@ void TestArranging()
     CHECK(all.size() == 5);
 
     CHECK(Pulled(TileSize::Small, 0, 0) == TileSize::Small && Pulled(TileSize::Small, 1, 0) == TileSize::Wide);
-    CHECK(Pulled(TileSize::Small, 0, 1) == TileSize::Big && Pulled(TileSize::Wide, 0, 1) == TileSize::Big);
+    CHECK(Pulled(TileSize::Small, 0, 1) == TileSize::Tall && Pulled(TileSize::Tall, 1, 0) == TileSize::Big);
+    CHECK(Pulled(TileSize::Big, -1, 0) == TileSize::Tall && Pulled(TileSize::Tall, 0, -1) == TileSize::Small);
+    CHECK(Pulled(TileSize::Small, 1, 1) == TileSize::Big && Pulled(TileSize::Wide, 0, 1) == TileSize::Big);
     CHECK(Pulled(TileSize::Wide, -1, 0) == TileSize::Small && Pulled(TileSize::Wide, 1, 0) == TileSize::Wide);
     CHECK(Pulled(TileSize::Big, 0, -1) == TileSize::Wide && Pulled(TileSize::Big, -1, -1) == TileSize::Small);
     CHECK(Pulled(TileSize::Big, 2, 2) == TileSize::Big);
@@ -3476,7 +3550,7 @@ int main()
     TestPlaces();
     TestPanelMenu();
     TestTileGrid();
-    TestOverview();
+    TestHomePage();
     TestDetails();
     TestOpenings();
     TestPainter();
@@ -3522,6 +3596,7 @@ int main()
     TestWarnings();
     TestTheme();
     TestGlaze();
+    TestScaledPart();
     std::printf("%d checks, %d failed\n", s_Checked, s_Failed);
     return s_Failed == 0 ? 0 : 1;
 }

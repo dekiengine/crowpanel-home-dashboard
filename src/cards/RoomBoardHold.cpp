@@ -252,6 +252,12 @@ void RoomBoard::UpdateHold(float seconds)
     switch (m_Hold.kind)
     {
         case Kind::Waiting:
+            if (DekiInput::InputDispatch::IsGestureClaimed())
+            {
+                // It scrolls, or it is on a bar
+                m_Hold.kind = Kind::None;
+                break;
+            }
             m_Hold.seconds += seconds;
             if (m_Hold.seconds >= (m_Page.editing ? kHoldEditing : kHoldSeconds))
             {

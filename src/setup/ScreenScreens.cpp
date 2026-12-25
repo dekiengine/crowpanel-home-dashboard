@@ -1,3 +1,5 @@
+#include "common/Compact.h"
+
 #include "setup/ScreenScreens.h"
 
 #include "Camera.h"

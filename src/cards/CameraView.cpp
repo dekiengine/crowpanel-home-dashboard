@@ -9,8 +9,8 @@ namespace
 {
 // In pixels, as in the scene (gen_scene.py)
 constexpr int kWidth = 904;
-constexpr int kHeight = 500;
-constexpr float kRound = 20.0f;
+constexpr int kHeight = 488;
+constexpr float kRound = 14.0f;
 constexpr int kShade = 64;
 }
 

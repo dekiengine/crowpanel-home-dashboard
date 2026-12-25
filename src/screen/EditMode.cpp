@@ -82,7 +82,7 @@ void EditMode::ShowRoom(bool show, const std::string& name)
     SetTextFit(m_RoomName, name);
 }
 
-void EditMode::Update(float seconds, bool free)
+void EditMode::Update(float seconds, bool free, bool header)
 {
     m_TipFor = std::max(0.0f, m_TipFor - (free ? seconds : 0.0f));
     SetShown(m_Tip, free && m_TipFor > 0.0f);
@@ -94,7 +94,7 @@ void EditMode::Update(float seconds, bool free)
         // A touch goes to all that is under the finger: not to what is behind it
         shown ? Deki2D::FocusSystem::PushScope(m_Guide, nullptr) : Deki2D::FocusSystem::PopScope(m_Guide);
     }
-    SetShown(m_Header, !m_On || !free);
+    SetShown(m_Header, header && (!m_On || !free));
 }
 
 }

@@ -96,8 +96,11 @@ void HomeLink::Change(const HomeSetup& setup)
     m_HasNews = false;
     m_Calls.clear();
     m_Job.reset();
-    m_Look.reset();
-    m_LookChanged = true;
+    for (Looked& look : m_Looks)
+    {
+        look.want.reset();
+        look.changed = true;
+    }
     // Until its devices are here
     LinkState online = LinkState::Online;
     m_State.compare_exchange_strong(online, LinkState::Connecting);
@@ -135,12 +138,10 @@ void HomeLink::TakeNext()
         {
             Say(UnsubscribeMessage(m_NextId++, m_TimeId));
         }
-        if (m_LookId != 0 && m_Looking && Subscribes(m_Looking->kind))
+        for (Looked& look : m_Looks)
         {
-            Say(UnsubscribeMessage(m_NextId++, m_LookId));
+            StopLook(look);
         }
-        m_LookId = 0;
-        m_Looking.reset();
         m_DayId = m_HoursId = m_StepsId = 0;
         m_EnergyAt = {};
         m_Tags.clear();
@@ -372,7 +373,10 @@ void HomeLink::Tend()
     if (m_SignedIn)
     {
         SendCalls();
-        SendLook();
+        for (Looked& look : m_Looks)
+        {
+            SendLook(look);
+        }
         SendWatch();
         SendMedia();
         SendNote();
@@ -426,69 +430,76 @@ void HomeLink::SetOnline()
     m_Failures = 0;
 }
 
-void HomeLink::Look(std::optional<ListAsk> ask)
+void HomeLink::Look(size_t which, std::optional<ListAsk> ask)
 {
     const std::lock_guard lock(m_Mutex);
-    if (ask != m_Look)
+    Looked& look = m_Looks[which];
+    if (ask != look.want)
     {
-        m_Look = std::move(ask);
-        m_LookChanged = true;
+        look.want = std::move(ask);
+        look.changed = true;
     }
 }
 
-void HomeLink::SendLook()
+void HomeLink::StopLook(Looked& look)
+{
+    if (look.id != 0 && look.asked && Subscribes(look.asked->kind))
+    {
+        Say(UnsubscribeMessage(m_NextId++, look.id));
+    }
+    look.id = 0;
+    look.asked.reset();
+}
+
+void HomeLink::SendLook(Looked& look)
 {
     std::optional<ListAsk> ask;
     {
         const std::lock_guard lock(m_Mutex);
-        if (!m_LookChanged)
+        if (!look.changed)
         {
             return;
         }
-        m_LookChanged = false;
-        ask = m_Look;
+        look.changed = false;
+        ask = look.want;
     }
-    if (m_LookId != 0 && m_Looking && Subscribes(m_Looking->kind))
-    {
-        Say(UnsubscribeMessage(m_NextId++, m_LookId));
-    }
-    m_LookId = 0;
-    m_Looking = std::move(ask);
-    if (!m_Looking)
+    StopLook(look);
+    look.asked = std::move(ask);
+    if (!look.asked)
     {
         return;
     }
-    if (m_Looking->kind == ListKind::Events)
+    if (look.asked->kind == ListKind::Events)
     {
         using namespace std::chrono;
         const int64_t now =
             m_ServerTime ? m_ServerTime->now + duration_cast<seconds>(Clock::now() - m_ServerAt).count()
                          : duration_cast<seconds>(system_clock::now().time_since_epoch()).count();
         // What is on now, and the next four weeks
-        m_Looking->from = IsoTime(now - 60);
-        m_Looking->to = IsoTime(now + 28 * 24 * 3600);
+        look.asked->from = IsoTime(now - 60);
+        look.asked->to = IsoTime(now + 28 * 24 * 3600);
     }
-    m_LookId = m_NextId++;
-    Say(ListMessage(m_LookId, *m_Looking));
+    look.id = m_NextId++;
+    Say(ListMessage(look.id, *look.asked));
 }
 
-void HomeLink::ReadList(const JsonView& message, bool event)
+void HomeLink::ReadList(Looked& look, const JsonView& message, bool event)
 {
-    ListAnswer answer{ .serial = m_Looking->serial };
+    ListAnswer answer{ .serial = look.asked->serial };
     if (event)
     {
         const JsonView body = message["event"];
-        answer.items = m_Looking->kind == ListKind::Events ? ReadEvents(body) : ReadItems(body);
+        answer.items = look.asked->kind == ListKind::Events ? ReadEvents(body) : ReadItems(body);
     }
     else if (!message["success"].Bool())
     {
         answer.failed = true;
-        m_LookId = 0;
+        look.id = 0;
     }
-    else if (m_Looking->kind == ListKind::Music)
+    else if (look.asked->kind == ListKind::Music)
     {
         answer.items = ReadMusic(message["result"], answer.title);
-        m_LookId = 0;
+        look.id = 0;
     }
     else
     {
@@ -496,7 +507,7 @@ void HomeLink::ReadList(const JsonView& message, bool event)
         return;
     }
     const std::lock_guard lock(m_Mutex);
-    m_News.list = std::move(answer);
+    m_News.lists.push_back(std::move(answer));
     m_HasNews = true;
 }
 
@@ -646,12 +657,18 @@ void HomeLink::ReadMessage(const JsonView& message)
         m_Entities.clear();
         m_Tags.clear();
         // Asked again on the new link
-        m_LookId = 0;
-        m_Looking.reset();
+        for (Looked& look : m_Looks)
+        {
+            look.id = 0;
+            look.asked.reset();
+        }
         m_HourlyId = m_DailyId = 0;
         {
             const std::lock_guard lock(m_Mutex);
-            m_LookChanged = m_Look.has_value();
+            for (Looked& look : m_Looks)
+            {
+                look.changed = look.want.has_value();
+            }
             m_WatchChanged = m_Watch.has_value();
         }
         Subscribe();
@@ -710,9 +727,10 @@ void HomeLink::ReadMessage(const JsonView& message)
         }
         return;
     }
-    if (id != 0 && id == m_LookId && m_Looking && (type == "event" || type == "result"))
+    const auto look = std::ranges::find_if(m_Looks, [id](const Looked& one) { return one.id == id && one.asked; });
+    if (id != 0 && look != m_Looks.end() && (type == "event" || type == "result"))
     {
-        ReadList(message, type == "event");
+        ReadList(*look, message, type == "event");
         return;
     }
     if (type == "event" && id == m_TimeId)
