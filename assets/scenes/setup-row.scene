@@ -507,6 +507,29 @@
                     "x": 27.875,
                     "y": 0.0
                   }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "CeramicLayersComponent",
+                      "properties": {
+                        "sortingOrder": -1000,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 17,
+                  "name": "Ceramic",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
                 }
               ],
               "components": [

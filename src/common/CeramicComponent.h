@@ -4,12 +4,20 @@
 // at that one's size, corners and colour, as a tile of the panel's material
 // instead of a flat face. Whatever sizes, colours or fades the shape does so
 // with the ceramic; in the editor too.
+//
+// A large tile is cut from one plate as large as the screen, where it lies when
+// its page opens, and only its corners are painted for it (Glaze.h). It is drawn
+// in layers then, by the CeramicLayersComponent on a child of its own.
+
+#include "common/Glaze.h"
 
 #include "deki-rendering/RendererComponent.h"
 
+#include <deki/Color.h>
 #include <deki/reflection/Property.h>
 
 #include <cstdint>
+#include <vector>
 
 namespace Deki2D
 {
@@ -45,10 +53,24 @@ public:
     bool GetContentVersion(uint32_t& outVersion) const override;
     bool GetDrawKey(uint64_t& outKey) const override;
 
+    // For the layers: how many there are now, none where it is painted whole,
+    // and each as RendererComponent has it for a piece
+    uint32_t LayerCount() const;
+    void LayerPlace(uint32_t index, float& outX, float& outY) const;
+    void LayerExtents(uint32_t index, float& outWidth, float& outHeight) const;
+    bool RenderLayer(uint32_t index, QuadBlit::Source& outSource, Deki::Color& outTint);
+    bool LayerVersion(uint32_t index, uint32_t& outVersion) const;
+    bool LayerKey(uint32_t index, uint64_t& outKey) const;
+
     // Paints the largest of what is not on the screen yet and has no piece, so
     // that the page it is on opens at once; false when there is none left or no
     // room. Takes up to a few frames: for when nobody is at the panel.
     static bool PaintAhead();
+
+    // Every frame: what is away now is cut anew when it is back, as it may lie
+    // somewhere else then. What stays keeps its place of the plate when it is
+    // moved.
+    static void LookAround();
 
     // A painted piece. All that look the same show the same one, and it is kept
     // for a while when nobody does: painting takes longer than a frame has.
@@ -56,10 +78,10 @@ public:
 
 private:
     Deki2D::ShapeComponent* Shape() const;
+    // Whether there is a child to draw its layers
+    bool Layered() const;
     bool OnPage() const { return pageBelow > 0 && !carved; }
     bool Bake(const Deki2D::ShapeComponent& shape);
-    // The kept piece that looks as this one has to, if there is one
-    Piece* Kept(const Deki2D::ShapeComponent& shape) const;
     void LetGo();
     // Room for `bytes` more: the pieces nobody shows go, the oldest first, and
     // then those of what is not on the screen
@@ -67,4 +89,16 @@ private:
 
     mutable Deki2D::ShapeComponent* m_Shape = nullptr;
     Piece* m_Piece = nullptr;
+    // The sides of one that is cut, and the shine on it, which others share
+    Piece* m_Frame = nullptr;
+    Piece* m_Shine = nullptr;
+    // Where on the plate it lies, once it is on the screen
+    mutable Home::GlazeSpot m_Spot{};
+    mutable bool m_Away = true;
+    mutable int8_t m_Layered = -1;
+    // What it is drawn as this frame; none for what is painted whole
+    mutable std::vector<Home::GlazeCut> m_Cuts;
+    mutable uint64_t m_CutsFor = 0;
+    // There was no memory for its pieces: it is flat
+    mutable bool m_Flat = false;
 };

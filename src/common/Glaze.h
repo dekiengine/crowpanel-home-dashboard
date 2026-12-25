@@ -3,15 +3,27 @@
 // Draws glazed ceramic: a colour with small speckles in it, a soft light from
 // the top left, a bright line where the edge turns, a darker foot and its
 // shadow. All of it is worked out, so there are no pictures to keep, and any
-// size and colour can be had. CeramicComponent puts it on the screen.
+// size and colour can be had. What is large is cut from one plate as large as
+// the screen, each where it lies, with its light laid over it.
+// CeramicComponent puts it on the screen.
 
 #include "common/Theme.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 namespace Home
 {
+
+// A place of the plate. By eights, as its dither goes.
+struct GlazeSpot
+{
+    int x = 0;
+    int y = 0;
+
+    bool operator==(const GlazeSpot&) const = default;
+};
 
 struct GlazeLook
 {
@@ -22,6 +34,9 @@ struct GlazeLook
     float round = 0.0f;
     // Which part of the speckles it has: two tiles side by side are not alike
     uint32_t seed = 0;
+    // Cut from the plate (PaintPlate), and from which place of it
+    bool cut = false;
+    GlazeSpot spot{};
     // Pressed into the ceramic rather than laid on it: what a slider runs in
     bool carved = false;
     // A carved ring, or a part of one: how thick it is in pixels, 0 for none,
@@ -56,6 +71,17 @@ struct GlazeSize
     bool operator==(const GlazeSize&) const = default;
 };
 
+// A part of that picture, from the corner of the ceramic
+struct GlazePart
+{
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+
+    bool operator==(const GlazePart&) const = default;
+};
+
 // The speckles, one byte a pixel; they repeat after this many both ways.
 inline constexpr int kSpeckleSide = 512;
 void PaintSpeckles(uint8_t* out);
@@ -63,5 +89,66 @@ void PaintSpeckles(uint8_t* out);
 // `spans`: for every row from where to where it is solid; none for a picture
 // that is solid all over. What is carved is never that.
 void PaintGlaze(const GlazeLook& look, const GlazeSize& size, const uint8_t* speckles, uint8_t* out, int16_t* spans);
+// Only that part of it, row after row; not of what is carved. What is cut has
+// no shine there.
+void PaintGlazePart(const GlazeLook& look, const GlazeSize& size, const GlazePart& part, const uint8_t* speckles,
+                    uint8_t* out);
+
+// The plate that large ceramic is cut from, in RGB565; it repeats both ways
+inline constexpr int kPlateWide = 1024;
+inline constexpr int kPlateTall = 512;
+void PaintPlate(const Rgb& colour, const uint8_t* speckles, uint16_t* out);
+
+// The light at the top left of what is cut, past which it is gone: white, and
+// how much of it (RGB565A8). Of one of a few sizes, so that tiles share it.
+struct GlazeShine
+{
+    int width = 0;
+    int height = 0;
+
+    bool operator==(const GlazeShine&) const = default;
+};
+GlazeShine ShineOf(const GlazeSize& size);
+void PaintShine(const GlazeLook& look, const GlazeShine& shine, uint8_t* out);
+
+// One of the pieces that what is cut is drawn as, the first at the bottom
+struct GlazeCut
+{
+    enum class From
+    {
+        Plate,
+        // White over all of the plate: for one lighter than the plate is
+        Wash,
+        // Painted for the one tile
+        Corners,
+        // Of all tiles of a colour: the light and the foot along the sides,
+        // and the shadow
+        Frame,
+        Shine
+    };
+    // Where on the tile
+    GlazePart area;
+    From from = From::Plate;
+    // Of the corners and the frame: where its pixels begin, and which part of
+    // the ceramic they are. One column or row stands for as many as there are.
+    size_t at = 0;
+    GlazePart painted;
+    bool through = false;
+    // From which place of it
+    int fromX = 0;
+    int fromY = 0;
+
+    size_t Bytes() const;
+};
+std::vector<GlazeCut> CutsOf(const GlazeSize& size, float round, const GlazeSpot& spot, bool washed = false);
+
+size_t CornersBytes(const GlazeSize& size, float round);
+void PaintCorners(const GlazeLook& look, const GlazeSize& size, const uint8_t* speckles, uint8_t* out);
+// The same for tiles of any size with that much below, solid or not
+size_t FrameBytes(const GlazeSize& size);
+void PaintFrame(const GlazeLook& look, const GlazeSize& size, const uint8_t* speckles, uint8_t* out);
+
+// How large one has to be at least to be cut
+int LeastCut(float round);
 
 }  // namespace Home

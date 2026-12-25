@@ -27,6 +27,8 @@ constexpr float kLeft = TileGrid::kLeft;
 constexpr float kGap = TileGrid::kGap;
 // Under the last row when there are more than fit: clear of the fade
 constexpr float kPadding = 30.0f;
+// Of the tiles' shadows below them (pageBelow in tools/gen_scene.py)
+constexpr float kShadowRoom = 10.0f;
 // One of the buttons for all, at the top right
 constexpr float kAllWidth = 108.0f;
 // How bright or how far open it is, at the top right
@@ -389,12 +391,15 @@ void RoomBoard::Lay(bool fromTop)
     board->SetWorldPosition((kLeft + width * 0.5f - kScreenWidth * 0.5f) * px,
                             (kScreenHeight * 0.5f - (top + Foot()) * 0.5f) * px);
     m_Clip->width = m_Hit->width = m_Element->width = width * px;
-    m_Clip->height = m_Hit->height = height * px;
+    m_WindowHeight = m_Hit->height = height * px;
+    // Where nothing goes on below, the last tiles' shadows show
+    m_Clip->height = m_WindowHeight + (more ? 0.0f : 2.0f * kShadowRoom * px);
     m_Element->height = TileGrid::Span(m_Grid.tileHeight, m_Grid.bands) * px;
     const int bands = (rows + m_Grid.bands - 1) / m_Grid.bands;
     // The scroll's last row can be half empty
     const float missing = static_cast<float>(bands * m_Grid.bands - rows) * (m_Grid.tileHeight + kGap) * px;
-    m_Scroll->paddingTop = 0.0f;
+    // The rows begin at the top of what shows, which is so much higher then
+    m_Scroll->paddingTop = more ? 0.0f : kShadowRoom * px;
     m_Scroll->paddingBottom = (more ? kPadding * px : 0.0f) - missing;
     m_Scroll->itemSpacing = gap;
     // What fits stays put
@@ -1164,7 +1169,7 @@ void RoomBoard::ShowRowOf(int item)
     const int band = m_Items[static_cast<size_t>(item)].cell.row / m_Grid.bands;
     const float top = static_cast<float>(band) * (m_Element->height + m_Scroll->itemSpacing);
     const float at = m_Scroll->GetScrollPosition();
-    if (top < at || top + m_Element->height > at + m_Clip->height)
+    if (top < at || top + m_Element->height > at + m_WindowHeight)
     {
         m_Scroll->ScrollToItem(band, false);
     }
@@ -1212,8 +1217,8 @@ void RoomBoard::AddWants(std::vector<LiveStills::Want>& wants) const
     {
         return;
     }
-    const float above = m_Clip->GetOwner()->GetWorldY() + m_Clip->height * 0.5f;
-    const float below = above - m_Clip->height;
+    const float above = m_Clip->GetOwner()->GetWorldY() + m_WindowHeight * 0.5f;
+    const float below = above - m_WindowHeight;
     for (const Row& row : m_Rows)
     {
         for (const Tile& tile : row.tiles)

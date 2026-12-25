@@ -120,14 +120,38 @@ class Obj:
             x, y = m(self.cx - SW / 2), m(SH / 2 - self.cy)
         # What is under an object grows and shrinks with it
         assert self.scale == 1.0 or not self.children, self.name
+        children = [c.json() for c in self.children]
+        if layered(self):
+            children.append(layers())
         return {
             'active': self.active,
-            'children': [c.json() for c in self.children],
+            'children': children,
             'components': self.components,
             'id': self.id,
             'name': self.name,
             'transform': {'rotation': self.rotation, 'scaleX': self.scale, 'scaleY': self.scale, 'x': x, 'y': y},
         }
+
+
+def layered(o):
+    """What is large enough to be cut from the plate."""
+    if len(o.components) < 2 or o.components[0]['type'] != 'CeramicComponent' or o.scale != 1.0:
+        return False
+    size = o.components[1]['properties']
+    return not o.components[0]['properties'].get('carved') and size['width'] >= m(90) and size['height'] >= m(44)
+
+
+def layers():
+    """The child that draws it then (src/common/CeramicLayersComponent.h)."""
+    return {
+        'active': True,
+        'children': [],
+        'components': [{'type': 'CeramicLayersComponent',
+                        'properties': dict(sortingOrder=-1000, alphaMode='Blend', ignoreClip=False)}],
+        'id': new_id(),
+        'name': 'Ceramic',
+        'transform': {'rotation': 0.0, 'scaleX': 1.0, 'scaleY': 1.0, 'x': 0.0, 'y': 0.0},
+    }
 
 
 TOP = []
@@ -225,6 +249,15 @@ def backdrop(name, cx, cy, w, h, order, parent=None):
     # (src/common/PlainComponent.h). For what shows through it is no quicker
     o.add('PlainComponent', sortingOrder=order, alphaMode='Blend', ignoreClip=False)
     shape(o, w, h, BG, order=order)
+    return o
+
+
+def shade_over(name, x0, y0, x1, y1, color, order, parent):
+    """Over a page, under what opens on it: filled as a backdrop is, by a child with nothing under it."""
+    o = obj(name, (x0 + x1) / 2, (y0 + y1) / 2, parent)
+    dark = obj(name + ' dark', (x0 + x1) / 2, (y0 + y1) / 2, o)
+    dark.add('PlainComponent', sortingOrder=order, alphaMode='Blend', ignoreClip=False)
+    shape(dark, x1 - x0, y1 - y0, color, order=order)
     return o
 
 
@@ -713,7 +746,7 @@ def setup_page():
     # The card is in it, not beside it: both would have a tap on the card
     ask = obj('Setup ask', SW / 2, SH / 2, page)
     ask.active = False
-    shade = rect('Setup ask shade', 0, 0, SW, SH, '#05080DD0', order=SETUP + 14, parent=ask)
+    shade = shade_over('Setup ask shade', 0, 0, SW, SH, '#05080DD0', order=SETUP + 14, parent=ask)
     button(shade, SW, SH)
     card = rect('Setup ask card', 222, 164, 802, 436, POPUP, radius=24, order=SETUP + 15, parent=shade)
     collider(card, 580, 272)
@@ -1126,7 +1159,7 @@ def weather_page():
     """The weather now, the next hours and the next days, over the page. A tap beside the card closes it."""
     page = obj('Weather page', SW / 2, SH / 2)
     page.active = False
-    shade = rect('Weather shade', 0, 0, SW, SH, '#05080DC0', order=40, parent=page)
+    shade = shade_over('Weather shade', 0, 0, SW, SH, '#05080DC0', order=40, parent=page)
     button(shade, SW, SH)
     x0, x1 = 142, 882
     card = rect('Weather card', x0, 84, x1, 584, POPUP, radius=24, order=41, parent=shade)
@@ -1303,7 +1336,7 @@ def build():
     # not beside it, as both would have a tap on the card
     guide = obj('Edit guide', SW / 2, SH / 2)
     guide.active = False
-    shade = rect('Edit guide shade', 0, 0, SW, SH, '#05080DC0', order=40, parent=guide)
+    shade = shade_over('Edit guide shade', 0, 0, SW, SH, '#05080DC0', order=40, parent=guide)
     button(shade, SW, SH)
     card = rect('Edit guide card', 222, 96, 802, 566, POPUP, radius=24, order=41, parent=shade)
     collider(card, 580, 470)
@@ -1421,7 +1454,7 @@ def build():
     GROUP[0] = None
     panel = obj('Room panel', 818, 334, page_home)
     # Under it on Home, where it lies over the tiles (TileSide)
-    shade = rect('Room shade', -100, -100, SW + 100, SH + 200, '#05080DA0', order=7, parent=panel)
+    shade = shade_over('Room shade', -100, -100, SW + 100, SH + 200, '#05080DA0', order=7, parent=panel)
     button(shade, SW + 200, SH + 300)
     shade.active = False
     card = rect('Room card', 632, 84, RIGHT, 584, CHIP, radius=16, order=8, parent=panel)

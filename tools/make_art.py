@@ -65,12 +65,21 @@ def haze():
 
 def fades():
     """White that comes in from the top, tinted in the engine as the page is:
-    over the tiles that go on below."""
+    over the tiles that go on below. The screen has few colours, and however
+    little of it there is takes a whole step of them: a line where it begins.
+    So there is more of it here and less there, and none at all at first."""
+    order = [[0]]
+    for _ in range(3):
+        order = ([[4 * v for v in row] + [4 * v + 2 for v in row] for row in order] +
+                 [[4 * v + 3 for v in row] + [4 * v + 1 for v in row] for row in order])
     for name, w in (('fade_wide', 540), ('fade_narrow', 384)):
         img = Image.new('RGBA', (w, 42), (255, 255, 255, 0))
+        px = img.load()
         for y in range(42):
-            a = round(255 * min(1.0, y / 36) ** 1.3)
-            img.paste((255, 255, 255, a), (0, y, w, y + 1))
+            a = 255 * min(1.0, y / 36) ** 1.3
+            by = min(48.0, 255 - a)
+            for x in range(w):
+                px[x, y] = (255, 255, 255, max(0, round(a + (order[y % 8][x % 8] / 64 - 0.8) * by)))
         save(img, name)
 
 

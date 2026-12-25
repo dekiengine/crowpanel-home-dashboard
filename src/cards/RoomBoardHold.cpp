@@ -293,14 +293,14 @@ void RoomBoard::Carry(float seconds)
     PlaceHeld({ m_Hold.now.x - m_Hold.on.x * m_Held.hit->width, m_Hold.now.y - m_Hold.on.y * m_Held.hit->height });
 
     const Deki::Object* window = m_Clip->GetOwner();
-    const float top = window->GetWorldY() + m_Clip->height * 0.5f;
+    const float top = window->GetWorldY() + m_WindowHeight * 0.5f;
     const float left = window->GetWorldX() - m_Clip->width * 0.5f;
     if (m_Grid.more)
     {
         const float at = m_Scroll->GetScrollPosition();
         const float by = kScrollSpeed * px * seconds;
         const bool above = m_Hold.now.y > top - kEdge * px;
-        const bool below = m_Hold.now.y < top - m_Clip->height + kEdge * px;
+        const bool below = m_Hold.now.y < top - m_WindowHeight + kEdge * px;
         if (above || below)
         {
             m_Scroll->ScrollTo(at + (below ? by : -by), false);
@@ -425,7 +425,7 @@ void RoomBoard::PlacePull()
     const Deki::Object* window = m_Clip->GetOwner();
     m_Pull->GetOwner()->SetWorldPosition(
         WholePixels(window->GetWorldX() + (corner.x + item.off.x) * px + (width - m_Clip->width) * 0.5f),
-        WholePixels(window->GetWorldY() + m_Clip->height * 0.5f + m_Scroll->GetScrollPosition() -
+        WholePixels(window->GetWorldY() + m_WindowHeight * 0.5f + m_Scroll->GetScrollPosition() -
                     (corner.y + item.off.y) * px - height * 0.5f));
 }
 
@@ -532,7 +532,7 @@ void RoomBoard::Land(float seconds)
     const Deki::Object* window = m_Clip->GetOwner();
     const Point place = PlaceOf(m_Items[static_cast<size_t>(m_Hold.item)]);
     const Point goal{ window->GetWorldX() - m_Clip->width * 0.5f + place.x * px,
-                      window->GetWorldY() + m_Clip->height * 0.5f + m_Scroll->GetScrollPosition() - place.y * px };
+                      window->GetWorldY() + m_WindowHeight * 0.5f + m_Scroll->GetScrollPosition() - place.y * px };
     m_Hold.seconds += seconds;
     Deki::Object* o = ObjectOf(m_Held.shape);
     if (!o || m_Hold.seconds > kLandMost || std::hypot(goal.x - o->GetWorldX(), goal.y - o->GetWorldY()) < 1.5f * px)

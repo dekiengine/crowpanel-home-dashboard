@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <iterator>
 #include <memory>
 #include <vector>
 
@@ -18,6 +19,12 @@ constexpr int kEdgeColumns = 5;
 // The light and the glaze change slowly: they are worked out once for so many
 // pixels, and run straight in between
 constexpr int kStep = 8;
+
+// How far in from an end the corners go: as far as the light does
+int GlazeReach(float round)
+{
+    return std::max(static_cast<int>(std::ceil(round)) + 2, kEdgeRows + 1);
+}
 
 class Dice
 {
@@ -227,7 +234,7 @@ private:
     // In less than this the light of one edge would reach the other
     static constexpr int kLeastAcross = 34;
     // As far in as the light under the edge, the foot and the corners go
-    static int ReachOf(float round) { return std::max(static_cast<int>(std::ceil(round)) + 2, kEdgeRows + 1); }
+    static int ReachOf(float round) { return GlazeReach(round); }
     bool NearSide(int x) const { return x < m_Reach || x >= m_Size.width - m_Reach; }
     bool NearEnd(int y) const { return y < m_Reach || y >= m_Size.height - m_Reach; }
 
@@ -257,6 +264,20 @@ float WindowAt(const GlazeSize& size, float x, float y)
     return 1.0f - (1.0f - first) * (1.0f - second);
 }
 
+// The same on what is cut
+float ShineAt(const GlazeShine& shine, float x, float y)
+{
+    const float dx = x / (static_cast<float>(shine.width) * 0.75f) - 1.0f / 3.0f;
+    const float dy = y / static_cast<float>(shine.height);
+    const float square = dx * dx + dy * dy;
+    if (square >= 1.0f)
+    {
+        return 0.0f;
+    }
+    const float a = std::sqrt(square);
+    return a < 0.45f ? std::lerp(0.62f, 0.30f, a / 0.45f) : 0.30f * (1.0f - (a - 0.45f) / 0.55f);
+}
+
 // About a sine, which is near enough for the glaze and much quicker
 float Wave(float angle)
 {
@@ -271,6 +292,14 @@ float GlazeAt(float x, float y, uint32_t seed)
     const float s = static_cast<float>(seed % 977u);
     return 0.9f * (Wave(x * 0.0201f + y * 0.0093f + s) + Wave(y * 0.0227f - x * 0.0071f + s * 1.7f) +
                    0.6f * Wave((x + y) * 0.0390f + s * 2.3f));
+}
+
+// The same for the plate: whole waves both ways, so that it has no seam
+float CloudAt(int x, int y)
+{
+    const float u = static_cast<float>(x & (kPlateWide - 1)) * (6.2831853f / kPlateWide);
+    const float v = static_cast<float>(y & (kPlateTall - 1)) * (6.2831853f / kPlateTall);
+    return 0.9f * (Wave(3.0f * u + v + 0.4f) + Wave(2.0f * v - u + 1.9f) + 0.6f * Wave(6.0f * u + 3.0f * v + 4.0f));
 }
 
 constexpr std::array<uint8_t, 64> kDither{
@@ -365,12 +394,14 @@ public:
           m_Size(size),
           m_Round(
               std::min({ look.round, static_cast<float>(size.width) * 0.5f, static_cast<float>(size.height) * 0.5f })),
-          m_Speckles(speckles)
+          m_Speckles(speckles),
+          m_Shine(look.cut ? ShineOf(size) : GlazeShine{})
     {
         const bool dark = IsDark(look.colour);
         // On a dark tile the light is less, and the speckles are light
         const bool night = dark && !look.button;
-        const float large = size.width > 300 && size.height > 200 ? 0.8f : 1.0f;
+        const GlazeSize lit = look.cut ? GlazeSize{ .width = m_Shine.width, .height = m_Shine.height * 2 } : size;
+        const float large = lit.width > 300 && lit.height > 200 ? 0.8f : 1.0f;
         m_Finish = { .shine = night ? 0.36f : 1.0f,
                      .window = (night ? 0.36f : 1.0f) * (look.button ? 0.62f : large),
                      .foot = night ? 0.40f : 0.18f,
@@ -389,6 +420,11 @@ public:
         // Read four at a time
         m_AtX = static_cast<int>(look.seed * 157u % kSpeckleSide) & ~3;
         m_AtY = static_cast<int>(look.seed * 311u % kSpeckleSide);
+        if (look.cut)
+        {
+            m_AtX = look.spot.x;
+            m_AtY = look.spot.y;
+        }
         m_Ground = { look.ground.r >> 3, look.ground.g >> 2, look.ground.b >> 3 };
         if (Rim::Fits(size, m_Round))
         {
@@ -398,7 +434,18 @@ public:
 
     void Paint(uint8_t* out, int16_t* spans)
     {
-        for (int y = -GlazeSize::kAbove; y < m_Size.height + m_Size.below; ++y)
+        PaintPart({ .x = -GlazeSize::kSide, .y = -GlazeSize::kAbove, .width = m_Size.Wide(), .height = m_Size.Rows() },
+                  out, spans);
+    }
+
+    // What it paints from now on is stretched along the tile.
+    void TakeStrips() { m_Strip = true; }
+
+    void PaintPart(const GlazePart& part, uint8_t* out, int16_t* spans)
+    {
+        m_FromX = part.x;
+        m_ToX = part.x + part.width;
+        for (int y = part.y; y < part.y + part.height; ++y)
         {
             if (m_Size.solid)
             {
@@ -406,9 +453,65 @@ public:
                 continue;
             }
             out = Row<false>(y, out, spans);
-            spans += 2;
+            spans = spans ? spans + 2 : nullptr;
         }
     }
+
+    // As it is far from any edge
+    void PaintInside(uint16_t* out)
+    {
+        m_FromX = 0;
+        m_ToX = m_Size.width;
+        m_Line.resize(static_cast<size_t>(m_Size.width / 2 + Stride()));
+        for (int y = 0; y < m_Size.height; ++y, out += m_Size.width)
+        {
+            Tones(y);
+            Glazed(y, m_Line.data(), false);
+            std::memcpy(out, m_Line.data(), static_cast<size_t>(m_Size.width) * 2);
+        }
+    }
+
+    // Its light and its foot alone, to lay over it
+    void PaintLight(const GlazePart& part, uint8_t* out) const
+    {
+        for (int y = part.y; y < part.y + part.height; ++y)
+        {
+            for (int x = part.x; x < part.x + part.width; ++x, out += 3)
+            {
+                const Tone light = EdgeOf(x, y).light;
+                const int32_t all = std::max<int32_t>(65536 - light.keep, 1);
+                const auto of = [&](int most)
+                { return std::min(static_cast<int>((int64_t{ light.white } * most + all / 2) / all), most); };
+                const auto colour = static_cast<uint16_t>(of(31) << 11 | of(63) << 5 | of(31));
+                std::memcpy(out, &colour, 2);
+                out[2] = static_cast<uint8_t>(std::min<int32_t>((all * 255 + 32768) / 65536, 255));
+            }
+        }
+    }
+
+    // White laid over a screen of few colours would show rings: it is a little
+    // more here and less there, as a dither is
+    void PaintShine(const GlazeShine& shine, uint8_t* out)
+    {
+        m_Shine = shine;
+        const int light = (m_Look.colour.r + m_Look.colour.g + m_Look.colour.b) / 3;
+        const float most = std::min(6.4f / static_cast<float>(255 - std::min(light, 254)), 0.25f);
+        for (int y = 0; y < m_Shine.height; ++y)
+        {
+            for (int x = 0; x < m_Shine.width; ++x)
+            {
+                float white = ShineAt(m_Shine, static_cast<float>(x), static_cast<float>(y)) * m_Finish.window;
+                const int by = kDither[static_cast<size_t>((7 - (x & 7)) * 8 + (y & 7))];
+                white += (static_cast<float>(by) - 31.5f) / 64.0f * std::min(most, 2.0f * white);
+                const float covers = static_cast<float>(EdgeOf(x, y).covers);
+                out[0] = out[1] = 0xFF;
+                out[2] = static_cast<uint8_t>(std::clamp(white, 0.0f, 1.0f) * covers + 0.5f);
+                out += 3;
+            }
+        }
+    }
+
+    void NoShine() { m_Shine = {}; }
 
 private:
     // A colour laid over the ground. The ground alone stays just what it is, or
@@ -422,6 +525,17 @@ private:
                                      mix(m_Ground[2], colour & 31));
     }
 
+    // A soft shadow on a screen of few colours would have rings, and a hard
+    // end: however little of it there is, it takes a whole step of the screen's.
+    // So it is a whole number of those steps, more here and fewer there. A
+    // strip that is stretched has the same number all along.
+    uint8_t Dithered(uint8_t shadow, int x, int y) const
+    {
+        constexpr int kStep = 10;
+        const int by = m_Strip ? 32 : kDither[static_cast<size_t>((7 - (x & 7)) * 8 + (y & 7))];
+        return static_cast<uint8_t>((shadow + by * kStep / 64) / kStep * kStep);
+    }
+
     Rim::Place EdgeOf(int x, int y) const
     {
         return m_Rim ? m_Rim->At(m_Size, x, y) : Rim::PlaceAt(m_Size, m_Round, m_Finish, x, y);
@@ -429,6 +543,12 @@ private:
 
     Tone ToneAt(float x, float y) const
     {
+        if (m_Look.cut)
+        {
+            const float shine = m_Shine.width > 0 ? ShineAt(m_Shine, x, y) * m_Finish.window : 0.0f;
+            const float cloud = CloudAt(static_cast<int>(x) + m_AtX, static_cast<int>(y) + m_AtY);
+            return ToneFrom((1.0f + m_Vary * cloud) * (1.0f - shine), shine);
+        }
         const float white = WindowAt(m_Size, x, y) * m_Finish.window;
         return ToneFrom((1.0f + m_Vary * GlazeAt(x, y, m_Look.seed)) * (1.0f - white), white);
     }
@@ -443,7 +563,7 @@ private:
         }
         const auto fill = [this](std::array<Tone, kMostSteps>& tones, int at)
         {
-            for (int i = 0; i <= Steps(); ++i)
+            for (int i = FirstStep(); i <= Steps(); ++i)
             {
                 tones[static_cast<size_t>(i)] =
                     ToneAt(static_cast<float>(i * Stride()), static_cast<float>(at * kStep));
@@ -462,7 +582,9 @@ private:
     }
 
     int Stride() const { return 1 << m_StrideBits; }
-    int Steps() const { return (m_Size.width + Stride() - 1) >> m_StrideBits; }
+    // Of the part that is painted, the first and the last
+    int FirstStep() const { return std::clamp(m_FromX, 0, m_Size.width - 1) >> m_StrideBits; }
+    int Steps() const { return (std::clamp(m_ToX, 1, m_Size.width) + Stride() - 1) >> m_StrideBits; }
 
     // The tones along row `y`, without the edge's light
     void Tones(int y)
@@ -470,7 +592,7 @@ private:
         Prepare(y / kStep);
         const int down = y % kStep;
         const auto mix = [down](int32_t over, int32_t under) { return over + (under - over) * down / kStep; };
-        for (size_t i = 0; i <= static_cast<size_t>(Steps()); ++i)
+        for (size_t i = static_cast<size_t>(FirstStep()); i <= static_cast<size_t>(Steps()); ++i)
         {
             const Tone& over = m_Over[i];
             const Tone& under = m_Under[i];
@@ -493,22 +615,25 @@ private:
 
     // The row as it is with no edges, four pixels of one tone at a time. A few
     // more than its width are written.
-    void Glazed(int y, uint32_t* out)
+    void Glazed(int y, uint32_t* out, bool edges)
     {
         const int stride = Stride();
         const int parts = m_StrideBits - 2;
-        const int width = m_Size.width;
+        const int first = FirstStep();
+        const int last = Steps();
+        out += first * stride / 2;
         const uint8_t* speckles = m_Speckles + static_cast<size_t>((y + m_AtY) & (kSpeckleSide - 1)) * kSpeckleSide;
         const auto& dithered = kDithered[static_cast<size_t>(y & 7)];
         const uint8_t* dither = &kDither[static_cast<size_t>(y & 7) * 8];
         // Under the edge the whole row is as light as its middle
-        const bool edge = y < kEdgeRows || y >= m_Size.height - kEdgeRows;
-        const Tone light = edge ? EdgeOf(width / 2, y).light : Tone{};
+        const bool edge = edges && (y < kEdgeRows || y >= m_Size.height - kEdgeRows);
+        const Tone light = edge ? EdgeOf(m_Size.width / 2, y).light : Tone{};
         const int32_t red = m_Ramp[0].r >> 10;
         const int32_t green = m_Ramp[0].g >> 10;
         const int32_t blue = m_Ramp[0].b >> 10;
-        Tone from = edge ? Lit(m_Row[0], light) : m_Row[0];
-        for (int x = 0, i = 1; x < width; ++i)
+        const Tone& start = m_Row[static_cast<size_t>(first)];
+        Tone from = edge ? Lit(start, light) : start;
+        for (int x = first * stride, i = first + 1; i <= last; ++i)
         {
             const Tone& next = m_Row[static_cast<size_t>(i)];
             const Tone to = edge ? Lit(next, light) : next;
@@ -566,10 +691,10 @@ private:
         {
             m_Line.resize(static_cast<size_t>(width / 2 + Stride()));
             Tones(y);
-            Glazed(y, m_Line.data());
+            Glazed(y, m_Line.data(), true);
         }
         const uint8_t shadow = on ? 0 : EdgeOf(width / 2, y).all;
-        int x = -side;
+        int x = m_FromX;
         const auto put = [&](uint16_t colour, uint8_t covers)
         {
             if constexpr (Solid)
@@ -588,12 +713,12 @@ private:
                 out += 3;
             }
         };
-        for (; x < width + side; ++x)
+        for (; x < m_ToX; ++x)
         {
             const bool middle = x >= near && x < width - near;
             if (middle && on)
             {
-                const int end = width - near;
+                const int end = std::min(width - near, m_ToX);
                 const auto* line = reinterpret_cast<const uint8_t*>(m_Line.data()) + static_cast<size_t>(x) * 2;
                 if constexpr (Solid)
                 {
@@ -616,13 +741,13 @@ private:
             }
             if (middle)
             {
-                put(kShadow, shadow);
+                put(kShadow, Solid ? shadow : Dithered(shadow, x, y));
                 continue;
             }
             const Rim::Place edge = EdgeOf(x, y);
             if (edge.covers == 0)
             {
-                put(kShadow, edge.all);
+                put(kShadow, Solid ? edge.all : Dithered(edge.all, x, y));
                 continue;
             }
             put(PixelAt(x, y, edge.light), edge.all);
@@ -632,7 +757,7 @@ private:
                 last = x;
             }
         }
-        if constexpr (!Solid)
+        if (span)
         {
             span[0] = static_cast<int16_t>(last >= first ? first + side : 0);
             span[1] = static_cast<int16_t>(last >= first ? last + 1 + side : 0);
@@ -642,6 +767,7 @@ private:
 
     // Tones along a row: one every kStep pixels up to a tile as wide as the screen
     static constexpr int kMostSteps = 132;
+    bool m_Strip = false;
     // #2A1C10
     static constexpr uint16_t kShadow = 0x2A >> 3 << 11 | 0x1C >> 2 << 5 | 0x10 >> 3;
 
@@ -651,11 +777,15 @@ private:
     // None for one too small to have all of it
     std::shared_ptr<const Rim> m_Rim;
     const uint8_t* m_Speckles = nullptr;
+    GlazeShine m_Shine{};
     Finish m_Finish{};
     std::array<Fine, kRamp> m_Ramp{};
     float m_Vary = 0.0f;
     // In the screen's own steps
     std::array<int, 3> m_Ground{};
+    // What is painted of each row
+    int m_FromX = 0;
+    int m_ToX = 0;
     int m_AtX = 0;
     int m_AtY = 0;
     int m_Band = -2;
@@ -825,6 +955,224 @@ void PaintGlaze(const GlazeLook& look, const GlazeSize& size, const uint8_t* spe
         return;
     }
     Glazer(look, size, speckles).Paint(out, spans);
+}
+
+void PaintGlazePart(const GlazeLook& look, const GlazeSize& size, const GlazePart& part, const uint8_t* speckles,
+                    uint8_t* out)
+{
+    Glazer glazer(look, size, speckles);
+    glazer.NoShine();
+    glazer.PaintPart(part, out, nullptr);
+}
+
+void PaintPlate(const Rgb& colour, const uint8_t* speckles, uint16_t* out)
+{
+    const GlazeSize size{ .width = kPlateWide, .height = kPlateTall, .solid = true };
+    const GlazeLook look{ .colour = colour, .cut = true };
+    Glazer glazer(look, size, speckles);
+    glazer.NoShine();
+    glazer.PaintInside(out);
+}
+
+GlazeShine ShineOf(const GlazeSize& size)
+{
+    const int most = size.width > 700 && size.height <= 90 ? 640 : size.width > 330 ? 384 : 200;
+    return { std::min(size.width & ~7, most), size.height > 180 ? 144 : size.height > 90 ? 80 : 40 };
+}
+
+void PaintShine(const GlazeLook& look, const GlazeShine& shine, uint8_t* out)
+{
+    // Of any tile that has that one
+    const GlazeSize size{ .width = shine.width, .height = shine.height == 144 ? 288 : shine.height * 2 };
+    Glazer(look, size, nullptr).PaintShine(shine, out);
+}
+
+namespace
+{
+// The frame is that of a tile larger than any
+constexpr int kFrameLong = 1024;
+constexpr int kFrameTall = 600;
+constexpr int kFrameFrom = 64;
+constexpr GlazeSize FrameSize(const GlazeSize& of)
+{
+    return { .width = kFrameLong + 2 * kFrameFrom,
+             .height = kFrameTall + 2 * kFrameFrom,
+             .below = of.below,
+             .solid = of.solid };
+}
+
+// The top, the bottom, the left and the right of it
+using Sides = std::array<GlazeCut, 4>;
+
+size_t After(const GlazeCut& cut)
+{
+    // At even places
+    return (cut.at + cut.Bytes() + 3) & ~static_cast<size_t>(3);
+}
+
+Sides Placed(const std::array<GlazePart, 4>& parts, GlazeCut::From from, bool through, size_t at)
+{
+    Sides sides;
+    for (size_t i = 0; i < sides.size(); ++i)
+    {
+        sides[i] = { .area = {}, .from = from, .at = at, .painted = parts[i], .through = through };
+        at = After(sides[i]);
+    }
+    return sides;
+}
+
+Sides LightsOf(const GlazeSize& of)
+{
+    const auto [w, h, below, solid] = FrameSize(of);
+    return Placed({ GlazePart{ kFrameFrom, 0, 1, kEdgeRows }, GlazePart{ kFrameFrom, h - kEdgeRows, 1, kEdgeRows },
+                    GlazePart{ 0, kFrameFrom, kEdgeColumns, 1 },
+                    GlazePart{ w - kEdgeColumns, kFrameFrom, kEdgeColumns, 1 } },
+                  GlazeCut::From::Frame, true, 0);
+}
+
+Sides ShadowsOf(const GlazeSize& of)
+{
+    const auto [w, h, below, solid] = FrameSize(of);
+    const int side = GlazeSize::kSide;
+    const int above = GlazeSize::kAbove;
+    // On the page it has a dither, and so all of its length
+    const int wide = solid ? kFrameLong : 1;
+    const int tall = solid ? kFrameTall : 1;
+    return Placed({ GlazePart{ kFrameFrom, -above, wide, above }, GlazePart{ kFrameFrom, h, wide, below },
+                    GlazePart{ -side, kFrameFrom, side, tall }, GlazePart{ w, kFrameFrom, side, tall } },
+                  GlazeCut::From::Frame, !solid, After(LightsOf(of).back()));
+}
+
+Sides CornersOf(const GlazeSize& size, float round)
+{
+    const int w = size.width;
+    const int h = size.height;
+    const int reach = GlazeReach(round);
+    const int side = GlazeSize::kSide;
+    const int above = GlazeSize::kAbove;
+    Sides corners = Placed({ GlazePart{ -side, -above, side + reach, above + reach },
+                             GlazePart{ w - reach, -above, reach + side, above + reach },
+                             GlazePart{ -side, h - reach, side + reach, reach + size.below },
+                             GlazePart{ w - reach, h - reach, reach + side, reach + size.below } },
+                           GlazeCut::From::Corners, !size.solid, 0);
+    for (GlazeCut& corner : corners)
+    {
+        corner.area = corner.painted;
+    }
+    return corners;
+}
+
+// `area` of a tile from the plate, which goes on at its other end
+void CutPlate(std::vector<GlazeCut>& cuts, const GlazePart& area, const GlazeSpot& spot)
+{
+    for (int y = area.y; y < area.y + area.height;)
+    {
+        const int fromY = (y + spot.y) & (kPlateTall - 1);
+        const int tall = std::min(area.y + area.height - y, kPlateTall - fromY);
+        for (int x = area.x; x < area.x + area.width;)
+        {
+            const int fromX = (x + spot.x) & (kPlateWide - 1);
+            const int wide = std::min(area.x + area.width - x, kPlateWide - fromX);
+            cuts.push_back({ .area = { x, y, wide, tall }, .painted = {}, .fromX = fromX, .fromY = fromY });
+            x += wide;
+        }
+        y += tall;
+    }
+}
+}  // namespace
+
+size_t GlazeCut::Bytes() const
+{
+    return static_cast<size_t>(painted.width) * static_cast<size_t>(painted.height) * (through ? 3 : 2);
+}
+
+int LeastCut(float round)
+{
+    return 2 * GlazeReach(round) + 8;
+}
+
+std::vector<GlazeCut> CutsOf(const GlazeSize& size, float round, const GlazeSpot& spot, bool washed)
+{
+    std::vector<GlazeCut> cuts;
+    const int w = size.width;
+    const int h = size.height;
+    const int reach = GlazeReach(round);
+    const int across = w - 2 * reach;
+    const int inside = h - 2 * reach;
+    if (size.solid)
+    {
+        // The corners are laid over it
+        CutPlate(cuts, { 0, 0, w, h }, spot);
+    }
+    else
+    {
+        CutPlate(cuts, { reach, 0, across, reach }, spot);
+        CutPlate(cuts, { 0, reach, w, inside }, spot);
+        CutPlate(cuts, { reach, h - reach, across, reach }, spot);
+    }
+    if (washed)
+    {
+        const size_t plates = cuts.size();
+        for (size_t i = 0; i < plates; ++i)
+        {
+            cuts.push_back({ .area = cuts[i].area, .from = GlazeCut::From::Wash, .painted = {} });
+        }
+    }
+    std::ranges::copy(CornersOf(size, round), std::back_inserter(cuts));
+    const auto lay = [&](Sides sides, const std::array<GlazePart, 4>& areas)
+    {
+        for (size_t i = 0; i < sides.size(); ++i)
+        {
+            sides[i].area = areas[i];
+            // So that its dither goes on where that of the corner ends
+            sides[i].fromX = sides[i].painted.width > areas[i].width ? reach & 7 : 0;
+            sides[i].fromY = sides[i].painted.height > areas[i].height ? reach & 7 : 0;
+            cuts.push_back(sides[i]);
+        }
+    };
+    const int side = GlazeSize::kSide;
+    const int above = GlazeSize::kAbove;
+    lay(ShadowsOf(size), { GlazePart{ reach, -above, across, above }, GlazePart{ reach, h, across, size.below },
+                           GlazePart{ -side, reach, side, inside }, GlazePart{ w, reach, side, inside } });
+    lay(LightsOf(size),
+        { GlazePart{ reach, 0, across, kEdgeRows }, GlazePart{ reach, h - kEdgeRows, across, kEdgeRows },
+          GlazePart{ 0, reach, kEdgeColumns, inside }, GlazePart{ w - kEdgeColumns, reach, kEdgeColumns, inside } });
+    const GlazeShine shine = ShineOf(size);
+    cuts.push_back({ .area = { 0, 0, shine.width, shine.height }, .from = GlazeCut::From::Shine, .painted = {} });
+    return cuts;
+}
+
+size_t CornersBytes(const GlazeSize& size, float round)
+{
+    return After(CornersOf(size, round).back());
+}
+
+void PaintCorners(const GlazeLook& look, const GlazeSize& size, const uint8_t* speckles, uint8_t* out)
+{
+    for (const GlazeCut& corner : CornersOf(size, look.round))
+    {
+        PaintGlazePart(look, size, corner.painted, speckles, out + corner.at);
+    }
+}
+
+size_t FrameBytes(const GlazeSize& size)
+{
+    return After(ShadowsOf(size).back());
+}
+
+void PaintFrame(const GlazeLook& look, const GlazeSize& size, const uint8_t* speckles, uint8_t* out)
+{
+    const GlazeSize frame = FrameSize(size);
+    Glazer glazer(look, frame, speckles);
+    for (const GlazeCut& light : LightsOf(size))
+    {
+        glazer.PaintLight(light.painted, out + light.at);
+    }
+    glazer.TakeStrips();
+    for (const GlazeCut& shadow : ShadowsOf(size))
+    {
+        glazer.PaintPart(shadow.painted, out + shadow.at, nullptr);
+    }
 }
 
 }  // namespace Home

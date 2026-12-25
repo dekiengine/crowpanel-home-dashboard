@@ -420,6 +420,8 @@ private:
 
     Deki2D::ScrollComponent* m_Scroll = nullptr;
     Deki2D::ClipComponent* m_Clip = nullptr;
+    // Of the window the tiles are in, without the shadows below it
+    float m_WindowHeight = 0.0f;
     Deki2D::ScrollElement* m_Element = nullptr;
     DekiInput::InputCollider* m_Hit = nullptr;
     std::vector<Row> m_Rows;

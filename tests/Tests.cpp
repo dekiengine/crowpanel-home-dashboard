@@ -38,6 +38,8 @@
 #include "live/LiveThings.h"
 #include "live/ScaledPart.h"
 
+#include <fstream>
+#include <cstdlib>
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -2910,17 +2912,138 @@ void TestGlaze()
                 const uint16_t is = at(flat, i * 2);
                 const float covers = static_cast<float>(out[i * 3 + 2]) / 255.0f;
                 const uint16_t over = at(out, i * 3);
+                // Of the see-through one's shadow there is a whole step of the
+                // screen's or none (10 of 255): the other has what is between
+                constexpr uint16_t kShadow = 0x2A >> 3 << 11 | 0x1C >> 2 << 5 | 0x10 >> 3;
+                const float step = over == kShadow ? 10.0f / 255.0f : 0.0f;
                 const auto near = [&](int shift, int mask)
                 {
+                    const float between = step * static_cast<float>(kPage >> shift & mask);
                     const float want = std::lerp(static_cast<float>(kPage >> shift & mask),
                                                  static_cast<float>(over >> shift & mask), covers);
-                    return std::fabs(static_cast<float>(is >> shift & mask) - want) <= 1.1f;
+                    return std::fabs(static_cast<float>(is >> shift & mask) - want) <= 1.1f + between;
                 };
                 wrong += covers >= 1.0f ? is != over : !near(11, 31) || !near(5, 63) || !near(0, 31);
             }
         }
         CHECK(wrong == 0);
         CHECK(at(flat, onPage.Bytes() - 2) == kPage);
+    }
+}
+
+// A large tile as its pieces, laid over each other, is what it is painted whole
+void TestGlazeCuts()
+{
+    std::vector<uint8_t> speckles(static_cast<size_t>(Home::kSpeckleSide) * Home::kSpeckleSide);
+    Home::PaintSpeckles(speckles.data());
+    // As the screen has them: 0 to 31, 63 and 31
+    using Steps = std::array<int, 3>;
+    const auto steps = [](const uint8_t* at)
+    {
+        const int all = at[0] | at[1] << 8;
+        return Steps{ all >> 11, all >> 5 & 63, all & 31 };
+    };
+    const auto lay = [](Steps& under, const Steps& over, int covers)
+    {
+        for (size_t i = 0; i < under.size(); ++i)
+        {
+            under[i] = (under[i] * (255 - covers) + over[i] * covers + 127) / 255;
+        }
+    };
+    const Home::Rgb page{ 0xC6, 0xB6, 0xA4 };
+    for (const Home::Rgb& colour : { Home::Rgb{ 0xE8, 0xD6, 0xB4 }, Home::Rgb{ 0x26, 0x29, 0x30 } })
+    {
+        std::vector<uint16_t> plate(static_cast<size_t>(Home::kPlateWide) * Home::kPlateTall);
+        Home::PaintPlate(colour, speckles.data(), plate.data());
+        for (const Home::GlazeSize& size :
+             { Home::GlazeSize{ .width = 452, .height = 278, .below = 10, .solid = true },
+               Home::GlazeSize{ .width = 219, .height = 145, .below = 10, .solid = true },
+               Home::GlazeSize{ .width = 104, .height = 132, .below = 8, .solid = true },
+               Home::GlazeSize{ .width = 944, .height = 56, .below = 5, .solid = true },
+               Home::GlazeSize{ .width = 740, .height = 500 }, Home::GlazeSize{ .width = 692, .height = 118 } })
+        {
+            const Home::GlazeSpot spot{ .x = 88, .y = 304 };
+            const Home::GlazeLook look{ .colour = colour, .round = 20.0f, .cut = true, .spot = spot, .ground = page };
+            const size_t own = static_cast<size_t>(size.PixelBytes());
+            std::vector<uint8_t> whole(size.Bytes());
+            std::vector<int16_t> spans(static_cast<size_t>(size.Rows()) * 2);
+            Home::PaintGlaze(look, size, speckles.data(), whole.data(), size.solid ? nullptr : spans.data());
+            std::vector<uint8_t> corners(Home::CornersBytes(size, look.round));
+            Home::PaintCorners(look, size, speckles.data(), corners.data());
+            std::vector<uint8_t> frame(Home::FrameBytes(size));
+            Home::PaintFrame(look, size, speckles.data(), frame.data());
+            const Home::GlazeShine shine = Home::ShineOf(size);
+            CHECK(shine.width <= size.width && shine.height <= size.height);
+            std::vector<uint8_t> white(static_cast<size_t>(shine.width) * static_cast<size_t>(shine.height) * 3);
+            Home::PaintShine(look, shine, white.data());
+
+            bool within = true;
+            const Steps ground{ page.r >> 3, page.g >> 2, page.b >> 3 };
+            std::vector<Steps> made(static_cast<size_t>(size.Wide()) * static_cast<size_t>(size.Rows()), ground);
+            for (const Home::GlazeCut& cut : Home::CutsOf(size, look.round, spot))
+            {
+                using From = Home::GlazeCut::From;
+                for (int y = 0; y < cut.area.height; ++y)
+                {
+                    for (int x = 0; x < cut.area.width; ++x)
+                    {
+                        Steps& at = made[static_cast<size_t>(cut.area.y + y + Home::GlazeSize::kAbove) *
+                                             static_cast<size_t>(size.Wide()) +
+                                         static_cast<size_t>(cut.area.x + x + Home::GlazeSize::kSide)];
+                        const int fromX = cut.fromX + (cut.painted.width == 1 ? 0 : x);
+                        const int fromY = cut.fromY + (cut.painted.height == 1 ? 0 : y);
+                        if (cut.from == From::Plate)
+                        {
+                            within = within && fromX < Home::kPlateWide && fromY < Home::kPlateTall;
+                            at = steps(reinterpret_cast<const uint8_t*>(
+                                &plate[static_cast<size_t>(fromY * Home::kPlateWide + fromX)]));
+                            continue;
+                        }
+                        if (cut.from == From::Shine)
+                        {
+                            lay(at, { 31, 63, 31 }, white[static_cast<size_t>(fromY * shine.width + fromX) * 3 + 2]);
+                            continue;
+                        }
+                        const auto& of = cut.from == From::Corners ? corners : frame;
+                        const size_t bytes = cut.through ? 3 : 2;
+                        const uint8_t* from =
+                            &of[cut.at + static_cast<size_t>(fromY * cut.painted.width + fromX) * bytes];
+                        lay(at, steps(from), cut.through ? from[2] : 255);
+                    }
+                }
+            }
+            CHECK(within);
+            int most = 0;
+            int64_t off = 0;
+            for (size_t i = 0; i < made.size(); ++i)
+            {
+                Steps want = ground;
+                lay(want, steps(&whole[i * own]), size.solid ? 255 : whole[i * own + 2]);
+                for (size_t c = 0; c < want.size(); ++c)
+                {
+                    // Of 63 each
+                    const int by = std::abs(want[c] - made[i][c]) * (c == 1 ? 1 : 2);
+                    most = std::max(most, by);
+                    off += by;
+                }
+            }
+            CHECK(most <= 8);
+            CHECK(off < static_cast<int64_t>(made.size()) * 3 / 2);
+            if (const char* folder = std::getenv("GLAZE_CUTS"))
+            {
+                std::printf("%dx%d: %d at most, %.3f\n", size.width, size.height, most,
+                            static_cast<double>(off) / static_cast<double>(made.size() * 3));
+                const std::string name = std::string(folder) + "/" + std::to_string(size.width) +
+                                         (colour.r < 128 ? "_dark" : "_sand") + ".ppm";
+                std::ofstream file(name, std::ios::binary);
+                file << "P6 " << size.Wide() << " " << size.Rows() << " 255\n";
+                for (const Steps& s : made)
+                {
+                    file.put(static_cast<char>(s[0] * 255 / 31)).put(static_cast<char>(s[1] * 255 / 63));
+                    file.put(static_cast<char>(s[2] * 255 / 31));
+                }
+            }
+        }
     }
 }
 
@@ -3629,6 +3752,7 @@ int main()
     TestWarnings();
     TestTheme();
     TestGlaze();
+    TestGlazeCuts();
     TestScaledPart();
     std::printf("%d checks, %d failed\n", s_Checked, s_Failed);
     return s_Failed == 0 ? 0 : 1;

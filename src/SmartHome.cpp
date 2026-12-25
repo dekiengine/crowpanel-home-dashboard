@@ -731,6 +731,7 @@ void SmartHome::Update()
     m_Header.Update(Deki::Time::GetDeltaTimeF() * 0.001f, m_Clock, m_WifiPage);
     // Last: it lights what is held over the colours set this frame
     m_Touch.Update(seconds);
+    CeramicComponent::LookAround();
     // One at a time while nobody is at the panel: a large one takes a few frames
     m_AheadIn -= seconds;
     if (m_HasHome && m_Idle > 1.5f && m_AheadIn <= 0.0f)

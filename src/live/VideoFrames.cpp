@@ -1,5 +1,6 @@
 #include "live/VideoFrames.h"
 
+#include "common/Style.h"
 #include "live/ScaledPart.h"
 
 #include <deki/LogSystem.h>
@@ -128,10 +129,19 @@ public:
     }
 };
 
+// So many 32nds of it, and the rest of the tile it lies on
+uint16_t Mixed(uint16_t colour, int covers)
+{
+    const Deki::Color tile = kChip;
+    const auto mix = [covers](int over, int under) { return (over * covers + under * (32 - covers) + 16) >> 5; };
+    return static_cast<uint16_t>(mix(colour >> 11, tile.r >> 3) << 11 | mix(colour >> 5 & 63, tile.g >> 2) << 5 |
+                                 mix(colour & 31, tile.b >> 3));
+}
+
 // Its corners are not drawn: a key colour there, and for the renderer which
-// of each row is picture (Sprite::chromaRowSpans). Their edge is a pixel's
-// step, not a soft one: a soft edge is a third byte for every pixel, which
-// the processor would have to write for each picture.
+// of each row is picture (Sprite::chromaRowSpans). A soft edge is a third byte
+// for every pixel, which the processor would have to write for each picture:
+// instead the few pixels of the edge are mixed with the tile they lie on.
 void RoundCorners(Deki2D::Sprite& sprite, float round)
 {
     const int width = sprite.width;
@@ -148,11 +158,21 @@ void RoundCorners(Deki2D::Sprite& sprite, float round)
         int first = 0;
         if (y < corner || y >= height - corner)
         {
-            while (first < corner && Rounded(first, y, width, height, round) < 0.5f)
+            uint16_t* row = pixels + static_cast<size_t>(y) * width;
+            while (first < corner && Rounded(first, y, width, height, round) < 0.06f)
             {
                 ++first;
             }
-            uint16_t* row = pixels + static_cast<size_t>(y) * width;
+            for (int x = first; x < corner; ++x)
+            {
+                const int covers = static_cast<int>(Rounded(x, y, width, height, round) * 32.0f + 0.5f);
+                if (covers >= 32)
+                {
+                    break;
+                }
+                row[x] = Mixed(row[x], covers);
+                row[width - 1 - x] = Mixed(row[width - 1 - x], covers);
+            }
             std::fill(row, row + first, kKey);
             std::fill(row + width - first, row + width, kKey);
         }

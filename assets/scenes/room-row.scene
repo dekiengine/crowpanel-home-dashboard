@@ -1023,6 +1023,29 @@
                     "x": 4.75,
                     "y": -4.0
                   }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "CeramicLayersComponent",
+                      "properties": {
+                        "sortingOrder": -1000,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 219,
+                  "name": "Ceramic",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
                 }
               ],
               "components": [
@@ -2096,6 +2119,29 @@
                     "scaleY": 0.5,
                     "x": 4.75,
                     "y": -4.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "CeramicLayersComponent",
+                      "properties": {
+                        "sortingOrder": -1000,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 220,
+                  "name": "Ceramic",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
                   }
                 }
               ],
@@ -3171,6 +3217,29 @@
                     "x": 4.75,
                     "y": -4.0
                   }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "CeramicLayersComponent",
+                      "properties": {
+                        "sortingOrder": -1000,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 221,
+                  "name": "Ceramic",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
                 }
               ],
               "components": [
@@ -4244,6 +4313,29 @@
                     "scaleY": 0.5,
                     "x": 4.75,
                     "y": -4.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "CeramicLayersComponent",
+                      "properties": {
+                        "sortingOrder": -1000,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 222,
+                  "name": "Ceramic",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
                   }
                 }
               ],
@@ -5319,6 +5411,29 @@
                     "x": 4.75,
                     "y": -4.0
                   }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "CeramicLayersComponent",
+                      "properties": {
+                        "sortingOrder": -1000,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 223,
+                  "name": "Ceramic",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
                 }
               ],
               "components": [
@@ -6392,6 +6507,29 @@
                     "scaleY": 0.5,
                     "x": 4.75,
                     "y": -4.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "CeramicLayersComponent",
+                      "properties": {
+                        "sortingOrder": -1000,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 224,
+                  "name": "Ceramic",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
                   }
                 }
               ],
@@ -7467,6 +7605,29 @@
                     "x": 4.75,
                     "y": -4.0
                   }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "CeramicLayersComponent",
+                      "properties": {
+                        "sortingOrder": -1000,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 225,
+                  "name": "Ceramic",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
                 }
               ],
               "components": [
@@ -8540,6 +8701,29 @@
                     "scaleY": 0.5,
                     "x": 4.75,
                     "y": -4.0
+                  }
+                },
+                {
+                  "active": true,
+                  "children": [],
+                  "components": [
+                    {
+                      "type": "CeramicLayersComponent",
+                      "properties": {
+                        "sortingOrder": -1000,
+                        "alphaMode": "Blend",
+                        "ignoreClip": false
+                      }
+                    }
+                  ],
+                  "id": 226,
+                  "name": "Ceramic",
+                  "transform": {
+                    "rotation": 0.0,
+                    "scaleX": 1.0,
+                    "scaleY": 1.0,
+                    "x": 0.0,
+                    "y": 0.0
                   }
                 }
               ],
