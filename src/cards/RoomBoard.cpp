@@ -638,6 +638,20 @@ void RoomBoard::Pick(int tile)
     m_Events.picked(tile);
 }
 
+void RoomBoard::PickDevice(std::string_view id)
+{
+    // Not the lights of the room as one, which begin with one of them
+    const auto here = std::ranges::find_if(
+        m_Items, [&](const Item& item)
+        { return item.thing >= 0 && SpotOf(item).ids.size() == 1 && SpotOf(item).ids.front() == id; });
+    if (here == m_Items.end())
+    {
+        return;
+    }
+    ShowRowOf(static_cast<int>(here - m_Items.begin()));
+    Pick(here->thing);
+}
+
 RoomBoard::Tile RoomBoard::TileOf(Deki::Object* o)
 {
     Tile tile;
@@ -902,7 +916,7 @@ void RoomBoard::Press(const Item& item, bool badge)
     }
     if (item.thing < 0)
     {
-        badge && (*m_House)[item.room].hasLight ? m_Events.light(item.room) : m_Events.enter(item.room);
+        badge && (*m_House)[item.room].hasLight ? m_Events.light(item.room) : m_Events.enter(item.room, {});
         return;
     }
     if ((badge || OnlyRuns(SpotOf(item))) && (*m_Things)[static_cast<size_t>(item.thing)].taps)
@@ -1276,11 +1290,19 @@ void RoomBoard::PressPart(const Tile& tile, const Part& part)
     }
     const ThingState* thing =
         !m_Page.editing && part.thing >= 0 ? &(*m_Things)[static_cast<size_t>(part.thing)] : nullptr;
-    // What heats, or opens the house, is worked inside the room
+    // What heats, or opens the house, is worked inside the room, where it is
+    // picked then
     if (thing && thing->taps && !thing->asks &&
         DomainOf(m_Spots[static_cast<size_t>(part.thing)].ids.front()) != "climate")
     {
         m_Events.tap(part.thing);
+        return;
+    }
+    if (const Item& item = ItemOn(tile); thing && item.room >= 0)
+    {
+        // A copy: another page has other spots
+        const std::string device = m_Spots[static_cast<size_t>(part.thing)].ids.front();
+        m_Events.enter(item.room, device);
         return;
     }
     Press(Item(ItemOn(tile)), false);

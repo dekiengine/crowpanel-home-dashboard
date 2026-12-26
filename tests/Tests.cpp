@@ -1963,9 +1963,14 @@ void TestTileFill()
     const PartGrid small = PartGrid::Of(188.0f, 122.0f, 8);
     const PartGrid big = PartGrid::Of(420.0f, 316.0f, 8);
     CHECK(small.shown == 2 && big.shown == 6 && big.columns == 3 && big.side > small.side && big.says);
-    CHECK(PartGrid::Of(188.0f, 122.0f, 1).beside && PartGrid::Of(420.0f, 122.0f, 1).side == 96.0f &&
+    CHECK(PartGrid::Of(188.0f, 122.0f, 1).beside && PartGrid::Of(420.0f, 122.0f, 1).side == 72.0f &&
           PartGrid::Of(420.0f, 316.0f, 1).side == 112.0f);
     CHECK(PartGrid::Of(188.0f, 122.0f, 0).shown == 0);
+    // Rooms as large have buttons as large, however few are in them
+    for (int count = 1; count <= 5; ++count)
+    {
+        CHECK(PartGrid::Of(420.0f, 122.0f, count).side == 72.0f);
+    }
 
     for (const auto& [width, height] : { std::pair{ 220.0f, 133.0f }, { 452.0f, 122.0f }, { 220.0f, 278.0f },
                                          { 452.0f, 278.0f }, { 452.0f, 376.0f } })

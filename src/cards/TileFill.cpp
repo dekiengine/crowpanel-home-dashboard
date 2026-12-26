@@ -11,10 +11,9 @@ namespace
 {
 // Few sizes: each is painted once, and shared
 constexpr std::array<float, 7> kSides{ 112.0f, 96.0f, 84.0f, 72.0f, 60.0f, 52.0f, 44.0f };
+// Beside its words it is as large as those of the fullest rooms: the rooms are
+// next to each other, and one with a single lamp is not worth a larger button
 constexpr float kMostBeside = 72.0f;
-// With that much room beside it, it is larger
-constexpr float kMuchWide = 300.0f;
-constexpr float kMostWide = 96.0f;
 // A name beside its button wants that much
 constexpr float kNameWide = 96.0f;
 constexpr float kNameGap = 12.0f;
@@ -48,7 +47,7 @@ PartGrid PartGrid::Of(float wide, float tall, int count)
             {
                 const auto fits = [&](float side)
                 {
-                    return beside ? side <= (cellWide > kMuchWide ? kMostWide : kMostBeside) && side + kNameGap + kNameWide <= cellWide &&
+                    return beside ? side <= kMostBeside && side + kNameGap + kNameWide <= cellWide &&
                                         side + 8.0f <= cellTall
                                   : std::max(side + 12.0f, kLeastWide) <= cellWide && side + Under(side) <= cellTall;
                 };

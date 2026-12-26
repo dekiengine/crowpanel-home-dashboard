@@ -251,10 +251,14 @@ void SmartHome::WireBoard(const Parts& parts)
         m_Touch,
         { .shows = [this](std::vector<Spot> spots) { m_Live.ShowTiles(std::move(spots)); },
           .enter =
-              [this](int room)
+              [this](int room, const std::string& device)
           {
               m_Room = room;
               ShowBoard();
+              if (!device.empty())
+              {
+                  m_Board.PickDevice(device);
+              }
           },
           .back =
               [this]

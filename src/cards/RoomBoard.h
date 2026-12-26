@@ -92,8 +92,9 @@ public:
     {
         // The page is of these from now on (Sources::things)
         std::function<void(std::vector<Spot> spots)> shows;
-        // Into a room, and out of it
-        std::function<void(int room)> enter;
+        // Into a room, with `device` picked there when it is not empty, and out
+        // of it
+        std::function<void(int room, const std::string& device)> enter;
         std::function<void()> back;
         // A room's lights, or a device, switched on its tile
         std::function<void(int room)> light;
@@ -174,6 +175,8 @@ public:
 
     // The device picked: its place among those shown, -1 for none.
     void Pick(int tile);
+    // The same by what it is, when it is here, and into view
+    void PickDevice(std::string_view id);
     int Picked() const { return m_Picked; }
 
     // Moving and sizing the tiles with a finger, in the scene: a tile that is
