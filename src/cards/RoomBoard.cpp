@@ -5,6 +5,7 @@
 #include "ScrollComponent.h"
 #include "ScrollElement.h"
 #include "common/CeramicComponent.h"
+#include "common/Fingers.h"
 #include "common/Scrolling.h"
 #include "ha/Words.h"
 #include "screen/TouchFeedback.h"
@@ -1345,6 +1346,10 @@ void RoomBoard::Update(float seconds, float fadeSpeed)
         {
             ShowRowOf(static_cast<int>(picked - m_Items.begin()));
         }
+    }
+    if (m_Hit && m_Clip)
+    {
+        CatchDrags(*m_Hit, m_Clip->width);
     }
     ShowTopFade();
     UpdateHold(seconds);

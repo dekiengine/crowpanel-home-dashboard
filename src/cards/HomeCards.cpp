@@ -6,6 +6,7 @@
 #include "cards/SceneBar.h"
 #include "cards/Sizing.h"
 #include "cards/TileLook.h"
+#include "common/Fingers.h"
 #include "ha/Forecast.h"
 #include "ha/Words.h"
 #include "screen/TouchFeedback.h"
@@ -279,7 +280,7 @@ void LevelCard::Wire(const Parts& parts)
             // The finger is the bar's alone: the page would scroll with it. A
             // collider that takes all for itself gets nothing under a claim.
             m_Bar->consumeInput = false;
-            m_Bar->onPointerDown.push_back([this](float, float) { DekiInput::InputDispatch::ClaimGesture(this); });
+            m_Bar->onPointerDown.push_back([this](float, float) { ClaimOn(*m_Bar, this); });
         }
         m_Slider->AddOnValueChangedCallback(
             [this](float value)

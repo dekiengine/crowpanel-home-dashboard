@@ -6,6 +6,7 @@
 #include "SwitchComponent.h"
 #include "art/OpeningArt.h"
 #include "cards/TileLook.h"
+#include "common/Fingers.h"
 #include "screen/TouchFeedback.h"
 
 #include <algorithm>
@@ -138,6 +139,10 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
     parts.AtGate(m_Dial);
     if (m_Dial)
     {
+        if (auto* hit = m_Dial->GetOwner()->GetComponent<DekiInput::InputCollider>())
+        {
+            TurnsToTouch(*m_Dial, *hit);
+        }
         m_Dial->AddOnValueChangedCallback(
             [this](float value)
             {
