@@ -98,6 +98,11 @@ void PaintGlaze(const GlazeLook& look, const GlazeSize& size, const uint8_t* spe
 void PaintGlazePart(const GlazeLook& look, const GlazeSize& size, const GlazePart& part, const uint8_t* speckles,
                     uint8_t* out);
 
+// The same for a picture (RGB565A8) that is seen through a hole in the
+// ceramic: the shade and the light of its walls, painted into it. A few pixels
+// at its edge are the ceramic's. `groove`: what is carved elsewhere has.
+void PressIn(uint8_t* pixels, int width, int height, float round, const Rgb& groove);
+
 // The plate that large ceramic is cut from, in RGB565; it repeats both ways
 inline constexpr int kPlateWide = 1024;
 inline constexpr int kPlateTall = 512;

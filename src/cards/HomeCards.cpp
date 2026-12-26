@@ -352,10 +352,8 @@ void LevelCard::PlaceLying(const FaceFrame& frame)
     {
         Deki::Object* o = ObjectOf(m_Swatches[static_cast<size_t>(i)]);
         frame.Put(o, w - 226.0f + 44.0f * static_cast<float>(i), kTopY);
-        if (o)
-        {
-            o->SetScale(1.0f, 1.0f);
-        }
+        Resize(m_Swatches[static_cast<size_t>(i)], 30.0f, 30.0f);
+        SetSize(m_Rings[static_cast<size_t>(i)], 40.0f, 40.0f);
     }
 }
 
@@ -400,10 +398,8 @@ void LevelCard::PlaceStanding(const FaceFrame& frame)
         Deki::Object* o = ObjectOf(m_Swatches[static_cast<size_t>(i)]);
         const float along = step * static_cast<float>(i);
         frame.Put(o, wide ? 38.0f + along : badgeAt, wide ? rowY : h * 0.5f - 32.0f + along);
-        if (o)
-        {
-            o->SetScale(wide ? 1.2f : 1.0f, wide ? 1.2f : 1.0f);
-        }
+        Resize(m_Swatches[static_cast<size_t>(i)], wide ? 34.0f : 30.0f, wide ? 34.0f : 30.0f);
+        SetSize(m_Rings[static_cast<size_t>(i)], wide ? 46.0f : 40.0f, wide ? 46.0f : 40.0f);
     }
 }
 

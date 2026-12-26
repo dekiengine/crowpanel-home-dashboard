@@ -171,7 +171,7 @@ void SceneEdit::Show()
         {
             row.track->color = m_Chosen[p] ? kAccent : kTrack;
             const Deki::Object* track = row.track->GetOwner();
-            row.knob->GetOwner()->SetLocalPosition(track->GetX() + (m_Chosen[p] ? 11.0f : -11.0f) * OnePixel(),
+            row.knob->GetOwner()->SetLocalPosition(track->GetX() + (m_Chosen[p] ? 12.0f : -12.0f) * OnePixel(),
                                                    track->GetY());
         }
     }

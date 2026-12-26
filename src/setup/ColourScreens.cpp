@@ -6,6 +6,7 @@
 #include "ShapeComponent.h"
 #include "SpriteComponent.h"
 #include "art/Photo.h"
+#include "common/Glaze.h"
 #include "common/Style.h"
 
 #include <deki/providers/Memory.h>
@@ -26,7 +27,7 @@ constexpr int kWide = 600;
 constexpr int kTall = 408;
 constexpr float kRound = 16.0f;
 // The ring stays inside of it at its edges
-constexpr float kInset = 20.0f;
+constexpr float kInset = 23.0f;
 
 // The hue from left to right, light at the top. Tiles are quieter than buttons.
 Rgb FieldAt(size_t row, float across, float down)
@@ -59,6 +60,7 @@ void ColourScreens::Wire(const Parts& parts, ThemeChoice& choice, std::function<
     m_Own = parts.Find("Colour own");
     m_Field = parts.Get<Deki2D::SpriteComponent>("Colour own field");
     m_Ring = parts.Get<Deki2D::ShapeComponent>("Colour own ring");
+    m_Dot = parts.Get<Deki2D::ShapeComponent>("Colour own dot");
     m_Hit = m_Own ? m_Own->GetComponent<DekiInput::InputCollider>() : nullptr;
     if (!m_Hit)
     {
@@ -177,6 +179,10 @@ void ColourScreens::Take(float x, float y)
             WholePixels((std::clamp(across, 0.0f, 1.0f) - 0.5f) * (static_cast<float>(kWide) - 2.0f * kInset) * px),
             WholePixels((0.5f - std::clamp(down, 0.0f, 1.0f)) * (static_cast<float>(kTall) - 2.0f * kInset) * px));
         SetShown(ObjectOf(m_Ring), true);
+        if (m_Dot)
+        {
+            m_Dot->color = ColourOf(*m_Next);
+        }
     }
 }
 
@@ -238,6 +244,7 @@ void ColourScreens::PaintField()
             out[2] = static_cast<uint8_t>(Rounded(x, y, kWide, kTall, kRound) * 255.0f + 0.5f);
         }
     }
+    PressIn(sprite->data, kWide, kTall, kRound, Rgb{ kGroove.r, kGroove.g, kGroove.b });
     m_Field->sprite = sprite.get();
     m_Sprite = std::move(sprite);
 }

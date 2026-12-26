@@ -94,11 +94,9 @@ public:
     static std::optional<std::string> Learned();
     static void ForgetLearned();
 
-    // The tiles kept for the pages that are away: before something that takes
-    // large pieces of memory. They are put together again when they are back.
+    // The tiles kept for the pages that are away. They are put together again
+    // when they are back.
     static void DropKept();
-    // And all painted pieces that nobody shows: for when that was not enough.
-    static void DropSpare();
 
     // Every frame: what is away now is cut anew when it is back, as it may lie
     // somewhere else then. What stays keeps its place of the plate when it is
@@ -128,6 +126,8 @@ private:
     // Room for `bytes` more: the pieces nobody shows go, the oldest first, and
     // then those of what is not on the screen
     static void MakeRoom(size_t bytes);
+    // The piece that nobody shows for longest; false for none
+    static bool DropOldest();
 
     mutable Deki2D::ShapeComponent* m_Shape = nullptr;
     Piece* m_Piece = nullptr;

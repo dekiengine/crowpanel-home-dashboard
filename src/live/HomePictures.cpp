@@ -26,8 +26,6 @@ constexpr size_t kMostBytes = 3 * 1024 * 1024;
 // Home Assistant itself gives a camera ten seconds
 constexpr int kTimeoutMs = 12000;
 
-std::atomic<bool> s_Short{ false };
-
 // The photo as a picture of that size, dark at its foot, with round corners or
 // none. Null where there is no memory for it. Straight into the sprite's own
 // pixels: a camera's moving picture comes through here many times a second.
@@ -48,7 +46,6 @@ std::unique_ptr<Deki2D::Sprite> SpriteOf(const Photo& photo, int width, int heig
 #endif
     if (!sprite->data)
     {
-        s_Short = true;
         return nullptr;
     }
     auto* pixels = reinterpret_cast<uint16_t*>(sprite->data);
@@ -210,11 +207,6 @@ HomePictures::Ready HomePictures::Fetch(const Want& want)
         default: return { .trouble = Trouble::NoAnswer };
     }
     return Picture(answer.body, want);
-}
-
-bool HomePictures::WasShort()
-{
-    return s_Short.exchange(false);
 }
 
 HomePictures::Ready HomePictures::Picture(std::string_view file, const Want& want)

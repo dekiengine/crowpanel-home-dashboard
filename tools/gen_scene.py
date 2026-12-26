@@ -221,12 +221,31 @@ def carved(name, cx, cy, w, h, color=GROOVE, radius=0.0, order=0, parent=None, *
     return o
 
 
-def walls(name, cx, cy, w, h, radius=0.0, order=0, parent=None, brow=False):
+def walls(name, cx, cy, w, h, radius=0.0, order=0, parent=None, brow=False, **arc):
     """The shade and the light at the walls of what is carved, over what fills it."""
     o = obj(name, cx, cy, parent)
     o.add('CeramicComponent', speckles=0, carved=True, shade=True, brow=brow, sortingOrder=order, alphaMode='Blend',
           ignoreClip=False)
-    shape(o, w, h, GROOVE, radius=radius, order=order)
+    shape(o, w, h, GROOVE, radius=radius, order=order, **arc)
+    return o
+
+
+def grip(name, cx, cy, w, h, order=0, parent=None, color=CHIP):
+    """What a finger takes hold of: it stands out of what it runs in, however small it is."""
+    o = obj(name, cx, cy, parent)
+    o.add('CeramicComponent', speckles=0, sortingOrder=order, alphaMode='Blend', ignoreClip=False)
+    if w == h:
+        shape(o, w, h, color, kind='Ellipse', order=order)
+    else:
+        shape(o, w, h, color, radius=min(w, h) / 2, order=order)
+    return o
+
+
+def colour_grip(name, cx, cy, order, parent):
+    """The same on a field of colours, with the colour it is on in the middle."""
+    o = grip(name + ' ring', cx, cy, 38, 38, order=order, parent=parent)
+    shape(obj(name + ' dot', cx, cy, o), 22, 22, ACCENT, kind='Ellipse', order=order + 1)
+    walls(name + ' dot walls', cx, cy, 22, 22, radius=11, order=order + 2, parent=o)
     return o
 
 
@@ -294,7 +313,8 @@ def switch(name, cx, cy, order=0):
            offColor=TRACK, glideSpeed=14.0, inputCollider=sw.id)
     collider(sw, 64, 40)
     shape(obj('Track', cx, cy, sw), 56, 32, ACCENT, radius=100, order=order)
-    shape(obj('Knob', cx, cy, sw), 26, 26, WHITE, kind='Ellipse', order=order + 1)
+    walls('Walls', cx, cy, 56, 32, radius=16, order=order + 1, parent=sw)
+    grip('Knob', cx, cy, 26, 26, order=order + 2, parent=sw)
     return sw
 
 
@@ -428,14 +448,11 @@ def home_cards(home):
         # The colour lies deeper than the groove: its upper edge throws a shade on it
         walls('Brow', cx, cy, 90, 32, radius=16, order=3, parent=sl, brow=True)
         # To take hold of: it stands out of the groove
-        grip = obj('Handle', cx, cy, sl)
-        grip.add('CeramicComponent', speckles=0, sortingOrder=4, alphaMode='Blend', ignoreClip=False)
-        shape(grip, 56, 24, CHIP, radius=12, order=4)
+        grip('Handle', cx, cy, 56, 24, order=4, parent=sl)
         for k in range(3):
-            dot = obj(name + 'colour %d' % k, cx, cy, face)
-            shape(dot, 28, 28, WHITE, kind='Ellipse', order=2)
+            dot = grip(name + 'colour %d' % k, cx, cy, 30, 30, order=2, parent=face, color=WHITE)
             button(dot, 50, 42)
-            shape(obj(name + 'colour %d ring' % k, cx, cy, dot), 36, 36, TEXT[:7] + '00', kind='Ellipse', line=3.0,
+            shape(obj(name + 'colour %d ring' % k, cx, cy, dot), 40, 40, TEXT[:7] + '00', kind='Ellipse', line=3.0,
                   order=1)
 
 
@@ -603,7 +620,7 @@ def wifi_page():
     box.add('Deki2D::TextareaComponent', inputCollider=box.id, text='', placeholder='Password', maxLength=64,
             oneLine=True, password=True, isEnabled=True, width=m(328), height=m(44))
     collider(box, 328, 44)
-    shape(obj('Box', 708, 168, box), 328, 44, CHIP, radius=10, order=o)
+    carved('Box', 708, 168, 328, 44, CHIP, radius=10, order=o, parent=box)
     text('Text', 556, 860, 168, '', 'medium', 16, order=o + 1, parent=box)
     text('Placeholder', 556, 860, 168, 'Password', 'regular', 16, DIM, order=o + 1, parent=box)
     cursor = obj('Cursor', 560, 168, box)
@@ -618,6 +635,8 @@ def wifi_page():
     collider(keys, 440, 236)
     shape(obj('Caps', 764, 350, keys), 440, 236, TRACK, kind='Custom', order=o)
     shape(obj('Specials', 764, 350, keys), 440, 236, CHIP, kind='Custom', order=o)
+    shape(obj('Light', 764, 350, keys), 440, 236, '#FFFFFFFF', kind='Custom', order=o, flat=True)
+    shape(obj('Shade', 764, 350, keys), 440, 236, '#000000FF', kind='Custom', order=o, flat=True)
     shape(obj('Press', 764, 350, keys), 40, 50, ACCENT[:7] + 'AA', radius=6, order=o + 1)
     for k in range(31):
         text('Key%d' % k, 744, 784, 350, '', 'medium', 16, align='Center', order=o + 2, parent=keys)
@@ -687,8 +706,7 @@ def colours_part(o):
     own.active = False
     collider(own, 600, 408)
     sprite('Colour own field', 336, 368, None, 600, 408, order=o, parent=own)
-    ring = obj('Colour own ring', 336, 368, own)
-    shape(ring, 44, 44, '#FFFFFFFF', kind='Ellipse', line=5.0, order=o + 2)
+    ring = colour_grip('Colour own', 336, 368, o + 2, own)
 
     # How it looks: two tiles, one that is on, and the heating
     look = obj('Colour look', 822, 368, part)
@@ -700,8 +718,9 @@ def colours_part(o):
         text('Colour look name %d' % i, x0 + 20, x0 + 150, 262, name, 'semibold', 18, DARK_TEXT if on else DIM,
              order=o + 1, parent=tile)
         if on:
-            carved('Colour look level', x0 + 134, 210, 16, 56, '#963913FF', radius=8, order=o + 1, parent=tile)
-            rect('Colour look level now', x0 + 130, 202, x0 + 138, 234, DARK_TEXT, radius=4, order=o + 2, parent=tile)
+            carved('Colour look level', x0 + 134, 210, 16, 56, GROOVE, radius=8, order=o + 1, parent=tile)
+            rect('Colour look level now', x0 + 126, 204, x0 + 142, 238, DARK_TEXT, radius=8, order=o + 2, parent=tile)
+            walls('Colour look level walls', x0 + 134, 210, 16, 56, radius=8, order=o + 3, parent=tile)
         else:
             carved('Colour look level off', x0 + 134, 210, 16, 56, radius=8, order=o + 1, parent=tile)
     card = rect('Colour look heating', 656, 302, 988, 564, CHIP, radius=16, order=o, parent=look)
@@ -710,7 +729,7 @@ def colours_part(o):
         if name == 'all':
             carved('Colour look dial ' + name, 822, 408, 180, 180, colour, order=o + step, parent=card, line=24.0, **angles)
         else:
-            shape(obj('Colour look dial ' + name, 822, 408, card), 170, 170, colour, line=14.0, order=o + step, **angles)
+            shape(obj('Colour look dial ' + name, 822, 408, card), 180, 180, colour, line=24.0, order=o + step, **angles)
     text('Colour look degrees', 740, 904, 406, '21.5°', 'semibold', 38, align='Center', order=o + 3, parent=card, h=54)
     for i, art in enumerate(('icon_minus', 'icon_plus')):
         b = rect('Colour look button %d' % i, 676 + 150 * i, 496, 818 + 150 * i, 548, (TRACK, ACCENT)[i], radius=12,
@@ -734,7 +753,7 @@ def setup_page():
     chip('Setup action 1', 652, 100, 812, 144, 'Cancel', order=o, size=15)
     # Left of "Done" over a list of devices: a field to search it, and a
     # cross that clears what was searched for (SetupSearch)
-    bar = rect('Setup search', 440, 100, 764, 144, CHIP, radius=18, order=o)
+    bar = carved('Setup search', 602, 122, 324, 44, CHIP, radius=18, order=o)
     button(bar, 324, 44)
     bar.active = False
     sprite('Setup search icon', 466, 122, 'icon_search', 22, 22, tint=DIM, order=o + 1, parent=bar)
@@ -808,7 +827,7 @@ def setup_page():
     # The code of a lock, on large numbers (SetupCode)
     part = obj('Setup pad', 512, 368, page)
     part.active = False
-    rect('Setup pad box', 340, 176, 684, 228, CHIP, radius=12, order=o, parent=part)
+    carved('Setup pad box', 512, 202, 344, 52, CHIP, radius=12, order=o, parent=part)
     for i in range(12):
         dot = obj('Setup pad dot %d' % i, 512, 202, part)
         shape(dot, 12, 12, ACCENT, kind='Ellipse', order=o + 1)
@@ -855,7 +874,7 @@ def setup_page():
     box.add('Deki2D::TextareaComponent', inputCollider=box.id, text='', placeholder='Name', maxLength=64,
             oneLine=True, password=False, isEnabled=True, width=m(664), height=m(52))
     collider(box, 664, 52)
-    shape(obj('Box', 372, 194, box), 664, 52, CHIP, radius=12, order=o)
+    carved('Box', 372, 194, 664, 52, CHIP, radius=12, order=o, parent=box)
     text('Text', 56, 688, 194, '', 'medium', 18, order=o + 1, parent=box)
     text('Placeholder', 56, 688, 194, 'Name', 'regular', 18, DIM, order=o + 1, parent=box)
     shape(obj('Cursor', 60, 194, box), 2, 26, ACCENT, order=o + 2)
@@ -868,6 +887,8 @@ def setup_page():
     collider(keys, 944, 338)
     shape(obj('Caps', 512, 403, keys), 944, 338, TRACK, kind='Custom', order=o)
     shape(obj('Specials', 512, 403, keys), 944, 338, CHIP, kind='Custom', order=o)
+    shape(obj('Light', 512, 403, keys), 944, 338, '#FFFFFFFF', kind='Custom', order=o, flat=True)
+    shape(obj('Shade', 512, 403, keys), 944, 338, '#000000FF', kind='Custom', order=o, flat=True)
     shape(obj('Press', 512, 403, keys), 88, 76, ACCENT[:7] + 'AA', radius=10, order=o + 1)
     for k in range(31):
         text('Key%d' % k, 472, 552, 403, '', 'medium', 22, align='Center', order=o + 2, parent=keys)
@@ -940,14 +961,14 @@ def inspector(panel):
     part = obj('Insp dial part', cx, 270)
     rect('Insp dial back', x0, 176, x1, 364, CHIP, radius=18, order=o, parent=part)
     dial = obj('Dial', cx, 282, part)
-    dial.add('Deki2D::ArcComponent', value=21.5, minValue=15.0, maxValue=28.0, step=0.5, size=m(168),
-             thickness=m(12), startAngle=3.9269908, sweepAngle=4.712389, interactive=True, inputCollider=dial.id)
-    collider(dial, 172, 172)
-    carved('Insp dial groove', cx, 282, 178, 178, order=o + 1, parent=part, kind='Arc', line=22,
-           startAngle=math.radians(-45), endAngle=math.radians(225), roundCaps=True)
-    shape(obj('Track', cx, 282, dial), 168, 168, CLEAR, kind='Arc', line=12, roundCaps=True, order=o + 1)
-    shape(obj('Indicator', cx, 282, dial), 168, 168, ACCENT, kind='Arc', line=12, roundCaps=True, order=o + 2)
-    shape(obj('Knob', cx, 282, dial), 24, 24, WHITE, kind='Ellipse', order=o + 3)
+    dial.add('Deki2D::ArcComponent', value=21.5, minValue=15.0, maxValue=28.0, step=0.5, size=m(178),
+             thickness=m(22), startAngle=3.9269908, sweepAngle=4.712389, interactive=True, inputCollider=dial.id)
+    collider(dial, 178, 178)
+    shape(obj('Track', cx, 282, dial), 178, 178, GROOVE, kind='Arc', line=22, roundCaps=True, order=o + 1)
+    shape(obj('Indicator', cx, 282, dial), 178, 178, ACCENT, kind='Arc', line=22, roundCaps=True, order=o + 2)
+    walls('Insp dial walls', cx, 282, 178, 178, order=o + 3, parent=dial, kind='Arc', line=22,
+          startAngle=math.radians(-45), endAngle=math.radians(225), roundCaps=True)
+    grip('Knob', cx, 282, 34, 34, order=o + 4, parent=dial)
     text('Target', cx - 60, cx + 60, 274, '', 'semibold', 34, align='Center', order=o + 2, parent=part, h=48)
     text('Climate status', cx - 60, cx + 60, 310, '', 'regular', 14, DIM, align='Center', order=o + 2, parent=part)
     for name, art, bx in (('Cooler', 'icon_minus', 696), ('Warmer', 'icon_plus', 940)):
@@ -958,7 +979,7 @@ def inspector(panel):
 
     # The picked one of several is a pill with room around it
     part = obj('Insp modes', cx, 400)
-    rect('Insp modes back', x0, 374, x1, 426, CHIP, radius=18, order=o, parent=part)
+    carved('Insp modes back', cx, 400, x1 - x0, 52, radius=18, order=o, parent=part)
     for i in range(4):
         mx = x0 + 5 + 78.5 * i
         b = rect('Insp mode %d' % i, mx + 1, 379, mx + 77.5, 421, CLEAR, radius=13, order=o + 1, parent=part)
@@ -1005,12 +1026,10 @@ def inspector(panel):
         shape(obj('Insp bar mark %d' % i, cx, by, sl), 5, 22, WHITE, radius=2.5, order=o + 3)
         knob = obj('Knob', cx, by, sl)
         shape(knob, 46, 46, ACCENT, kind='Ellipse', order=o + 4, flat=True)
-        dot = obj('Insp bar dot %d' % i, cx, by, knob)
-        dot.add('CeramicComponent', speckles=0, sortingOrder=o + 6, alphaMode='Blend', ignoreClip=False)
-        shape(dot, 34, 34, WHITE, kind='Ellipse', order=o + 6)
+        grip('Insp bar dot %d' % i, cx, by, 34, 34, order=o + 6, parent=knob)
 
     part = obj('Insp tones', cx, 500)
-    rect('Insp tones back', x0, 474, x1, 526, CHIP, radius=18, order=o, parent=part)
+    carved('Insp tones back', cx, 500, x1 - x0, 52, radius=18, order=o, parent=part)
     for t, label in enumerate(('Warm', 'Neutral', 'Cool')):
         tx = x0 + 5 + 105 * t
         b = rect('Insp tone %d' % t, tx + 1, 479, tx + 103, 521, CLEAR, radius=13, order=o + 1, parent=part)
@@ -1042,11 +1061,7 @@ def inspector(panel):
     part = obj('Insp colours', cx, 450)
     collider(part, x1 - x0, 158)
     sprite('Insp colours field', cx, 450, None, x1 - x0, 158, order=o, parent=part)
-    ring = obj('Insp colours ring', cx, 450, part)
-    # Its dark edge is what shows of it on white
-    shape(ring, 36, 36, '#0C101899', kind='Ellipse', order=o + 1)
-    shape(obj('Insp colours white', cx, 450, ring), 33, 33, WHITE, kind='Ellipse', order=o + 2)
-    shape(obj('Insp colours dot', cx, 450, ring), 26, 26, ACCENT, kind='Ellipse', order=o + 3)
+    colour_grip('Insp colours', cx, 450, o + 1, part)
 
     # The colours picked most: a dot each, ringed when the light shows it. The code
     # paints the dots (kSwatches)
@@ -1055,10 +1070,9 @@ def inspector(panel):
     step = (x1 - x0 - 10) / 7.0
     for i in range(7):
         sx = x0 + 5 + step * (i + 0.5)
-        dot = obj('Insp swatch %d' % i, sx, 560, part)
-        shape(dot, 26, 26, WHITE, kind='Ellipse', order=o + 2)
+        dot = grip('Insp swatch %d' % i, sx, 560, 30, 30, order=o + 2, parent=part, color=WHITE)
         button(dot, step, 52)
-        shape(obj('Insp swatch ring %d' % i, sx, 560, dot), 38, 38, '#F4F6FA00', kind='Ellipse', line=2.5,
+        shape(obj('Insp swatch ring %d' % i, sx, 560, dot), 40, 40, TEXT[:7] + '00', kind='Ellipse', line=2.5,
               order=o + 1)
     GROUP[0] = None
 
@@ -1128,10 +1142,11 @@ def board_tile(name, x, cy, order, parent=None):
     # A camera's (LiveStills)
     sprite('Picture', x, cy, None, 184, 160, order=order + 1, parent=tile).active = False
     # How bright, or how far open
-    carved('Level', x + 70, cy - 40, 16, 56, radius=8, order=order + 1, parent=tile).active = False
-    level = obj('Level now', x + 70, cy - 40, tile)
-    shape(level, 8, 48, DIM, radius=4, order=order + 2)
+    level = obj('Level', x + 70, cy - 40, tile)
+    shape(level, 16, 56, GROOVE, radius=8, order=order + 1)
     level.active = False
+    shape(obj('Level now', x + 70, cy - 40, level), 16, 56, DIM, radius=8, order=1)
+    walls('Level walls', x + 70, cy - 40, 16, 56, radius=8, order=2, parent=level)
     # On a camera's picture: it is of now
     live = obj('Live', x - 64, cy - 52, tile)
     shape(live, 11, 11, '#FF4B3EFF', kind='Ellipse', order=order + 2)
@@ -1511,8 +1526,10 @@ def build():
         sprite('Scene part icon %d' % p, 674, cy, art, 27, 27, tint=DIM, order=12, parent=row)
         text('Scene part name %d' % p, 702, 912, cy - 10, label, 'medium', 15, order=12, parent=row)
         text('Scene part state %d' % p, 702, 912, cy + 11, '', 'regular', 12, DIM, order=12, parent=row)
-        shape(obj('Scene part track %d' % p, 952, cy, row), 50, 28, TRACK, radius=14, order=12)
-        shape(obj('Scene part knob %d' % p, 941, cy, row), 22, 22, WHITE, kind='Ellipse', order=13)
+        track = obj('Scene part track %d' % p, 952, cy, row)
+        shape(track, 56, 32, TRACK, radius=16, order=12)
+        walls('Scene part walls %d' % p, 952, cy, 56, 32, radius=16, order=1, parent=track)
+        grip('Scene part knob %d' % p, 940, cy, 26, 26, order=13, parent=row)
     chip('Scene edit keep', 644, 458, 992, 510, 'Keep my home as it is now', ACCENT, DARK_TEXT, order=11, size=16,
          kind='semibold', parent=main)
     chip('Scene edit empty', 644, 524, 834, 568, 'Remove this button', order=11, parent=main)
@@ -1523,7 +1540,7 @@ def build():
     box.add('Deki2D::TextareaComponent', inputCollider=box.id, text='', placeholder='Such as Good night', maxLength=24,
             oneLine=True, password=False, isEnabled=True, width=m(348), height=m(44))
     collider(box, 348, 44)
-    shape(obj('Box', 818, 154, box), 348, 44, CHIP, radius=10, order=11)
+    carved('Box', 818, 154, 348, 44, CHIP, radius=10, order=11, parent=box)
     text('Text', 656, 980, 154, '', 'medium', 16, order=12, parent=box)
     text('Placeholder', 656, 980, 154, 'Such as Good night', 'regular', 16, DIM, order=12, parent=box)
     shape(obj('Cursor', 660, 154, box), 2, 22, ACCENT, order=13)
@@ -1534,6 +1551,8 @@ def build():
     collider(keys, 348, 300)
     shape(obj('Caps', 818, 342, keys), 348, 300, TRACK, kind='Custom', order=11)
     shape(obj('Specials', 818, 342, keys), 348, 300, CHIP, kind='Custom', order=11)
+    shape(obj('Light', 818, 342, keys), 348, 300, '#FFFFFFFF', kind='Custom', order=11, flat=True)
+    shape(obj('Shade', 818, 342, keys), 348, 300, '#000000FF', kind='Custom', order=11, flat=True)
     shape(obj('Press', 818, 342, keys), 32, 60, ACCENT[:7] + 'AA', radius=6, order=12)
     for k in range(31):
         text('Key%d' % k, 798, 838, 342, '', 'medium', 16, align='Center', order=13, parent=keys)

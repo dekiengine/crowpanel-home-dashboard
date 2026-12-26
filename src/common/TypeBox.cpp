@@ -28,6 +28,7 @@ void TypeBox::Wire(const Parts& parts, const std::string& box, const std::string
     m_Box = parts.Get<Deki2D::TextareaComponent>(box);
     m_Keys = parts.Get<Deki2D::KeyboardComponent>(keys);
     m_KeyObject = ObjectOf(m_Keys);
+    m_Glaze.Wire(m_KeyObject);
     m_Shifts = { parts.Find(keys + " shift"), parts.Find(keys + " shift on"), parts.Find(keys + " shift lock") };
     if (m_Keys)
     {
@@ -290,6 +291,7 @@ void TypeBox::Update(float seconds)
     }
     m_Case.Update(seconds);
     ShowKeys();
+    m_Glaze.Update(m_Keys && m_Keys->mode == KeyboardMode::Symbols);
     // The box laid itself out anew, for its end
     if (m_Text && m_Text->GetText() != m_Part)
     {

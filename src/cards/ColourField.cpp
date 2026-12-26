@@ -3,6 +3,7 @@
 #include "InputCollider.h"
 #include "SpriteComponent.h"
 #include "art/ColourPaint.h"
+#include "common/Glaze.h"
 #include "common/Style.h"
 
 #include <deki/providers/Memory.h>
@@ -17,8 +18,8 @@ namespace
 {
 constexpr int kWide = 324;
 constexpr float kRound = 18.0f;
-// The ring stays inside of the field at its edges
-constexpr float kInset = 17.0f;
+// The grip stays inside of the field at its edges
+constexpr float kInset = 23.0f;
 }
 
 void ColourField::Wire(const Parts& parts, std::function<void(const Swatch&)> picked)
@@ -132,6 +133,7 @@ void ColourField::Paint()
     sprite->hasTransparency = false;
     sprite->hasAlpha = true;
     PaintColours(sprite->data, kWide, m_Tall, kRound, kInset);
+    PressIn(sprite->data, kWide, m_Tall, kRound, Rgb{ kGroove.r, kGroove.g, kGroove.b });
     m_Field->sprite = sprite.get();
     m_Sprite = std::move(sprite);
 }

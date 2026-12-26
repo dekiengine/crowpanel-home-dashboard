@@ -4,6 +4,7 @@
 #include "common/CeramicLayersComponent.h"
 #include "common/Glaze.h"
 #include "common/Look.h"
+#include "common/PieceRoom.h"
 #include "common/Style.h"
 
 #include "deki-rendering/Fingerprint.h"
@@ -61,8 +62,12 @@ struct CeramicComponent::Piece
         bool operator==(const Key&) const = default;
     };
     Key key;
-    Deki::Buffer<uint8_t> pixels;
-    Deki::Buffer<int16_t> spans;
+    PieceRoom pixels;
+    // int16_t each
+    PieceRoom spans;
+
+    int16_t* Spans() const { return reinterpret_cast<int16_t*>(spans.Data()); }
+
     uint32_t revision = 0;
     // How many show it, and when the last of them stopped
     int users = 0;
@@ -84,7 +89,7 @@ struct CeramicComponent::Whole
     Piece::Key key;
     // The colour of the page, which is around the tile's corners
     uint32_t page = 0;
-    Deki::Buffer<uint8_t> memory;
+    PieceRoom memory;
     // On a line of the cache, which the board's blender asks for
     uint8_t* pixels = nullptr;
     size_t bytes = 0;
@@ -114,7 +119,7 @@ constexpr size_t kAheadBytes = 3 * 1024 * 1024 / 2;
 constexpr int kAheadPixels = 1500;
 // The tiles as one picture each: enough for all of a page, and for the one or
 // two before it, which then come back as fast as they can be copied
-constexpr size_t kMostWhole = 2 * 1024 * 1024;
+constexpr size_t kMostWhole = 3 * 1024 * 1024 / 2;
 // What was needed before is painted up to here; the rest is for what is new
 constexpr size_t kKnownBytes = kMostBytes - 256 * 1024;
 // Fewer new ones are not worth writing down
@@ -376,7 +381,7 @@ bool CeramicComponent::PutTogether()
     whole->key = key;
     whole->bytes = size.Bytes();
     const size_t room = (whole->bytes + 2 * kLine - 1) / kLine * kLine + kLine;
-    if (!Whole::MakeRoom(room) || !whole->memory.Allocate(room, Deki::Memory::External))
+    if (!Whole::MakeRoom(room) || !whole->memory.Allocate(room))
     {
         return false;
     }
@@ -408,24 +413,33 @@ bool CeramicComponent::PutTogether()
     return true;
 }
 
+bool CeramicComponent::DropOldest()
+{
+    auto oldest = s_Pieces.end();
+    for (auto it = s_Pieces.begin(); it != s_Pieces.end(); ++it)
+    {
+        if ((*it)->users == 0 && (oldest == s_Pieces.end() || (*it)->left < (*oldest)->left))
+        {
+            oldest = it;
+        }
+    }
+    if (oldest == s_Pieces.end())
+    {
+        return false;
+    }
+    // The board's blender keeps a copy by the address alone
+    QuadBlit::ForgetScaled((*oldest)->pixels.Data(), (*oldest)->pixels.Count());
+    s_Bytes -= (*oldest)->pixels.Count();
+    s_Pieces.erase(oldest);
+    return true;
+}
+
 void CeramicComponent::MakeRoom(size_t bytes)
 {
     for (bool asked = false; s_Bytes + bytes > kMostBytes;)
     {
-        auto oldest = s_Pieces.end();
-        for (auto it = s_Pieces.begin(); it != s_Pieces.end(); ++it)
+        if (DropOldest())
         {
-            if ((*it)->users == 0 && (oldest == s_Pieces.end() || (*it)->left < (*oldest)->left))
-            {
-                oldest = it;
-            }
-        }
-        if (oldest != s_Pieces.end())
-        {
-            // The board's blender keeps a copy by the address alone
-            QuadBlit::ForgetScaled((*oldest)->pixels.Data(), (*oldest)->pixels.Count());
-            s_Bytes -= (*oldest)->pixels.Count();
-            s_Pieces.erase(oldest);
             continue;
         }
         if (std::exchange(asked, true))
@@ -601,23 +615,6 @@ void CeramicComponent::DropKept()
     }
 }
 
-void CeramicComponent::DropSpare()
-{
-    DropKept();
-    std::erase_if(s_Pieces,
-                  [](const auto& piece)
-                  {
-                      if (piece->users > 0)
-                      {
-                          return false;
-                      }
-                      // The board's blender keeps a copy by the address alone
-                      QuadBlit::ForgetScaled(piece->pixels.Data(), piece->pixels.Count());
-                      s_Bytes -= piece->pixels.Count();
-                      return true;
-                  });
-}
-
 bool CeramicComponent::PaintAhead()
 {
     while (s_KnownDone < s_Known.size())
@@ -730,9 +727,16 @@ CeramicComponent::Piece* CeramicComponent::Piece::Paint(const Piece::Key& key)
     auto piece = std::make_unique<Piece>();
     piece->key = key;
     const bool whole = key.of == Key::Of::Whole;
-    if (!piece->pixels.Allocate(bytes, Deki::Memory::External) ||
-        (whole && !key.size.solid &&
-         !piece->spans.Allocate(static_cast<size_t>(key.size.Rows()) * 2, Deki::Memory::External)))
+    // There may be enough and yet no piece of it that is large enough
+    while (!piece->pixels.Allocate(bytes))
+    {
+        if (!DropOldest())
+        {
+            return nullptr;
+        }
+    }
+    if (whole && !key.size.solid &&
+        !piece->spans.Allocate(static_cast<size_t>(key.size.Rows()) * 2 * sizeof(int16_t)))
     {
         return nullptr;
     }
@@ -758,7 +762,7 @@ CeramicComponent::Piece* CeramicComponent::Piece::Paint(const Piece::Key& key)
     switch (key.of)
     {
         case Key::Of::Whole:
-            PaintGlaze(look, key.size, key.carved ? nullptr : Speckles(), out, piece->spans.Data());
+            PaintGlaze(look, key.size, key.carved ? nullptr : Speckles(), out, piece->Spans());
             break;
         case Key::Of::Corners: PaintCorners(look, key.size, Speckles(), out); break;
         case Key::Of::Frame: PaintFrame(look, key.size, Speckles(), out); break;
@@ -1030,7 +1034,7 @@ bool CeramicComponent::RenderContent(const Deki::Object* owner, QuadBlit::Source
     const GlazeSize& size = m_Piece->key.size;
     outSource = QuadBlit::MakeSource(m_Piece->pixels.Data(), size.Wide(), size.Rows(),
                                      size.solid ? QuadBlit::PixelLayout::RGB565() : QuadBlit::PixelLayout::RGB565A8(),
-                                     false, size.solid ? nullptr : m_Piece->spans.Data());
+                                     false, size.solid ? nullptr : m_Piece->Spans());
     outSource.pixelsPerMeter = PixelsPerMeter();
     outSource.revision = m_Piece->revision;
     outPivotX = 0.5f;

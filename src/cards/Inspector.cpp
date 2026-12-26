@@ -438,7 +438,7 @@ void Inspector::ShowBars()
         }
         if (bar.dot)
         {
-            bar.dot->color = lit ? kWhite : kChip;
+            bar.dot->color = kChip;
         }
     }
 }
@@ -525,8 +525,8 @@ void Inspector::ShowChoice()
         b.text->width = wide * px;
         SetText(b.text, choice.names[i]);
         const bool now = i == choice.picked;
-        b.shape->color = now ? kPicked : WithAlpha(kChip, 0.0f);
-        b.text->SetColor(now ? kText : kDim);
+        b.shape->color = WithAlpha(kChip, now ? 1.0f : 0.0f);
+        b.text->SetColor(kText);
     }
 }
 
@@ -670,7 +670,7 @@ void Inspector::ShowTones()
         }
         if (m_Tones[t].text)
         {
-            m_Tones[t].text->SetColor(picked ? InkOn(kToneChip[t]) : kDim);
+            m_Tones[t].text->SetColor(picked ? InkOn(kToneChip[t]) : kText);
         }
     }
 }
@@ -687,7 +687,7 @@ void Inspector::ShowSwatches()
     {
         if (m_Rings[i])
         {
-            m_Rings[i]->color = i == dot ? kWhite : WithAlpha(kWhite, 0.0f);
+            m_Rings[i]->color = WithAlpha(kText, i == dot ? 1.0f : 0.0f);
         }
     }
 }

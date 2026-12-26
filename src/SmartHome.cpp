@@ -742,14 +742,6 @@ void SmartHome::Update()
     CeramicComponent::LookAround();
     // One at a time while nobody is at the panel: a large one takes a few frames
     m_AheadIn -= seconds;
-    if (HomePictures::WasShort())
-    {
-        // The next picture comes at once, and has this room; what was dropped is
-        // painted again when nobody waits for one
-        constexpr float kLater = 60.0f;
-        CeramicComponent::DropSpare();
-        m_AheadIn = kLater;
-    }
     if (m_HasHome && m_Idle > 1.5f && !m_Touching && m_AheadIn <= 0.0f)
     {
         m_AheadIn = CeramicComponent::PaintAhead() ? 0.05f : 5.0f;

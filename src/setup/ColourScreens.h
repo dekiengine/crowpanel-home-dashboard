@@ -78,6 +78,7 @@ private:
     Deki2D::SpriteComponent* m_Field = nullptr;
     DekiInput::InputCollider* m_Hit = nullptr;
     Deki2D::ShapeComponent* m_Ring = nullptr;
+    Deki2D::ShapeComponent* m_Dot = nullptr;
     std::unique_ptr<Deki2D::Sprite> m_Sprite;
     // The row whose own colour is looked for
     std::optional<size_t> m_OwnRow;

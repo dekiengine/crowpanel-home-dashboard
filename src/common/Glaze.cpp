@@ -886,8 +886,11 @@ void PaintCarved(const GlazeLook& look, const GlazeSize& size, uint8_t* out, int
     const float round = std::min(look.round, least * 0.5f);
     const float across = look.ring > 0.0f ? look.ring : least;
     // As deep as there is room for
-    const float deep = look.brow ? 6.0f : std::clamp(across * 0.16f, 1.5f, 5.0f);
+    const float deep = look.brow ? 4.0f : std::clamp(across * 0.16f, 1.5f, 5.0f);
     const float slant = look.brow ? 0.0f : 0.4f;
+    // Soft, and the edge of a colour only a hint
+    const float wallDark = look.brow ? 0.16f : 0.32f;
+    const float lineDark = look.brow ? 0.06f : 0.16f;
     const bool dark = IsDark(look.colour);
     const float shine = dark ? 0.24f : 0.9f;
     const std::array<Fine, kRamp> plain = RampOf(look.colour, look.colour, 0.0f);
@@ -916,8 +919,8 @@ void PaintCarved(const GlazeLook& look, const GlazeSize& size, uint8_t* out, int
             float alpha = covers;
             if (covers > 0.0f)
             {
-                const float wall = 0.50f * Blurred(away(slant * deep, deep), deep * 0.6f);
-                const float line = 0.30f * std::clamp(away(slant, 1.0f) + 0.5f, 0.0f, 1.0f);
+                const float wall = wallDark * Blurred(away(slant * deep, deep), deep * 0.6f);
+                const float line = lineDark * std::clamp(away(slant, 1.0f) + 0.5f, 0.0f, 1.0f);
                 const float keep = (1.0f - wall) * (1.0f - line);
                 colour = look.shade ? uint16_t{ 0 }
                                     : Pack(plain[0], ToneFrom(keep, 0.0f),
@@ -997,6 +1000,53 @@ void PaintGlaze(const GlazeLook& look, const GlazeSize& size, const uint8_t* spe
         return;
     }
     Glazer(look, size, speckles).Paint(out, spans);
+}
+
+void PressIn(uint8_t* pixels, int width, int height, float round, const Rgb& groove)
+{
+    // Where the light at its lower edge lies
+    constexpr int kLip = 2;
+    const GlazeSize size{ .width = width - 2 * kLip, .height = height - 2 * kLip, .below = kLip };
+    if (size.width < 1 || size.height < 1)
+    {
+        return;
+    }
+    const GlazeLook look{ .colour = groove, .round = round - kLip, .carved = true, .shade = true };
+    std::vector<uint8_t> walls(size.Bytes());
+    std::vector<int16_t> spans(static_cast<size_t>(size.Rows()) * 2);
+    PaintCarved(look, size, walls.data(), spans.data());
+    for (int y = 0; y < height; ++y)
+    {
+        const uint8_t* over = walls.data() + (static_cast<size_t>(y - kLip + GlazeSize::kAbove) * size.Wide() +
+                                              GlazeSize::kSide - kLip) *
+                                                 3;
+        for (int x = 0; x < width; ++x, over += 3, pixels += 3)
+        {
+            const float outside =
+                OutsideTile(size, look.round, static_cast<float>(x - kLip) + 0.5f, static_cast<float>(y - kLip) + 0.5f);
+            const float under = std::min(static_cast<float>(pixels[2]) / 255.0f, std::clamp(0.5f - outside, 0.0f, 1.0f));
+            const float shade = static_cast<float>(over[2]) / 255.0f;
+            const float both = shade + under * (1.0f - shade);
+            pixels[2] = static_cast<uint8_t>(both * 255.0f + 0.5f);
+            if (shade <= 0.0f || both <= 0.0f)
+            {
+                continue;
+            }
+            uint16_t from = 0;
+            uint16_t to = 0;
+            std::memcpy(&from, pixels, 2);
+            std::memcpy(&to, over, 2);
+            const float part = shade / both;
+            const auto mix = [&](int shift, int mask)
+            {
+                const auto a = static_cast<float>(from >> shift & mask);
+                const auto b = static_cast<float>(to >> shift & mask);
+                return static_cast<int>(std::lround(a + (b - a) * part)) << shift;
+            };
+            const auto mixed = static_cast<uint16_t>(mix(11, 31) | mix(5, 63) | mix(0, 31));
+            std::memcpy(pixels, &mixed, 2);
+        }
+    }
 }
 
 void PaintGlazePart(const GlazeLook& look, const GlazeSize& size, const GlazePart& part, const uint8_t* speckles,

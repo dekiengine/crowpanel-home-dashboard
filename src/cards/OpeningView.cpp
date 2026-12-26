@@ -2,6 +2,7 @@
 
 #include "art/OpeningArt.h"
 #include "art/Photo.h"
+#include "common/Glaze.h"
 #include "common/Style.h"
 
 #include "SpriteComponent.h"
@@ -166,6 +167,7 @@ void OpeningView::PaintWall()
             out[2] = static_cast<uint8_t>(Rounded(x, y, kOpeningWide, m_Tall, kRound) * 255.0f + 0.5f);
         }
     }
+    PressIn(sprite->data, kOpeningWide, m_Tall, kRound, Rgb{ kGroove.r, kGroove.g, kGroove.b });
     m_Wall->sprite = sprite.get();
     m_WallSprite = std::move(sprite);
 }

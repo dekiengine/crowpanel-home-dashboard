@@ -33,8 +33,8 @@ constexpr float kShadowRoom = 10.0f;
 // One of the buttons for all, at the top right
 constexpr float kAllWidth = 108.0f;
 // How bright or how far open it is, at the top right
-constexpr float kLevelWide = 8.0f;
-constexpr float kLevelTall = 48.0f;
+constexpr float kLevelWide = 16.0f;
+constexpr float kLevelTall = 56.0f;
 // A camera's picture: this far inside its tile, and dark under its name
 constexpr float kPictureIn = 8.0f;
 constexpr float kPictureRound = 11.0f;
@@ -641,7 +641,7 @@ RoomBoard::Tile RoomBoard::TileOf(Deki::Object* o)
         tile.picture = In<Deki2D::SpriteComponent>(o, "Picture");
         tile.live = o->FindChildByName("Live");
         tile.level = In<Deki2D::ShapeComponent>(o, "Level");
-        tile.levelNow = In<Deki2D::ShapeComponent>(o, "Level now");
+        tile.levelNow = In<Deki2D::ShapeComponent>(ObjectOf(tile.level), "Level now");
         tile.grip = In<Deki2D::SpriteComponent>(o, "Grip");
         tile.frame = In<Deki2D::ShapeComponent>(o, "Frame");
         tile.corner = In<Deki2D::TextComponent>(o, "Corner");
@@ -836,7 +836,7 @@ void RoomBoard::PlaceTile(Tile& tile, const Item& item)
     if (tile.level)
     {
         tile.level->GetOwner()->SetLocalPosition(WholePixels(-left - 22.0f * px),
-                                                 top - (16.0f + kLevelTall * 0.5f) * px);
+                                                 top - (12.0f + kLevelTall * 0.5f) * px);
     }
     const float right = -left - 12.0f * px;
     if (room)
@@ -1026,9 +1026,7 @@ void RoomBoard::ShowLevel(Tile& tile, std::optional<float> level)
     const float px = OnePixel();
     const float tall = std::lerp(kLevelWide, kLevelTall, std::clamp(*level, 0.0f, 1.0f));
     tile.levelNow->height = WholePixels(tall * px);
-    const Deki::Object* o = tile.level->GetOwner();
-    tile.levelNow->GetOwner()->SetLocalPosition(o->GetX(),
-                                                o->GetY() - (kLevelTall * px - tile.levelNow->height) * 0.5f);
+    tile.levelNow->GetOwner()->SetLocalPosition(0.0f, -(kLevelTall * px - tile.levelNow->height) * 0.5f);
 }
 
 void RoomBoard::Rest(bool rests)

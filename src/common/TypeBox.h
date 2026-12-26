@@ -7,6 +7,7 @@
 // Deki's own box and keyboard type at the end only. Here the keyboard types
 // into nothing, and what its keys do is done to the text here.
 
+#include "common/KeyGlaze.h"
 #include "common/Parts.h"
 #include "common/TextEdit.h"
 #include "common/Style.h"
@@ -74,6 +75,7 @@ private:
 
     TextEdit m_Edit;
     LetterCase m_Case;
+    KeyGlaze m_Glaze;
     Kind m_Kind;
     // The box's text, or a star for each character
     std::string m_Shown;
