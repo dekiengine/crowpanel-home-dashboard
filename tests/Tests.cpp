@@ -1954,7 +1954,9 @@ void TestTileFill()
                 const PartGrid::Spot spot = grid.SpotOf(p);
                 CHECK(spot.x - grid.side * 0.5f >= 0.0f && spot.x + grid.side * 0.5f <= wide);
                 CHECK(spot.y - grid.side * 0.5f >= 0.0f && spot.y + grid.side * 0.5f <= tall);
-                CHECK(spot.left >= 0.0f && spot.right <= wide && spot.right - spot.left >= 74.0f);
+                CHECK(spot.left >= 0.0f && spot.right <= wide && (!grid.names || spot.right - spot.left >= 74.0f));
+                // A finger on one is on no other
+                CHECK(grid.side + 8.0f <= grid.cellWide && grid.side + 8.0f <= grid.cellTall);
                 CHECK(spot.name + 8.0f <= tall && (!grid.says || spot.under + 9.0f <= tall));
             }
         }
@@ -1962,10 +1964,13 @@ void TestTileFill()
     // A larger tile shows more, or shows it larger
     const PartGrid small = PartGrid::Of(188.0f, 122.0f, 8);
     const PartGrid big = PartGrid::Of(420.0f, 316.0f, 8);
-    CHECK(small.shown == 2 && big.shown == 6 && big.columns == 3 && big.side > small.side && big.says);
+    CHECK(small.shown == 6 && !small.names && small.side == 52.0f && big.shown == 6 && big.names && big.columns == 3 &&
+          big.side > small.side && big.says);
     CHECK(PartGrid::Of(188.0f, 122.0f, 1).beside && PartGrid::Of(420.0f, 122.0f, 1).side == 72.0f &&
           PartGrid::Of(420.0f, 316.0f, 1).side == 112.0f);
     CHECK(PartGrid::Of(188.0f, 122.0f, 0).shown == 0);
+    // Names as long as all of them fit
+    CHECK(PartGrid::Of(188.0f, 122.0f, 2).names && !PartGrid::Of(188.0f, 122.0f, 3).names);
     // Rooms as large have buttons as large, however few are in them
     for (int count = 1; count <= 5; ++count)
     {

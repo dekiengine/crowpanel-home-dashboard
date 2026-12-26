@@ -37,18 +37,18 @@ struct Shipped
 // assets/pictures, as make_pictures.py writes them; whose they are is in
 // CREDITS.md too
 constexpr std::array kPhotos{
-    Shipped{ "blue_mountains", "17069a51-c1e4-ad39-3fb4-127b90e6ef0c", "Alessio Soggetti" },
-    Shipped{ "aurora", "69c3e54a-ac8a-0b65-b629-c70178ad794c", "Jonatan Pie" },
-    Shipped{ "night_dune", "f211443a-2ce7-dd4b-8432-2d5101045a33", "Mike Iukhtenko" },
-    Shipped{ "sea", "0b5b2b75-f332-f5bd-a343-7a7fe8768396", "Harli Marten" },
-    Shipped{ "castle", "5320b78c-2f6a-d933-3b3a-136c05230f1a", "Andreas Slotosch" },
-    Shipped{ "autumn", "96a36145-f88a-d12a-ce34-ee52230607cd", "Aaron Burden" },
-    Shipped{ "dune", "91ae0c76-4346-07e5-14db-e50cf79e9251", "Tim Arterbury" },
-    Shipped{ "pier", "cca16531-60fd-40fd-7112-8d1e635a6326", "Fabrice Villard" },
-    Shipped{ "blossom", "bf8ff765-03a9-86ca-731b-4cf9fcd025ce", "Annie Spratt" },
-    Shipped{ "red_dune", "2766d7bc-8a6f-2647-ab72-0dd3970d2497", "Mikk Tõnissoo" },
-    Shipped{ "forest_lights", "d39b00a7-49ce-d771-3083-994c83ba4bb7", "Vincent Guth" },
-    Shipped{ "daisies", "6c56197c-0f84-8a2a-5145-3a282bbbdcae", "Wyxina Tresse" },
+    Shipped{ "torii", "c2bdef87-df3d-cb52-dd39-cc8a83c3c7ec", "Wu Hsien Yu" },
+    Shipped{ "karst_hills", "de221bcb-7e4f-b78a-17f4-4c1afe1916e7", "Willian Justen de Vasconcellos" },
+    Shipped{ "autumn_pavilion", "91f010c6-248f-35ce-2c63-202c33815dc6", "Ken Cheung" },
+    Shipped{ "snow_shrine", "d027b380-f255-79b4-e4a7-915c127723ce", "Julien" },
+    Shipped{ "stone_pillars", "4d895156-f744-0405-2b8d-a62caebad197", "Robynne O" },
+    Shipped{ "hanok_roof", "6e241853-6934-38ee-c999-3d73e290e0ca", "Clark Gu" },
+    Shipped{ "koi_pond", "11b1a92e-086d-d3b4-4642-f5591e5c5ebb", "Sora Sagano" },
+    Shipped{ "winter_lake", "d4660631-f260-0805-69d0-0a6a331b5f12", "Chaofeng" },
+    Shipped{ "blue_ridges", "b9d5c8f3-2028-f930-53e5-461e247bbbc4", "Karl Hedin" },
+    Shipped{ "pagoda", "5ff100bb-0c50-e59d-8814-4243c6100023", "Manuel Cosentino" },
+    Shipped{ "garden_pond", "a415cbe1-6893-dda6-9210-20eee99ce285", "Sergio Li" },
+    Shipped{ "misty_pines", "1fdcce21-5100-0c34-bc39-e11d5961e088", "Minku Kang" },
 };
 constexpr std::string_view kOwn = "own:";
 constexpr std::string_view kHome = "home:";

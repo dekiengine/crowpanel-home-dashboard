@@ -1598,17 +1598,19 @@ def build():
 
     # ---- Scenes: the buttons under the rooms
     group('Group scenes', 360, 552, page_home)
-    sprite('Scene glow', 160, 552, 'glow', 230, 120, tint=ACCENT[:7] + '00', order=-1)
+    # Four across, as wide as the rooms are
+    wide = (RIGHT - LEFT - 3 * 12) // 4
+    sprite('Scene glow', LEFT + wide / 2, 552, 'glow', wide * 1.5, 120, tint=ACCENT[:7] + '00', order=-1)
     for s in range(4):
-        x0 = LEFT + s * 133
-        b = rect('Scene %d' % s, x0, 520, x0 + 121, 584, CHIP, radius=18, order=0)
-        button(b, 121, 64)
+        x0 = LEFT + s * (wide + 12)
+        b = rect('Scene %d' % s, x0, 520, x0 + wide, 584, CHIP, radius=18, order=0)
+        button(b, wide, 64)
         # What suits its name (SceneBar)
         for k, own in enumerate(('icon_sun', 'icon_film', 'icon_moon', 'icon_away', 'icon_power', 'icon_spark',
                                  'icon_plus', 'icon_pencil')):
-            sprite('Scene icon %d %d' % (s, k), x0 + 60, 541, own, 27, 27, tint=TOLD, order=2,
+            sprite('Scene icon %d %d' % (s, k), x0 + 38, 552, own, 34, 34, tint=TOLD, order=2,
                    parent=b).active = False
-        text('Scene name %d' % s, x0 + 5, x0 + 116, 567, '', 'medium', 13, TEXT, align='Center', parent=b, order=2)
+        text('Scene name %d' % s, x0 + 66, x0 + wide - 12, 552, '', 'medium', 17, TEXT, parent=b, order=2)
 
     GROUP[0] = None
     welcome_page()

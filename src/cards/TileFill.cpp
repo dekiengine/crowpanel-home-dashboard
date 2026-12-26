@@ -20,6 +20,9 @@ constexpr float kNameGap = 12.0f;
 constexpr float kLeastWide = 80.0f;
 // From this size on there is room for how it is, too
 constexpr float kSaysFrom = 72.0f;
+// With fewer than that named, the buttons do without names, that far apart
+constexpr int kFewNamed = 3;
+constexpr float kBare = 52.0f;
 
 float Under(float side)
 {
@@ -75,6 +78,27 @@ PartGrid PartGrid::Of(float wide, float tall, int count)
             }
         }
     }
+    if (best.shown < wanted && best.shown < kFewNamed)
+    {
+        // As many across and down in every room as small, so that the rooms
+        // look alike
+        const int columns = std::max(1, static_cast<int>(wide / kBare));
+        const int rows = std::max(1, static_cast<int>(tall / kBare));
+        const float cellWide = wide / static_cast<float>(columns);
+        const float cellTall = tall / static_cast<float>(rows);
+        const auto side =
+            std::ranges::find_if(kSides, [&](float s) { return s + 8.0f <= std::min(cellWide, cellTall); });
+        if (const int shown = std::min(wanted, rows * columns); shown > best.shown && side != kSides.end())
+        {
+            best = { .shown = shown,
+                     .columns = columns,
+                     .rows = rows,
+                     .side = *side,
+                     .names = false,
+                     .cellWide = cellWide,
+                     .cellTall = cellTall };
+        }
+    }
     return best;
 }
 
@@ -82,6 +106,10 @@ PartGrid::Spot PartGrid::SpotOf(int part) const
 {
     const float left = cellWide * static_cast<float>(part % columns);
     const float middle = cellTall * (static_cast<float>(part / columns) + 0.5f);
+    if (!names)
+    {
+        return { .x = left + cellWide * 0.5f, .y = middle, .left = left, .right = left + cellWide };
+    }
     if (beside)
     {
         const float apart = static_cast<float>(NamePixels()) * 0.68f;

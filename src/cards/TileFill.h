@@ -22,6 +22,9 @@ struct PartGrid
     bool beside = false;
     // There is room for how it is, under its name
     bool says = false;
+    // They have their names. In a small room with much in it they have not:
+    // all of it at a glance says more than one device and "6 more"
+    bool names = true;
     float cellWide = 0.0f;
     float cellTall = 0.0f;
 

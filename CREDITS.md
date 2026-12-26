@@ -17,18 +17,18 @@ The photos the panel shows while nobody uses it are by these photographers, on
 
 | Photo | By | Page |
 | --- | --- | --- |
-| blue_mountains | Alessio Soggetti | https://unsplash.com/photos/PdGBci-4jR8 |
-| aurora | Jonatan Pie | https://unsplash.com/photos/EvKBHBGgaUo |
-| night_dune | Mike Iukhtenko | https://unsplash.com/photos/a2kD4b0KK4s |
-| sea | Harli Marten | https://unsplash.com/photos/n7a2OJDSZns |
-| castle | Andreas Slotosch | https://unsplash.com/photos/CEX9Y1gZQjg |
-| autumn | Aaron Burden | https://unsplash.com/photos/Qy-CBKUg_X8 |
-| dune | Tim Arterbury | https://unsplash.com/photos/hoT_2bL5LxU |
-| pier | Fabrice Villard | https://unsplash.com/photos/k87jn9fnYdY |
-| blossom | Annie Spratt | https://unsplash.com/photos/r9eIL7jtenc |
-| red_dune | Mikk Tõnissoo | https://unsplash.com/photos/PWf-Dr2qpOo |
-| forest_lights | Vincent Guth | https://unsplash.com/photos/62V7ntlKgL8 |
-| daisies | Wyxina Tresse | https://unsplash.com/photos/CoG1AXUsylg |
+| torii | Wu Hsien Yu | https://unsplash.com/photos/2gGPUM_z1XA |
+| karst_hills | Willian Justen de Vasconcellos | https://unsplash.com/photos/hBEIZOrIpRs |
+| autumn_pavilion | Ken Cheung | https://unsplash.com/photos/ME5iYXcTlLc |
+| snow_shrine | Julien | https://unsplash.com/photos/7ddfSxTiCAs |
+| stone_pillars | Robynne O | https://unsplash.com/photos/CRvaC071ZXo |
+| hanok_roof | Clark Gu | https://unsplash.com/photos/k0iw0jMnuCQ |
+| koi_pond | Sora Sagano | https://unsplash.com/photos/Dksk8szLRN0 |
+| winter_lake | Chaofeng | https://unsplash.com/photos/3iAkDtsoS28 |
+| blue_ridges | Karl Hedin | https://unsplash.com/photos/cOci1-Hnkxo |
+| pagoda | Manuel Cosentino | https://unsplash.com/photos/n--CMLApjfI |
+| garden_pond | Sergio Li | https://unsplash.com/photos/SP7r0cIq1zQ |
+| misty_pines | Minku Kang | https://unsplash.com/photos/oLMfGXRw048 |
 
 They are used under the [Unsplash License](https://unsplash.com/license): free to
 use, also commercially. They may not be sold without significant changes, nor

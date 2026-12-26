@@ -1197,6 +1197,7 @@ void RoomBoard::ShowParts(Tile& tile)
         const ThingState* thing = more ? nullptr : &(*m_Things)[static_cast<size_t>(part.thing)];
         m_Art->Put(part.icon, thing ? thing->icon : std::string_view("dots"));
         SetTextFit(part.name, thing ? thing->name : std::format("{} more", things.size() - p));
+        SetShown(ObjectOf(part.name), grid.names);
         SetShown(ObjectOf(part.says), grid.says);
         if (grid.says)
         {
@@ -1216,8 +1217,9 @@ void RoomBoard::ShowParts(Tile& tile)
         SetIcon(part.icon, grid.side * 0.5f);
         if (part.hit)
         {
-            part.hit->width = (grid.side + 16.0f) * px;
-            part.hit->height = (grid.beside ? std::min(grid.side + 16.0f, grid.cellTall) : grid.side + 24.0f) * px;
+            part.hit->width = std::min(grid.side + 16.0f, grid.cellWide) * px;
+            part.hit->height =
+                (grid.beside || !grid.names ? std::min(grid.side + 16.0f, grid.cellTall) : grid.side + 24.0f) * px;
         }
         const auto put = [&](Deki2D::TextComponent* text, float y)
         {

@@ -26,8 +26,8 @@ W, H = 1024, 600
 CHUNK = 60000
 
 # The same ids as kPhotos in src/art/Gallery.cpp
-IDS = ['blue_mountains', 'aurora', 'night_dune', 'sea', 'castle', 'autumn', 'dune', 'pier', 'blossom', 'red_dune',
-       'forest_lights', 'daisies']
+IDS = ['torii', 'karst_hills', 'autumn_pavilion', 'snow_shrine', 'stone_pillars', 'hanok_roof', 'koi_pond',
+       'winter_lake', 'blue_ridges', 'pagoda', 'garden_pond', 'misty_pines']
 
 
 def guid(name):
