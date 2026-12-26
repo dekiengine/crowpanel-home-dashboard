@@ -35,6 +35,7 @@
 #include "ha/Words.h"
 #include "net/Http.h"
 #include "net/Json.h"
+#include "net/LinkWatch.h"
 #include "net/WebSocket.h"
 #include "live/LiveThings.h"
 #include "live/ScaledPart.h"
@@ -650,6 +651,66 @@ void TestLists()
     CHECK(play.service == "play_media" &&
           play.data ==
               R"("media_content_id":"media-source://media_source/local/song.mp3","media_content_type":"audio/mpeg")");
+}
+
+// Seconds of `now`, a tenth at a time; how often it said `step`
+int Watched(LinkWatch& watch, float seconds, const LinkWatch::Now& now, LinkWatch::Step step)
+{
+    int times = 0;
+    for (int i = 0; i < std::lround(seconds * 10.0f); ++i)
+    {
+        times += watch.Update(0.1f, now) == step ? 1 : 0;
+    }
+    return times;
+}
+
+void TestLinkWatch()
+{
+    using enum LinkWatch::Step;
+    constexpr LinkWatch::Now kHome{ .joined = true, .home = true };
+    constexpr LinkWatch::Now kRouter{ .joined = true, .router = true };
+    constexpr LinkWatch::Now kSilent{ .joined = true };
+    {
+        // The home answers: the router is left alone
+        LinkWatch watch;
+        CHECK(Watched(watch, 600.0f, kHome, None) == 6000 && !watch.Dead());
+        // The home is off, the router is there: still a network that works
+        CHECK(Watched(watch, 600.0f, kRouter, Rejoin) == 0 && !watch.Dead());
+        CHECK(Watched(watch, 30.0f, kRouter, Ask) >= 9);
+        // Nothing gets through any more. One lost answer is not that.
+        CHECK(Watched(watch, 9.0f, kSilent, Rejoin) == 0 && !watch.Dead());
+        CHECK(Watched(watch, 1.5f, kSilent, Rejoin) == 1 && watch.Dead());
+        // Joining, and in it again: not said to work before something answers
+        CHECK(Watched(watch, 3.0f, {}, None) == 30 && watch.Dead());
+        CHECK(Watched(watch, 1.0f, kSilent, Rejoin) == 0 && watch.Dead());
+        watch.Update(0.1f, kRouter);
+        CHECK(!watch.Dead());
+    }
+    {
+        // It does not help: tried again, each time later, and never given up
+        LinkWatch watch;
+        watch.Update(0.1f, kRouter);
+        CHECK(Watched(watch, 75.0f, kSilent, Rejoin) == 3);
+        CHECK(Watched(watch, 1200.0f, kSilent, Rejoin) >= 9);
+        // The home is back by itself
+        watch.Update(0.1f, kHome);
+        CHECK(!watch.Dead());
+        CHECK(Watched(watch, 10.5f, kSilent, Rejoin) == 1);
+    }
+    {
+        // Not while somebody picks a network; right after
+        LinkWatch watch;
+        watch.Update(0.1f, kRouter);
+        CHECK(Watched(watch, 60.0f, { .joined = true, .busy = true }, Rejoin) == 0 && watch.Dead());
+        CHECK(watch.Update(0.1f, kSilent) == Rejoin);
+    }
+    {
+        // A router that never answers says nothing about the network
+        LinkWatch watch;
+        CHECK(Watched(watch, 119.0f, kSilent, Rejoin) == 0);
+        CHECK(Watched(watch, 2.0f, kSilent, Rejoin) == 1 && !watch.Dead());
+        CHECK(Watched(watch, 230.0f, kSilent, Rejoin) == 0 && !watch.Dead());
+    }
 }
 
 void TestReach()
@@ -3844,6 +3905,7 @@ int main()
     TestMoreDevices();
     TestLists();
     TestReach();
+    TestLinkWatch();
     TestForecast();
     TestMjpeg();
     TestPlainJpeg();

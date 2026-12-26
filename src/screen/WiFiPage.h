@@ -1,5 +1,7 @@
 #pragma once
 
+#include "net/LinkWatch.h"
+#include "net/Router.h"
 #include "common/Style.h"
 #include "common/Parts.h"
 #include "common/TypeBox.h"
@@ -45,7 +47,8 @@ public:
     void Start();
 
     // Each frame, while the page is shown or not: joining goes on behind it.
-    void Update(float seconds);
+    // `home`: Home Assistant answers.
+    void Update(float seconds, bool home);
 
     // The page is about to be shown: it searches for networks.
     void Opened();
@@ -59,8 +62,11 @@ public:
     // The page is open on a network that has just been joined.
     bool HasJoined() const;
 
-    // In a network. A computer is in one by itself.
+    // In a network that something gets through. A computer is in one by itself.
     bool IsOnline() const;
+    // In a network by what the radio says, which may be one where nothing
+    // answers: whoever wants something from it goes on trying.
+    bool IsJoined() const;
 
     // True when this device has a WiFi radio at all.
     bool HasWiFi() const { return m_WiFi != nullptr; }
@@ -106,10 +112,17 @@ private:
     void ShowStatus();
     // Joins the saved network again some time after it could not be joined
     void RetrySaved(float seconds);
+    // Joins it again when it says it is connected and nothing gets through
+    void WatchLink(float seconds, bool home);
+    // Connected, and something gets through
+    bool Works() const;
     void Scan();
     static int Bars(int rssi);
 
     DekiWifi::IDekiWiFi* m_WiFi = nullptr;
+    LinkWatch m_Watch;
+    Router m_Router;
+    bool m_ShownDead = false;
     // The saved network's name
     std::optional<std::string> m_Saved;
 

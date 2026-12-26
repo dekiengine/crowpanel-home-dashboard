@@ -670,7 +670,7 @@ void SmartHome::Update()
     const float seconds = std::min(0.1f, Deki::Time::GetDeltaTimeF() * 0.001f);
     m_Clock.Update(seconds);
     m_Idle += seconds;
-    m_WifiPage.Update(seconds);
+    m_WifiPage.Update(seconds, m_Link.State() == LinkState::Online);
     if (!m_ArtScreen.IsUp())
     {
         // They switch on and off what the picture has put away
@@ -682,7 +682,7 @@ void SmartHome::Update()
     m_ArtScreen.Update(seconds, m_Idle, m_ArtSettings,
                        time + (time.empty() || outside.empty() ? "" : "  ·  ") + outside,
                        ScreenTarget() <= 0.0f && m_Screen.IsOff());
-    m_Link.SetNetwork(m_WifiPage.IsOnline());
+    m_Link.SetNetwork(m_WifiPage.IsJoined());
     std::optional<HomeLink::News> news = m_Link.TakeNews();
     if (news && news->setup && news->setup->id == HomeWatch::kJob)
     {

@@ -3,6 +3,7 @@
 #include "DekiQr.h"
 #include "DekiWiFi.h"
 #include "TextareaComponent.h"
+#include <deki/LogSystem.h>
 
 #include <algorithm>
 #include <array>
@@ -171,7 +172,7 @@ int WiFiPage::Bars(int rssi)
     return rssi >= -60 ? 3 : rssi >= -72 ? 2 : 1;
 }
 
-void WiFiPage::Update(float seconds)
+void WiFiPage::Update(float seconds, bool home)
 {
     m_Password.Update(seconds);
     m_Dots = std::fmod(m_Dots + seconds, 1000.0f);
@@ -232,12 +233,14 @@ void WiFiPage::Update(float seconds)
     }
 
     RetrySaved(seconds);
+    WatchLink(seconds, home);
 
     // How joining goes.
     const WiFiStatus status = m_WiFi->GetStatus();
-    if (status != m_ShownStatus)
+    if (status != m_ShownStatus || m_Watch.Dead() != m_ShownDead)
     {
         m_ShownStatus = status;
+        m_ShownDead = m_Watch.Dead();
         if (m_JoiningPassword && status == WiFiStatus::Connected)
         {
             DekiWifi::SavedNetwork::Save({ .ssid = m_Joining, .password = *std::move(m_JoiningPassword) });
@@ -262,7 +265,9 @@ void WiFiPage::Update(float seconds)
         {
         case WiFiStatus::Connecting: line = std::format("Joining {}{}", m_Joining, Dots(m_Dots)); break;
         case WiFiStatus::Connected:
-            line = std::format("Connected to {}", m_Joining);
+            line = m_Watch.Dead() ? std::format("{} does not answer", m_Joining)
+                                  : std::format("Connected to {}", m_Joining);
+            detail = m_Watch.Dead() ? "The panel keeps trying to join it again." : "";
             break;
         case WiFiStatus::WrongPassword:
             line = "Wrong password";
@@ -279,7 +284,7 @@ void WiFiPage::Update(float seconds)
         SetText(m_ProgressDetail, detail);
         if (m_ProgressIcon)
         {
-            const bool ok = status == WiFiStatus::Connected;
+            const bool ok = Works();
             const bool busy = status == WiFiStatus::Connecting;
             m_ProgressIcon->tintColor = ok ? kGreen : busy ? WithAlpha(kAccent, 0.4f + 0.4f * std::sin(m_Dots * 5.0f))
                                                            : kWarm;
@@ -321,6 +326,31 @@ void WiFiPage::RetrySaved(float seconds)
     }
 }
 
+void WiFiPage::WatchLink(float seconds, bool home)
+{
+    const LinkWatch::Now now{
+        .joined = m_WiFi->GetStatus() == WiFiStatus::Connected,
+        .home = home,
+        .router = m_Router.TakeAnswer(),
+        .busy = m_Scanning || !m_Saved || m_Side == Side::Password || m_Side == Side::Scan,
+    };
+    if (!now.joined || now.home)
+    {
+        // A socket is only kept while it is needed
+        m_Router.Close();
+    }
+    switch (m_Watch.Update(seconds, now))
+    {
+        case LinkWatch::Step::Ask: m_Router.Ask(); break;
+        case LinkWatch::Step::Rejoin:
+            m_Router.Close();
+            DEKI_LOG_WARNING("Wi-Fi: joined, but nothing answers. Joining again.");
+            DekiWifi::SavedNetwork::Connect();
+            break;
+        case LinkWatch::Step::None: break;
+    }
+}
+
 void WiFiPage::Pick(size_t row)
 {
     if (row >= m_Found.size())
@@ -330,7 +360,7 @@ void WiFiPage::Pick(size_t row)
     m_Picked = m_Found[row];
     if (m_Picked.ssid == m_Saved)
     {
-        if (m_WiFi && m_WiFi->GetStatus() == WiFiStatus::Connected && NetworkName() == m_Picked.ssid)
+        if (Works() && NetworkName() == m_Picked.ssid)
         {
             // In it already: the page says so
             m_Joining = m_Picked.ssid;
@@ -369,6 +399,8 @@ void WiFiPage::Join(std::string password)
     }
     m_Joining = m_Picked.ssid;
     m_JoiningPassword = std::move(password);
+    // Another network, another router
+    m_Watch = {};
     m_WiFi->BeginConnect(m_Joining.c_str(), m_JoiningPassword->c_str());
     m_ShownStatus.reset();
     ShowSide(Side::Joining);
@@ -453,7 +485,7 @@ void WiFiPage::ShowSide(Side side)
 
 void WiFiPage::ShowRows()
 {
-    const bool connected = m_WiFi && m_WiFi->GetStatus() == WiFiStatus::Connected;
+    const bool connected = Works();
     for (size_t i = 0; i < m_Rows.size(); ++i)
     {
         const Row& row = m_Rows[i];
@@ -512,7 +544,8 @@ void WiFiPage::ShowStatus()
     switch (m_WiFi->GetStatus())
     {
     case WiFiStatus::Connected:
-        SetText(m_Status, std::format("Connected to {}.", name));
+        SetText(m_Status, m_Watch.Dead() ? std::format("{} does not answer. Trying again...", name)
+                                         : std::format("Connected to {}.", name));
         break;
     case WiFiStatus::Connecting: SetText(m_Status, std::format("Joining {}...", name)); break;
     case WiFiStatus::WrongPassword: SetText(m_Status, std::format("{} did not take the password.", name)); break;
@@ -521,7 +554,17 @@ void WiFiPage::ShowStatus()
     }
 }
 
+bool WiFiPage::Works() const
+{
+    return m_WiFi && m_WiFi->GetStatus() == WiFiStatus::Connected && !m_Watch.Dead();
+}
+
 bool WiFiPage::IsOnline() const
+{
+    return IsJoined() && !m_Watch.Dead();
+}
+
+bool WiFiPage::IsJoined() const
 {
 #ifdef ESP_PLATFORM
     return m_WiFi && m_WiFi->GetStatus() == WiFiStatus::Connected;
@@ -541,6 +584,10 @@ WiFiPage::Signal WiFiPage::GetSignal() const
     case WiFiStatus::Connecting: return Signal::Connecting;
     case WiFiStatus::Connected:
     {
+        if (m_Watch.Dead())
+        {
+            return Signal::Off;
+        }
         const std::string& name = !m_Joining.empty() || !m_Saved ? m_Joining : *m_Saved;
         auto it = std::ranges::find(m_Found, name, &Network::ssid);
         const int bars = it != m_Found.end() ? Bars(it->rssi) : 3;
@@ -552,7 +599,7 @@ WiFiPage::Signal WiFiPage::GetSignal() const
 
 bool WiFiPage::HasJoined() const
 {
-    return m_WiFi && m_Side == Side::Joining && m_WiFi->GetStatus() == WiFiStatus::Connected;
+    return m_WiFi && m_Side == Side::Joining && Works();
 }
 
 std::string WiFiPage::Says() const
@@ -563,9 +610,11 @@ std::string WiFiPage::Says() const
     }
     switch (m_WiFi->GetStatus())
     {
-    case WiFiStatus::Connected: return std::format("Connected to {}", NetworkName());
-    case WiFiStatus::Connecting: return "Joining Wi-Fi...";
-    default: return m_Saved ? "Wi-Fi not reachable" : "No Wi-Fi yet";
+        case WiFiStatus::Connected:
+            return m_Watch.Dead() ? std::format("{} does not answer", NetworkName())
+                                  : std::format("Connected to {}", NetworkName());
+        case WiFiStatus::Connecting: return "Joining Wi-Fi...";
+        default: return m_Saved ? "Wi-Fi not reachable" : "No Wi-Fi yet";
     }
 }
 
