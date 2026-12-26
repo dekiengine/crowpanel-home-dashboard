@@ -136,6 +136,13 @@ ServiceCall AddItem(const std::string& list, const std::string& text)
     return call;
 }
 
+ServiceCall RemoveItem(const std::string& list, const ListItem& item)
+{
+    ServiceCall call = Plain(list, "remove_item");
+    call.data = "\"item\":" + JsonQuote(item.id.empty() ? item.text : item.id);
+    return call;
+}
+
 ServiceCall PlayMusic(const std::string& player, const ListItem& item)
 {
     ServiceCall call = Plain(player, "play_media");

@@ -53,6 +53,7 @@ WHITE = '#F4F6FAFF'
 
 # The side of an icon's picture (icons.SIZE)
 ICON = 48.0
+SKY = 106.0
 # What a page of the menu or a tile can have for an icon
 ICON_ART = ('house', 'bulb', 'flame', 'blinds', 'plug', 'fan', 'dots', 'star', 'leaf', 'car', 'door', 'window', 'lock',
             'unlock', 'shield', 'camera', 'person', 'washer', 'tv', 'film', 'play', 'pause', 'bell', 'drop', 'thermo',
@@ -267,6 +268,8 @@ def sprite(name, cx, cy, art, w, h, tint='#FFFFFFFF', order=0, parent=None):
     # size is its object's scale
     if art and art.startswith('icon_'):
         o.scale = round(w / ICON, 5)
+    elif art and art.startswith('sky_'):
+        o.scale = round(w / SKY, 5)
     return o
 
 
@@ -369,6 +372,15 @@ def ticks(name, cx, cy, w, h, order, parent, dial=True):
     return o
 
 
+def remove_button(name, cx, cy, touch, order, parent):
+    """Takes what it is beside off a list: a cross in a round hollow."""
+    o = obj(name, cx, cy, parent)
+    o.add('CeramicComponent', speckles=0, carved=True, sortingOrder=order, alphaMode='Blend', ignoreClip=False)
+    shape(o, 32, 32, GROOVE, radius=16, order=order)
+    button(o, touch, touch)
+    sprite(name + ' icon', cx, cy, 'icon_close', 20, 20, tint=TEXT, order=order + 1, parent=o)
+
+
 def home_cards(home):
     """What the large tiles of Home show and do (src/cards/HomeCards.h), which places the parts."""
     cx, cy = SW / 2, SH / 2
@@ -394,6 +406,7 @@ def home_cards(home):
         on.active = False
         text(name + 'text', cx - 70, cx + 70, cy, '', 'medium', 19, order=1, parent=face)
         rect(name + 'strike', cx - 30, cy - 1, cx + 30, cy + 1, DIM, order=2, parent=face)
+        remove_button(name + 'remove', cx, cy, 50, 1, face)
     text('Todo note', cx - 90, cx + 90, cy, '', 'regular', 15, DIM, align='Center', order=1, parent=face)
 
     face = obj('Quick face', cx, cy, home)
@@ -1049,6 +1062,7 @@ def inspector(panel):
         text('Insp row %d side' % i, x1 - 122, x1 - 38, 400, '', 'regular', 13, DIM, align='Right', order=o + 1,
              parent=b)
         sprite('Insp row %d icon' % i, x1 - 20, 400, 'icon_check', 18, 18, tint=ACCENT, order=o + 1, parent=b)
+        remove_button('Insp row %d remove' % i, x1 - 24, 400, 48, o + 1, b)
     pager = obj('Insp pager', cx, 400, part)
     for name, art, bx in (('Insp page back', 'icon_back', x0 + 22), ('Insp page next', 'icon_forward', x1 - 22)):
         b = obj(name, bx, 400, pager)
@@ -1099,6 +1113,11 @@ def art_page():
     text('Wall time', 28, 228, 570, '', 'art', 18, TEXT, order=ART + 4, parent=page)
     sprite('Wall credit haze', SW - 210, 60, 'haze', 420, 120, tint='#FFFFFF00', order=ART + 3, parent=page)
     text('Wall credit', 600, 996, 30, '', 'art', 18, TEXT, align='Right', order=ART + 4, parent=page)
+    # Under its lower edge, for when it lifts off the panel
+    for side, x in (('left', SW / 2 - 270), ('right', SW / 2 + 270)):
+        under = sprite('Wall shadow ' + side, x, SH + 21, 'fade_wide', 540, 42, tint='#00000070', order=ART + 2, parent=page)
+        under.components[-1]['properties'].update(flipVertical=True)
+        under.active = False
     veil = obj('Wall veil', SW / 2, SH / 2, page)
     shape(veil, SW, SH + PAST * 2, '#00000000', order=ART + 5)
 
@@ -1198,6 +1217,10 @@ def room_row():
 
 # ---------------------------------------------------------------------------
 
+# As in icons.py
+SKIES = ('sun', 'moon', 'cloud_sun', 'cloud', 'rain', 'snow', 'bolt', 'wind')
+
+
 def weather_page():
     """The weather now, the next hours and the next days, over the page. A tap beside the card closes it."""
     page = obj('Weather page', SW / 2, SH / 2)
@@ -1213,7 +1236,17 @@ def weather_page():
     sprite('Weather back icon', left + 17, 122, 'icon_back', 24, 24, tint=TEXT, order=43, parent=back)
     text('Weather title', left + 54, 600, 122, 'Weather', 'semibold', 22, order=42, parent=card)
 
-    sprite('Weather now icon', left + 28, 192, 'icon_cloud', 48, 48, tint=TEXT, order=42, parent=card)
+    # The weather itself, behind what is written (src/screen/WeatherShow.h)
+    middle = (x0 + x1) / 2
+    for i in range(3):
+        sprite('Weather drift %d' % i, middle, 160, 'large_cloud', 78, 78, tint='#FFFFFF00', order=42, parent=card)
+    for i in range(16):
+        shape(obj('Weather grain %d' % i, middle, 160, card), 4, 4, '#FFFFFF00', radius=100, order=42)
+    sprite('Weather now icon', left + 28, 192, 'sky_cloud', 48, 48, tint=TEXT, order=46, parent=card)
+    skies = obj('Weather skies', middle, 192, card)
+    skies.active = False
+    for name in SKIES:
+        sprite('Sky ' + name, middle, 192, 'sky_' + name, 48, 48, parent=skies)
     text('Weather now', left + 66, left + 190, 192, '', 'semibold', 46, order=42, parent=card, h=60)
     text('Weather now sky', left + 194, 600, 181, '', 'medium', 19, order=42, parent=card)
     text('Weather now range', left + 194, 600, 206, '', 'regular', 15, SOFT, order=42, parent=card)

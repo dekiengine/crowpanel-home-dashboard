@@ -530,6 +530,8 @@ void TodoCard::Wire(const Parts& parts)
         line.check = Get<Deki2D::SpriteComponent>(parts, name + "check");
         line.text = Get<Deki2D::TextComponent>(parts, name + "text");
         line.strike = Get<Deki2D::ShapeComponent>(parts, name + "strike");
+        line.remove =
+            Button(parts, name + "remove", [this, &line] { Act(FaceAct::What::Remove, static_cast<float>(line.row)); });
     }
     m_Note = Get<Deki2D::TextComponent>(parts, "note");
 }
@@ -585,6 +587,9 @@ void TodoCard::Write()
         // Under the pencil there is none
         SetShown(ObjectOf(line.box), used && !(m_Frame.rests && i == 0));
         SetShown(ObjectOf(line.text), used);
+        const bool removes = used && rows[static_cast<size_t>(line.row)].marked &&
+                             rows[static_cast<size_t>(line.row)].removes && !m_Rests;
+        SetShown(ObjectOf(line.remove), removes);
         SetShown(ObjectOf(line.strike), used && rows[static_cast<size_t>(line.row)].marked);
         if (!used || !line.text || !line.strike)
         {
@@ -593,12 +598,13 @@ void TodoCard::Write()
         const Row& row = rows[static_cast<size_t>(line.row)];
         const float y = first + step * static_cast<float>(i % down);
         const float x = column * static_cast<float>(i / down);
-        const float left = x + (large ? 88.0f : 70.0f);
-        const float right = x + column - 12.0f;
+        const float left = x + (large ? 88.0f : 66.0f);
+        const float right = x + column - (removes ? 44.0f : 12.0f);
+        m_Frame.Put(ObjectOf(line.remove), x + column - 25.0f, y);
         Resize(line.box, side, side);
         SetSize(line.on, side, side);
         SetIcon(line.check, side * 0.65f);
-        SetLetters(line.text, large ? 25 : 19);
+        SetLetters(line.text, large ? 25 : removes ? 17 : 19);
         m_Frame.Put(ObjectOf(line.box), x + (large ? 46.0f : 40.0f), y);
         SetShown(ObjectOf(line.on), row.marked);
         m_Frame.Put(line.text, left, right, y);

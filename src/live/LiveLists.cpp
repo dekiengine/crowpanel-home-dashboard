@@ -14,7 +14,7 @@ namespace
 constexpr float kWaitSeconds = 12.0f;
 }
 
-void LiveLists::Show(const std::string& entity, ListKind kind, bool adds)
+void LiveLists::Show(const std::string& entity, ListKind kind, bool adds, bool removes)
 {
     if (kind == ListKind::None)
     {
@@ -28,11 +28,16 @@ void LiveLists::Show(const std::string& entity, ListKind kind, bool adds)
     }
     if (entity == m_Entity && kind == m_Kind)
     {
+        if (std::exchange(m_Removes, removes) != removes)
+        {
+            MakeRows();
+        }
         return;
     }
     m_Entity = entity;
     m_Kind = kind;
     m_Adds = adds;
+    m_Removes = removes;
     m_Path.clear();
     Ask();
 }
@@ -115,7 +120,7 @@ void LiveLists::MakeRows()
     }
     for (const ListItem& item : m_Items)
     {
-        Row row{ .text = Drawable(item.text), .marked = item.done, .opens = item.opens };
+        Row row{ .text = Drawable(item.text), .marked = item.done, .opens = item.opens, .removes = m_Removes };
         if (!item.when.empty())
         {
             row.side = ShortWhen(item.when, item.allDay);
@@ -135,27 +140,40 @@ bool LiveLists::AddsAt(int row) const
     return row >= 0 && row < static_cast<int>(m_Rows.size()) && m_Rows[static_cast<size_t>(row)].adds;
 }
 
-void LiveLists::Tap(int row)
+int LiveLists::ItemOf(int row) const
 {
-    if (!m_Rows.empty() && m_Rows.front().adds)
-    {
-        --row;
-    }
-    if (m_Kind == ListKind::Music && !m_Path.empty())
-    {
-        if (row == 0)
-        {
-            m_Path.pop_back();
-            Ask();
-            return;
-        }
-        --row;
-    }
-    if (row < 0 || row >= static_cast<int>(m_Items.size()))
+    // The one to add, or the way back up, comes first
+    const auto first = static_cast<int>(m_Rows.size() - m_Items.size());
+    return row >= first && row < static_cast<int>(m_Rows.size()) ? row - first : -1;
+}
+
+void LiveLists::Remove(int row)
+{
+    const int at = ItemOf(row);
+    if (at < 0 || m_Kind != ListKind::Items || !m_Removes)
     {
         return;
     }
-    ListItem& item = m_Items[static_cast<size_t>(row)];
+    // Gone at once; the list comes back as Home Assistant has it
+    m_Link->Call(RemoveItem(m_Entity, m_Items[static_cast<size_t>(at)]));
+    m_Items.erase(m_Items.begin() + at);
+    MakeRows();
+}
+
+void LiveLists::Tap(int row)
+{
+    if (m_Kind == ListKind::Music && !m_Path.empty() && row == 0)
+    {
+        m_Path.pop_back();
+        Ask();
+        return;
+    }
+    const int at = ItemOf(row);
+    if (at < 0)
+    {
+        return;
+    }
+    ListItem& item = m_Items[static_cast<size_t>(at)];
     if (m_Kind == ListKind::Items)
     {
         // Shown at once; the list comes back as Home Assistant has it
@@ -176,5 +194,4 @@ void LiveLists::Tap(int row)
         }
     }
 }
-
 }

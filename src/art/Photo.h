@@ -59,8 +59,9 @@ bool PlainJpeg(std::string_view file);
 // All of `width` by `height` filled with the middle of the picture, in RGB565.
 std::vector<uint16_t> Fill(const Photo& photo, int width, int height);
 // The same into `out`, which has room for them; false, and nothing written,
-// when there is no picture.
-bool FillInto(const Photo& photo, int width, int height, uint16_t* out);
+// when there is no picture. `closer`: so many times larger than it has to be
+// to fill it.
+bool FillInto(const Photo& photo, int width, int height, uint16_t* out, float closer = 1.0f);
 
 // A photo for the wall, which may be as large as phones make them: more than
 // there is room for at once. It is read a few rows at a time, already smaller,

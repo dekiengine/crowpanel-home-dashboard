@@ -467,6 +467,7 @@ Details DetailsOf(const Spot& spot, const Entities& entities)
     {
         out.list = ListKind::Items;
         out.adds = Can(e, kCanAddItems);
+        out.removes = Can(e, kCanRemoveItems);
     }
     else if (domain == "cover")
     {

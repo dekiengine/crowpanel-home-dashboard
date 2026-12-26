@@ -21,6 +21,11 @@ std::string Round(std::optional<float> degrees)
     return degrees ? std::format("{}°", std::lround(*degrees)) : std::string();
 }
 
+Deki::Color TintOf(std::string_view sky)
+{
+    return sky == "sun" || sky == "bolt" ? kWarm : sky == "rain" ? kCool : kDim;
+}
+
 // A day as a number that grows with it
 int DayOf(const HomeClock::Time& t)
 {
@@ -39,20 +44,45 @@ void WeatherPage::Wire(const Parts& parts, const IconArt& art, HomeLink& link)
     m_Art = &art;
     m_Link = &link;
     m_Page = parts.Find("Weather page");
+    m_Show.Wire(parts);
     parts.Button("Weather shade", [this] { Close(); });
     parts.Button("Weather back", [this] { Close(); });
     m_Icon = parts.Get<Deki2D::SpriteComponent>("Weather now icon");
+    for (size_t i = 0; i < kSkies.size(); ++i)
+    {
+        m_Skies[i] = parts.Get<Deki2D::SpriteComponent>("Sky " + std::string(kSkies[i]));
+    }
     m_Degrees = parts.Get<Deki2D::TextComponent>("Weather now");
     m_Sky = parts.Get<Deki2D::TextComponent>("Weather now sky");
     m_Range = parts.Get<Deki2D::TextComponent>("Weather now range");
     m_Damp = parts.Get<Deki2D::TextComponent>("Weather now damp");
     m_Wind = parts.Get<Deki2D::TextComponent>("Weather now wind");
     m_Note = parts.Get<Deki2D::TextComponent>("Weather note");
+    const std::array<Deki2D::TextComponent*, 4> words{ m_Sky, m_Range, m_Damp, m_Wind };
+    for (size_t i = 0; i < words.size(); ++i)
+    {
+        if (Deki::Object* text = ObjectOf(words[i]))
+        {
+            m_Words[i] = { .text = text, .x = text->GetX(), .y = text->GetY() };
+        }
+    }
+    const auto across = [&parts](const std::string& name)
+    {
+        const Deki::Object* o = parts.Find(name);
+        return o ? o->GetX() : 0.0f;
+    };
+    const auto down = [&parts](const std::string& name)
+    {
+        const Deki::Object* o = parts.Find(name);
+        return o ? o->GetY() : 0.0f;
+    };
     for (int i = 0; i < kHours; ++i)
     {
         const auto text = [&](std::string_view what)
         { return parts.Get<Deki2D::TextComponent>(std::format("Weather hour {} {}", what, i)); };
         m_Hours[i] = { .slot = parts.Find(std::format("Weather hour {}", i)),
+                       .x = across(std::format("Weather hour {}", i)),
+                       .y = down(std::format("Weather hour {}", i)),
                        .time = text("time"),
                        .icon = parts.Get<Deki2D::SpriteComponent>(std::format("Weather hour icon {}", i)),
                        .degrees = text("degrees"),
@@ -63,6 +93,8 @@ void WeatherPage::Wire(const Parts& parts, const IconArt& art, HomeLink& link)
         const auto text = [&](std::string_view what)
         { return parts.Get<Deki2D::TextComponent>(std::format("Weather day {} {}", what, i)); };
         m_Days[i] = { .slot = parts.Find(std::format("Weather day {}", i)),
+                      .x = across(std::format("Weather day {}", i)),
+                      .y = down(std::format("Weather day {}", i)),
                       .name = text("name"),
                       .icon = parts.Get<Deki2D::SpriteComponent>(std::format("Weather day icon {}", i)),
                       .rain = text("rain"),
@@ -86,7 +118,8 @@ void WeatherPage::Open(const std::string& weather)
         m_Daily = {};
         m_HasHourly = false;
     }
-    m_Open = m_Due = true;
+    m_Open = m_Due = m_Moving = true;
+    m_Show.Start();
     m_Link->Watch(weather);
     SetShown(m_Page, true);
     // A touch goes to all that is under the finger: not to what is behind it
@@ -104,7 +137,8 @@ void WeatherPage::Close()
     }
 }
 
-void WeatherPage::Update(const HomeLink::News* news, const Entity* now, bool rests, const HomeClock& clock)
+void WeatherPage::Update(float seconds, const HomeLink::News* news, const Entity* now, bool rests,
+                         const HomeClock& clock)
 {
     if (!m_Open)
     {
@@ -126,16 +160,95 @@ void WeatherPage::Update(const HomeLink::News* news, const Entity* now, bool res
         m_RainUnit = now->unit;
         m_Due = true;
     }
-    if (!m_Due && hour == m_ShownHour && rests == m_ShownRests)
+    if (m_Due || hour != m_ShownHour || rests != m_ShownRests)
+    {
+        m_Due = false;
+        m_ShownHour = hour;
+        m_ShownRests = rests;
+        ShowDays(clock);
+        ShowNow(now);
+        ShowHours(clock, rests);
+        m_Moving = true;
+    }
+    m_Show.Update(seconds);
+    if (!m_Hourly.steps.empty())
+    {
+        m_Show.HoursCame();
+    }
+    if (!m_Daily.steps.empty())
+    {
+        m_Show.DaysCame();
+    }
+    if (m_Moving)
+    {
+        // Once more after the last of it, for its end
+        m_Moving = m_Show.Moves();
+        Move();
+    }
+}
+
+void WeatherPage::Move()
+{
+    const float px = OnePixel();
+    const auto put = [px](const auto& row, int lift)
+    {
+        if (row.slot)
+        {
+            row.slot->SetLocalPosition(row.x, row.y - static_cast<float>(lift) * px);
+        }
+    };
+    for (size_t i = 0; i < m_Words.size(); ++i)
+    {
+        const Word& word = m_Words[i];
+        if (word.text)
+        {
+            word.text->SetLocalPosition(word.x, word.y - static_cast<float>(m_Show.WordLift(static_cast<int>(i))) * px);
+        }
+    }
+    for (int i = 0; i < kHours; ++i)
+    {
+        put(m_Hours[static_cast<size_t>(i)], m_Show.HourLift(i));
+    }
+    for (int i = 0; i < kDays; ++i)
+    {
+        put(m_Days[static_cast<size_t>(i)], m_Show.DayLift(i));
+        PutSpan(m_Days[static_cast<size_t>(i)], m_Show.Grown());
+    }
+    SetText(m_Degrees,
+            m_NowDegrees && m_Show.Counted() > 0.0f ? Round(*m_NowDegrees * m_Show.Counted()) : std::string());
+}
+
+void WeatherPage::PutSpan(const Day& day, float grown) const
+{
+    if (!day.span || !day.bar || day.wide <= 0.0f)
     {
         return;
     }
-    m_Due = false;
-    m_ShownHour = hour;
-    m_ShownRests = rests;
-    ShowDays(clock);
-    ShowNow(now);
-    ShowHours(clock, rests);
+    // Whole pixels, and two halves alike, so its ends stay sharp
+    const float round = day.bar->height;
+    const float width = 2.0f * WholePixels(std::max(round * 2.0f, day.wide * grown) * 0.5f);
+    const float left = std::clamp(day.from, 0.0f, day.bar->width - width);
+    if (day.span->width != width)
+    {
+        day.span->width = width;
+    }
+    day.span->GetOwner()->SetLocalPosition(ObjectOf(day.bar)->GetX() - day.bar->width * 0.5f + WholePixels(left) +
+                                               width * 0.5f,
+                                           ObjectOf(day.bar)->GetY());
+}
+
+void WeatherPage::ShowSky(const std::string& condition)
+{
+    const std::string_view name = SkyIcon(condition);
+    const Deki2D::SpriteComponent* sky = m_Skies[std::ranges::find(kSkies, name) - kSkies.begin()];
+    if (m_Icon && sky)
+    {
+        if (m_Icon->sprite.guid != sky->sprite.guid)
+        {
+            m_Icon->sprite = sky->sprite;
+        }
+        m_Icon->tintColor = TintOf(name);
+    }
 }
 
 void WeatherPage::ShowIcon(Deki2D::SpriteComponent* icon, const std::string& condition) const
@@ -144,7 +257,7 @@ void WeatherPage::ShowIcon(Deki2D::SpriteComponent* icon, const std::string& con
     {
         const std::string_view name = SkyIcon(condition);
         m_Art->Put(icon, name);
-        icon->tintColor = name == "sun" ? kWarm : name == "rain" ? kCool : name == "bolt" ? kWarm : kDim;
+        icon->tintColor = TintOf(name);
     }
 }
 
@@ -154,9 +267,10 @@ void WeatherPage::ShowNow(const Entity* now)
     SetShown(ObjectOf(m_Icon), known);
     if (known)
     {
-        ShowIcon(m_Icon, now->state);
+        ShowSky(now->state);
+        m_Show.SetSky(now->state);
     }
-    SetText(m_Degrees, known ? Round(now->target) : std::string());
+    m_NowDegrees = known ? now->target : std::nullopt;
     SetText(m_Sky, known ? SkyWords(now->state) : std::string());
     SetText(m_Damp, known && now->wanted ? std::format("Humidity {}%", std::lround(*now->wanted)) : std::string());
     SetText(m_Wind,
@@ -232,20 +346,15 @@ void WeatherPage::ShowDays(const HomeClock& clock)
         SetText(row.high, Round(day.degrees));
         const bool spans = day.low && day.degrees && *warmest > *coldest;
         SetShown(ObjectOf(row.span), spans);
+        row.wide = 0.0f;
         if (spans && row.span && row.bar)
         {
             const float whole = *warmest - *coldest;
             const float from = (*day.low - *coldest) / whole;
             const float to = (*day.degrees - *coldest) / whole;
-            const float round = row.bar->height;
-            // Whole pixels, and two halves alike, so its ends stay sharp
-            const float width = 2.0f * WholePixels(std::max(round * 2.0f, (to - from) * row.bar->width) * 0.5f);
-            const float middle = (from + to) * 0.5f * row.bar->width;
-            const float left = std::clamp(middle - width * 0.5f, 0.0f, row.bar->width - width);
-            Deki::Object* span = row.span->GetOwner();
-            row.span->width = width;
-            span->SetLocalPosition(ObjectOf(row.bar)->GetX() - row.bar->width * 0.5f + WholePixels(left) + width * 0.5f,
-                                   ObjectOf(row.bar)->GetY());
+            // At least a dot, in the middle of it
+            row.wide = std::max(row.bar->height * 2.0f, (to - from) * row.bar->width);
+            row.from = (from + to) * 0.5f * row.bar->width - row.wide * 0.5f;
             // Cold days blue, warm ones amber
             const float warm = std::clamp((*day.low + *day.degrees) * 0.5f / 25.0f, 0.0f, 1.0f);
             const auto mix = [warm](uint8_t a, uint8_t b) { return static_cast<uint8_t>(std::lerp(a, b, warm)); };

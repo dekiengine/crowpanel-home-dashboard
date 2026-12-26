@@ -61,6 +61,10 @@ private:
         float age = 0.0f;
         // Until it is asked for again
         float wait = 0.0f;
+        // Seconds it is waited for, and how close its moving picture is: a
+        // still is drawn as that is, or it would jump where one follows the other
+        float waited = 0.0f;
+        float closer = 1.0f;
         bool asked = false;
         HomePictures::Trouble trouble = HomePictures::Trouble::None;
         // Of m_Streams, its moving picture; -1 for none

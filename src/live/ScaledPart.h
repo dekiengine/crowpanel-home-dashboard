@@ -15,6 +15,8 @@ struct ScaledPart
 
     // What `pixels` of the picture become, as the scaler counts them
     static int Scaled(int pixels, int steps);
+    // How many times larger the picture is than it has to be to fill the place
+    float Closer(int wantWide, int wantHigh, int hasWide, int hasHigh) const;
 };
 
 // The smallest that fills the place, but for a few pixels at its right and

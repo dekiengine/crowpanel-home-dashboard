@@ -285,14 +285,15 @@ std::vector<uint16_t> Fill(const Photo& photo, int width, int height)
     return out;
 }
 
-bool FillInto(const Photo& photo, int width, int height, uint16_t* out)
+bool FillInto(const Photo& photo, int width, int height, uint16_t* out, float closer)
 {
     if (!photo || width < 1 || height < 1 || !out)
     {
         return false;
     }
     // Pixels of the photo for one of these
-    const float step = std::min(static_cast<float>(photo.width) / width, static_cast<float>(photo.height) / height);
+    const float step = std::min(static_cast<float>(photo.width) / width, static_cast<float>(photo.height) / height) /
+                       std::max(closer, 1.0f);
     const float left = (photo.width - width * step) * 0.5f;
     const float top = (photo.height - height * step) * 0.5f;
     const auto from = [](float at, int most) { return std::clamp(static_cast<int>(at), 0, most - 1); };

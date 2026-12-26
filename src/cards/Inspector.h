@@ -53,6 +53,8 @@ public:
         std::function<void(Act act)> act;
         // A row of the list it was given (ShowRows)
         std::function<void(int row)> row;
+        // That one off the list
+        std::function<void(int row)> remove;
         // The camera's picture over the whole page
         std::function<void()> large;
         std::function<void()> close;
@@ -83,6 +85,7 @@ public:
     // What it lists for the device shown
     ListKind ListOf() const { return m_Details.list; }
     bool ListAdds() const { return m_Details.adds; }
+    bool ListRemoves() const { return m_Details.removes; }
 
 private:
     static constexpr int kActs = 3;

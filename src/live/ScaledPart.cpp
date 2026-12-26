@@ -39,6 +39,13 @@ int Most(int want, int has, int steps)
 }
 }  // namespace
 
+float ScaledPart::Closer(int wantWide, int wantHigh, int hasWide, int hasHigh) const
+{
+    const float cover = std::max(static_cast<float>(wantWide) / static_cast<float>(hasWide),
+                                 static_cast<float>(wantHigh) / static_cast<float>(hasHigh));
+    return static_cast<float>(steps) / static_cast<float>(kSteps) / cover;
+}
+
 int ScaledPart::Scaled(int pixels, int steps)
 {
     return pixels * (steps / kSteps) + pixels * (steps % kSteps) / kSteps;

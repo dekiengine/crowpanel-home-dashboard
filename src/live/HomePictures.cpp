@@ -29,7 +29,8 @@ constexpr int kTimeoutMs = 12000;
 // The photo as a picture of that size, dark at its foot, with round corners or
 // none. Null where there is no memory for it. Straight into the sprite's own
 // pixels: a camera's moving picture comes through here many times a second.
-std::unique_ptr<Deki2D::Sprite> SpriteOf(const Photo& photo, int width, int height, int shade, float round)
+std::unique_ptr<Deki2D::Sprite> SpriteOf(const Photo& photo, int width, int height, int shade, float round,
+                                         float closer)
 {
     using Format = Deki::Texture2D::TextureFormat;
     const size_t each = round > 0.0f ? 3 : 2;
@@ -49,7 +50,7 @@ std::unique_ptr<Deki2D::Sprite> SpriteOf(const Photo& photo, int width, int heig
         return nullptr;
     }
     auto* pixels = reinterpret_cast<uint16_t*>(sprite->data);
-    FillInto(photo, width, height, pixels);
+    FillInto(photo, width, height, pixels, closer);
     Shade(pixels, width, height, shade);
     if (each == 2)
     {
@@ -216,7 +217,8 @@ HomePictures::Ready HomePictures::Picture(std::string_view file, const Want& wan
     {
         return { .trouble = Trouble::Unreadable };
     }
-    Ready ready{ .sprite = SpriteOf(photo, want.width, want.height, want.shade, want.round) };
+    Ready ready{ .sprite = SpriteOf(photo, want.width, want.height, want.shade, want.round, want.closer),
+                 .closer = want.closer };
     ready.trouble = ready.sprite ? Trouble::None : Trouble::Unreadable;
     return ready;
 }

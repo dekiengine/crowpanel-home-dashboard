@@ -778,7 +778,7 @@ void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
     {
         m_WeatherPage.Close();
     }
-    m_WeatherPage.Update(news, m_Live.Weather(), m_Live.Rests(), m_Clock);
+    m_WeatherPage.Update(seconds, news, m_Live.Weather(), m_Live.Rests(), m_Clock);
     const std::vector<Warning> warnings = m_Live.Warned().ToShow();
     if (!warnings.empty())
     {

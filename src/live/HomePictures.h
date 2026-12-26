@@ -39,6 +39,8 @@ public:
         float round = 0.0f;
         // So many rows at the bottom dark, to write on
         int shade = 0;
+        // So many times larger than it has to be to fill it
+        float closer = 1.0f;
     };
     enum class Trouble : uint8_t
     {
@@ -57,6 +59,8 @@ public:
     {
         Trouble trouble = Trouble::None;
         std::unique_ptr<Deki2D::Sprite> sprite{};
+        // As it is there (Want::closer)
+        float closer = 1.0f;
     };
 
     ~HomePictures();

@@ -51,6 +51,8 @@ struct FaceAct
         Target,
         // `value`: the row of the list
         Tick,
+        // The same, to take it off the list
+        Remove,
         // `value`: the button
         Scene,
         Lock,
@@ -204,6 +206,8 @@ private:
         Deki2D::SpriteComponent* check = nullptr;
         Deki2D::TextComponent* text = nullptr;
         Deki2D::ShapeComponent* strike = nullptr;
+        // Takes a done one off the list
+        Deki2D::ShapeComponent* remove = nullptr;
         // Of the rows
         int row = -1;
     };

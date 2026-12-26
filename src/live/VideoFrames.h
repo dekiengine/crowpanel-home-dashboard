@@ -21,9 +21,12 @@ public:
     // `file`, a JPEG, as `want` has it. Nothing when the chip cannot: not on
     // this board, or not this kind of picture.
     std::unique_ptr<Deki2D::Sprite> Picture(std::string_view file, const HomePictures::Want& want);
+    // How much closer than asked for the last one is: the scaler has steps
+    float Closer() const { return m_Closer; }
 
 private:
     ChipPicture m_Read;
+    float m_Closer = 1.0f;
 };
 
 }

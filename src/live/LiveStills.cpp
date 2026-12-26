@@ -10,6 +10,8 @@ namespace Home
 namespace
 {
 constexpr float kEverySeconds = 2.0f;
+// A moving picture is waited for so long before a still is asked for
+constexpr float kFirstSeconds = 3.0f;
 constexpr float kAgainSeconds = 10.0f;
 // An older one is not what is there now
 constexpr float kOldSeconds = 20.0f;
@@ -122,6 +124,7 @@ bool LiveStills::Update(float seconds)
             continue;
         }
         still.age += seconds;
+        still.waited += seconds;
         still.wait -= seconds;
         if (still.stream >= 0)
         {
@@ -137,8 +140,14 @@ bool LiveStills::Update(float seconds)
             {
                 m_Old.push_back(std::exchange(still.picture, std::move(ready->sprite)));
                 still.trouble = HomePictures::Trouble::None;
+                still.closer = ready->closer;
                 still.age = 0.0f;
                 changed = true;
+            }
+            // The first there is to see is the moving one, where it comes soon
+            if (still.stream >= 0 && !still.picture && !still.asked && still.waited < kFirstSeconds)
+            {
+                continue;
             }
             // While they keep coming no still is asked for
             if (still.stream >= 0 && still.picture && still.age < kEverySeconds && !still.asked)
@@ -153,7 +162,8 @@ bool LiveStills::Update(float seconds)
                 still.asked = false;
                 still.trouble = ready->trouble;
                 still.wait = ready->sprite ? kEverySeconds : kAgainSeconds;
-                if (ready->sprite)
+                // Not in the place of a moving one that came since
+                if (ready->sprite && !(still.stream >= 0 && still.picture && still.age < kEverySeconds))
                 {
                     m_Old.push_back(std::exchange(still.picture, std::move(ready->sprite)));
                     still.age = 0.0f;
@@ -169,7 +179,8 @@ bool LiveStills::Update(float seconds)
                                     .width = still.want.width,
                                     .height = still.want.height,
                                     .round = still.want.round,
-                                    .shade = still.want.shade });
+                                    .shade = still.want.shade,
+                                    .closer = still.closer });
             still.asked = true;
         }
         if (still.picture && still.age > kOldSeconds)

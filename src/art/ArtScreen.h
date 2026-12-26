@@ -1,8 +1,8 @@
 #pragma once
 
 // The panel as a picture on the wall, while nobody uses it. It comes up out of
-// the dark over everything, goes on to the next picture now and then, and is
-// gone with the first touch.
+// the dark over everything, goes on to the next picture now and then, and with
+// the first touch it lifts off the panel, as a blind goes up.
 
 #include "art/ArtSettings.h"
 #include "art/Gallery.h"
@@ -43,6 +43,11 @@ private:
         Deki2D::SpriteComponent* haze = nullptr;
     };
 
+    // The panel is there again, and the picture lifts off it; Close is at once.
+    void Lift();
+    void Lifting(float seconds);
+    // The picture goes, and its memory
+    void Drop();
     void Close();
     void GoDark();
     // `picture`: that one, or any when it is empty.
@@ -74,6 +79,14 @@ private:
     // What is under it, and which of those were on
     std::array<Deki::Object*, 7> m_Panel{};
     std::array<bool, 7> m_WasOn{};
+
+    // Under the picture's lower edge as it lifts
+    std::array<Deki::Object*, 2> m_Shadows{};
+    float m_RootX = 0.0f;
+    float m_RootY = 0.0f;
+    float m_BackTall = 0.0f;
+    // How far it has lifted, 0 to 1; nothing while it does not
+    std::optional<float> m_Lifted;
 
     bool m_Now = false;
     bool m_Up = false;

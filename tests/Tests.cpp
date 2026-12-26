@@ -585,6 +585,7 @@ void TestMoreDevices()
           says("todo.done") == "All done");
     // Not every list takes new items
     CHECK(of("todo.shopping").adds && !of("todo.fixed").adds);
+    CHECK(of("todo.shopping").removes && !of("todo.fixed").removes);
     CHECK(of("siren.a").acts == std::vector<Act>({ Act::Silence }));
     // Only a player that can be told what to play gets the list
     CHECK(of("media_player.picks").list == ListKind::Music && of("media_player.shows").list == ListKind::None);
@@ -628,6 +629,8 @@ void TestLists()
     CHECK(more.domain == "todo" && more.service == "add_item" &&
           more.entities == std::vector<std::string>({ "todo.shopping" }) &&
           more.data == R"("item":"Tea \"Earl Grey\"")");
+    const ServiceCall less = RemoveItem("todo.shopping", items[1]);
+    CHECK(less.domain == "todo" && less.service == "remove_item" && less.data == R"("item":"c")");
     const ServiceCall tick = TickItem("todo.shopping", items[0], true);
     CHECK(tick.domain == "todo" && tick.service == "update_item" && tick.data == R"("item":"b","status":"completed")");
 
@@ -3034,6 +3037,10 @@ void TestScaledPart()
     if (home)
     {
         CHECK(home->steps == 13);
+        // A still is as close as the moving picture that follows it
+        const float closer = home->Closer(436, 262, 624, 416);
+        CHECK(closer > 1.16f && closer < 1.17f);
+        CHECK(std::fabs(home->Closer(436, 262, 312, 208) * 2.0f - closer) < 0.001f);
     }
     int without = 0;
     bool fits = true;

@@ -200,6 +200,7 @@ std::unique_ptr<Deki2D::Sprite> VideoFrames::Picture(std::string_view file, cons
     {
         return nullptr;
     }
+    m_Closer = part->Closer(want.width, want.height, m_Read.width, m_Read.height);
     const auto [steps, blockWide, blockHigh] = *part;
     const int wide = ScaledPart::Scaled(blockWide, steps);
     const int high = ScaledPart::Scaled(blockHigh, steps);

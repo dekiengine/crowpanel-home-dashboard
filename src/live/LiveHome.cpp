@@ -360,6 +360,14 @@ void LiveHome::OnFace(const FaceAct& act)
         }
         return;
     }
+    if (act.what == What::Remove)
+    {
+        if (Gets())
+        {
+            m_Todo.Remove(static_cast<int>(act.value));
+        }
+        return;
+    }
     const auto spot = std::ranges::find_if(Spots(), [&act](const Spot& s) { return s.ids == act.ids; });
     if (spot == Spots().end())
     {
@@ -435,7 +443,8 @@ void LiveHome::Update(float seconds, const HomeLink::News* news, bool network, c
     m_Faces.AskLock(m_DoorAsks > 0.0f);
     m_Faces.Update(seconds, Clock(), clock, watts, m_Resting);
     const std::string list = m_Faces.ListShown();
-    m_Todo.Show(list, list.empty() ? ListKind::None : ListKind::Items, false);
+    const Entity* of = list.empty() ? nullptr : Find(list);
+    m_Todo.Show(list, list.empty() ? ListKind::None : ListKind::Items, false, of && Can(*of, kCanRemoveItems));
     m_Todo.Update(seconds);
     if (!list.empty())
     {

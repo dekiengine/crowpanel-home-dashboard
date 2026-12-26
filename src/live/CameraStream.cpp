@@ -303,6 +303,7 @@ void CameraStream::Make(const HomePictures::Want& want, Making& making)
         }
         // By the chip where it can; as any other picture where not
         HomePictures::Ready ready{ .sprite = m_Frames.Picture(*file, want) };
+        ready.closer = m_Frames.Closer();
         if (!ready.sprite)
         {
             ready = HomePictures::Picture(*file, want);

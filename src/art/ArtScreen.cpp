@@ -18,6 +18,10 @@ constexpr int kAway = 3;
 // The name comes a little after its photo
 constexpr float kCreditAfter = 1.2f;
 constexpr float kCreditFade = 2.0f;
+constexpr float kLiftSeconds = 0.42f;
+// As much as it moves in one frame, in seconds: the first after it is slow,
+// with the whole panel to draw
+constexpr float kLiftStep = 0.03f;
 // In pixels
 constexpr int kWidth = 1024;
 constexpr int kHeight = 600;
@@ -27,6 +31,7 @@ constexpr int kMat = 64;
 constexpr int kMatWidth = kWidth - 2 * kMat;
 constexpr int kMatHeight = kHeight - 2 * kMat;
 constexpr float kEdge = 4.0f;
+constexpr float kShadowTall = 42.0f;
 // The middle of what is written on the mat, under the picture
 constexpr float kMatLine = static_cast<float>(kHeight - kMat / 2);
 // The time on a photo: as far from its corner as the name is from the other
@@ -62,6 +67,13 @@ void ArtScreen::Wire(const Parts& parts, Gallery& gallery)
         m_CreditY = credit->GetY();
     }
     m_Veil = parts.Get<Deki2D::ShapeComponent>("Wall veil");
+    m_Shadows = { parts.Find("Wall shadow left"), parts.Find("Wall shadow right") };
+    if (m_Root)
+    {
+        m_RootX = m_Root->GetX();
+        m_RootY = m_Root->GetY();
+    }
+    m_BackTall = m_Back ? m_Back->height : 0.0f;
     m_Panel = { parts.Find("Header backdrop"), parts.Find("Group header"), parts.Find("Rail"),
                 parts.Find("Page home"),       parts.Find("Page wifi"),    parts.Find("Page setup") };
     m_Random.seed(Deki::Time::GetTime() + 1);
@@ -82,6 +94,70 @@ void ArtScreen::SetPanel(bool shown)
     }
 }
 
+void ArtScreen::Drop()
+{
+    m_Lifted.reset();
+    SetShown(m_Root, false);
+    if (m_Root)
+    {
+        m_Root->SetLocalPosition(m_RootX, m_RootY);
+    }
+    if (m_Back)
+    {
+        m_Back->height = m_BackTall;
+    }
+    for (Deki::Object* shadow : m_Shadows)
+    {
+        SetShown(shadow, false);
+    }
+    // A screen's worth of memory
+    if (m_Picture)
+    {
+        m_Picture->sprite = nullptr;
+    }
+    m_Shown = {};
+}
+
+void ArtScreen::Lift()
+{
+    // A picture that was to follow does not
+    Gallery::Ready shown = std::move(m_Shown);
+    Close();
+    m_Shown = std::move(shown);
+    m_Picture->sprite = m_Shown.sprite.get();
+    m_Picture->SetFrameRect(m_Shown.x, m_Shown.y, m_Shown.width, m_Shown.height);
+    if (m_Back)
+    {
+        // To the screen's edge and no further, or it hangs out under the photo
+        m_Back->height = static_cast<float>(kHeight) * OnePixel();
+    }
+    for (Deki::Object* part : { ObjectOf(m_Veil), ObjectOf(m_Time.text), ObjectOf(m_Time.haze), ObjectOf(m_Credit.text),
+                                ObjectOf(m_Credit.haze) })
+    {
+        SetShown(part, false);
+    }
+    for (Deki::Object* shadow : m_Shadows)
+    {
+        SetShown(shadow, true);
+    }
+    SetShown(m_Root, true);
+    m_Lifted = 0.0f;
+}
+
+void ArtScreen::Lifting(float seconds)
+{
+    *m_Lifted += std::min(seconds, kLiftStep) / kLiftSeconds;
+    if (*m_Lifted >= 1.0f)
+    {
+        Drop();
+        return;
+    }
+    // Off at once under the finger, and slower towards the end
+    const float left = 1.0f - *m_Lifted;
+    const float up = (1.0f - left * left) * (static_cast<float>(kHeight) + kShadowTall);
+    m_Root->SetLocalPosition(m_RootX, m_RootY + WholePixels(up * OnePixel()));
+}
+
 void ArtScreen::Close()
 {
     m_Now = false;
@@ -94,18 +170,11 @@ void ArtScreen::Close()
     m_Next.reset();
     m_Dark = 0.0f;
     m_Off = false;
-    SetShown(m_Root, false);
-    if (!std::exchange(m_Up, false))
+    Drop();
+    if (std::exchange(m_Up, false))
     {
-        return;
+        SetPanel(true);
     }
-    SetPanel(true);
-    // A screen's worth of memory
-    if (m_Picture)
-    {
-        m_Picture->sprite = nullptr;
-    }
-    m_Shown = {};
 }
 
 void ArtScreen::GoDark()
@@ -190,11 +259,23 @@ void ArtScreen::Update(float seconds, float idle, const ArtSettings& settings, c
     const bool wanted = m_Now || (settings.on && idle >= static_cast<float>(settings.afterMinutes) * 60.0f);
     if (!wanted)
     {
-        if (m_Up || m_Ticket != 0 || m_Next)
+        if (m_Lifted)
+        {
+            Lifting(seconds);
+        }
+        else if (m_Up && m_Shown.sprite)
+        {
+            Lift();
+        }
+        else if (m_Up || m_Ticket != 0 || m_Next)
         {
             Close();
         }
         return;
+    }
+    if (m_Lifted)
+    {
+        Drop();
     }
     m_Seconds += seconds;
     if (m_Ticket == 0 && !m_Next)

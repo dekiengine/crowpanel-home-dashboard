@@ -16,6 +16,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 SIZE = 48
 # Those a warning shows large (WarningPage), and how large
 LARGE = ('drop', 'flame', 'cloud')
+# The sky of now, which comes in large on the weather page
+SKY_SIZE = 106
+SKIES = ('sun', 'moon', 'cloud_sun', 'cloud', 'rain', 'snow', 'bolt', 'wind')
 LARGE_SIZE = 78
 # Drawn this many times larger
 OVER = 8
@@ -682,6 +685,8 @@ def render_all(save):
         save(render(name), 'icon_' + name, filter='Trilinear')
     for name in LARGE:
         save(render(name, LARGE_SIZE), 'large_' + name)
+    for name in SKIES:
+        save(render(name, SKY_SIZE), 'sky_' + name, filter='Trilinear')
 
 
 def sheet(path):

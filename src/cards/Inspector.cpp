@@ -229,7 +229,7 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
     {
         m_Tones[t] = button(std::format("Insp tone {}", t), [this, t] { m_Events.tone(t); });
     }
-    m_List.Wire(parts, art, [this](int at) { TapRow(at); });
+    m_List.Wire(parts, art, [this](int at) { TapRow(at); }, [this](int at) { m_Events.remove(at); });
     m_Colours.Wire(parts, [this](const Swatch& colour) { m_Events.tint(colour); });
     // As tall as it is for most lamps, beside their brightness, their colours and
     // their whites: painted now, it does not keep a finger waiting

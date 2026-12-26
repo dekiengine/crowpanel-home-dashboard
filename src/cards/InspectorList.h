@@ -23,8 +23,10 @@ public:
     // The least room it takes: one row, in pixels of the scene
     static constexpr float kLeastTall = 44.0f;
 
-    // `tapped`: the row, counted from the first of all of them.
-    void Wire(const Parts& parts, const IconArt& art, std::function<void(int at)> tapped);
+    // `tapped`: the row, counted from the first of all of them. `removed`: its
+    // cross was.
+    void Wire(const Parts& parts, const IconArt& art, std::function<void(int at)> tapped,
+              std::function<void(int at)> removed);
     Deki::Object* Part() const { return m_Part; }
     // How tall it is, in pixels of the scene.
     void SetTall(float tall) { m_Tall = tall; }
@@ -44,11 +46,17 @@ private:
         Deki2D::SpriteComponent* icon = nullptr;
         Deki2D::TextComponent* text = nullptr;
         Deki2D::TextComponent* side = nullptr;
+        // The cross that takes it off the list
+        Deki::Object* remove = nullptr;
     };
     void Draw();
+    // The text, what is at its right and the icon beside each other, left of
+    // the cross where there is one.
+    static void Share(const Slot& slot, const Row& row);
 
     const IconArt* m_Art = nullptr;
     std::function<void(int at)> m_Tapped;
+    std::function<void(int at)> m_Removed;
     std::vector<Row> m_Shown;
     std::string m_Note;
     bool m_Items = false;

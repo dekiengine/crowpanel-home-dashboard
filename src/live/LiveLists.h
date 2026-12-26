@@ -1,7 +1,7 @@
 #pragma once
 
 // The list the inspector shows for the device picked (Details::list): asked
-// for while it is shown, and kept up to date. A tap ticks a to-do item off,
+// for while it is shown, and kept up to date. A tap ticks a to-do item, its cross takes it off,
 // opens a folder of music or plays what is in it.
 
 #include "ha/Details.h"
@@ -26,11 +26,13 @@ public:
     }
 
     // The device the inspector shows, each frame; ListKind::None for none.
-    // `adds`: the first row is to add one.
-    void Show(const std::string& entity, ListKind kind, bool adds);
+    // `adds`: the first row is to add one. `removes`: they can be taken off.
+    void Show(const std::string& entity, ListKind kind, bool adds, bool removes);
     void Take(const HomeLink::News& news);
     void Update(float seconds);
     void Tap(int row);
+    // That row off the list
+    void Remove(int row);
     // The home cannot be reached: a tick it did not answer did not happen.
     void LetGo();
     // That row is the one to add one
@@ -51,12 +53,15 @@ private:
 
     void Ask();
     void MakeRows();
+    // Of m_Items, what that row is of; less than 0 for none
+    int ItemOf(int row) const;
 
     HomeLink* m_Link = nullptr;
     size_t m_Which = 0;
     std::string m_Entity;
     ListKind m_Kind = ListKind::None;
     bool m_Adds = false;
+    bool m_Removes = false;
     int m_Serial = 0;
     bool m_Waiting = false;
     float m_Waited = 0.0f;

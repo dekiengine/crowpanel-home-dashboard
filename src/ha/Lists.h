@@ -90,6 +90,8 @@ std::vector<ListItem> ReadMusic(const JsonView& result, std::string& title);
 ServiceCall TickItem(const std::string& list, const ListItem& item, bool done);
 // Something more to do.
 ServiceCall AddItem(const std::string& list, const std::string& text);
+// It off the list.
+ServiceCall RemoveItem(const std::string& list, const ListItem& item);
 ServiceCall PlayMusic(const std::string& player, const ListItem& item);
 
 // "2026-12-18T09:00:00+00:00" of seconds since 1970.
