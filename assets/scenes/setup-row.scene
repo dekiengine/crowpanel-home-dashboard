@@ -49,8 +49,8 @@
                       "properties": {
                         "text": "",
                         "font": {
-                          "guid": "00a702a7-3ab1-9c6a-aaa8-1bdf2a13b762",
-                          "source": "bd65f66a-e783-4e7a-bbdf-d169b1cdd76e"
+                          "guid": "4443a7e6-d2d7-9cdc-e538-ce456b9d5546",
+                          "source": "7cda8d97-3f08-ad42-f7d6-c33f32324c4d"
                         },
                         "fontSize": 16,
                         "width": 32.5,
@@ -85,8 +85,8 @@
                       "properties": {
                         "text": "",
                         "font": {
-                          "guid": "394c475f-bf20-d86a-6adb-ad18993675d4",
-                          "source": "31e1d123-aff2-48db-bb38-aecad841cd37"
+                          "guid": "64cacd09-85ca-8527-36d9-82854b97200e",
+                          "source": "4a890690-7273-1ac4-57ec-363d59917d01"
                         },
                         "fontSize": 12,
                         "width": 32.5,
@@ -121,8 +121,8 @@
                       "properties": {
                         "text": "",
                         "font": {
-                          "guid": "394c475f-bf20-d86a-6adb-ad18993675d4",
-                          "source": "31e1d123-aff2-48db-bb38-aecad841cd37"
+                          "guid": "64cacd09-85ca-8527-36d9-82854b97200e",
+                          "source": "4a890690-7273-1ac4-57ec-363d59917d01"
                         },
                         "fontSize": 14,
                         "width": 18.75,

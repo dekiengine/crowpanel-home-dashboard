@@ -17,9 +17,9 @@ SW, SH = 1024, 600
 PAST = 100
 
 FONT = {
-    'semibold': 'd74ff9f2-c643-44e9-a8c8-58dbee324d61',
-    'medium': 'bd65f66a-e783-4e7a-bbdf-d169b1cdd76e',
-    'regular': '31e1d123-aff2-48db-bb38-aecad841cd37',
+    'semibold': 'e1e06287-b019-61ae-bd41-ff34848dd3f7',
+    'medium': '7cda8d97-3f08-ad42-f7d6-c33f32324c4d',
+    'regular': '4a890690-7273-1ac4-57ec-363d59917d01',
     # Jost, for what is written on the photos
     'art': '019689ea-3c7f-4f96-b95a-ef5e6b3291a9',
 }

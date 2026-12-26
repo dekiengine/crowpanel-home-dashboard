@@ -38,9 +38,10 @@ colours.
 
 ## Fonts
 
-Inter (Regular, Medium and SemiBold), by The Inter Project Authors
-(https://github.com/rsms/inter). Licensed under the SIL Open Font License 1.1:
-see `LICENSES/Inter-OFL.txt`.
+Nunito (Medium, SemiBold and Bold), by The Nunito Project Authors
+(https://github.com/googlefonts/nunito). The three weights are cut from the
+variable font, with another line height. Licensed under the SIL Open Font
+License 1.1: see `LICENSES/Nunito-OFL.txt`.
 
 Jost (Book), by The Jost Project Authors
 (https://github.com/indestructible-type/Jost), for the names and the time on the
@@ -58,4 +59,4 @@ The camera's pictures and the album covers are read with stb_image
 
 CrowPanel Home Dashboard's code and art are licensed under the Apache License 2.0: see
 `LICENSE`. The photos are not: they keep the Unsplash License. The fonts keep their
-own licences (`LICENSES/Inter-OFL.txt`, `LICENSES/Jost-OFL.txt`).
+own licences (`LICENSES/Nunito-OFL.txt`, `LICENSES/Jost-OFL.txt`).
