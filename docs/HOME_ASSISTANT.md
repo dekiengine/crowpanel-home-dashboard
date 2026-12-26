@@ -128,7 +128,8 @@ What you use most, on one screen. A larger tile does more:
 - A **lamp** or a **blind** two tiles tall has a bar: slide it up and down. A lamp
   with colours has three of them to tap, and the button at the top switches it.
 - The **heating** has a dial, with a button for cooler and one for warmer.
-- A **to-do list** has boxes to tick.
+- A **to-do list** has boxes to tick. What is ticked has a cross beside it, which
+  takes it off the list.
 - **Scenes** has your first four scene buttons.
 - A **camera** shows its picture. Your front door's lock is a button on the camera
   you chose for it. To open the door you tap twice, so that nobody does by accident.
@@ -252,8 +253,8 @@ its code to arm or disarm it, if it has one.
 Tap a device for the rest it has: the mode of a water heater or a humidifier
 and how damp the air is to be, the value of a number or the choice of a list,
 an update to install or skip, an automation to run now, what is coming on a
-calendar, a to-do list to add to and tick off, and for a music player, what to play from
-its playlists and favourites.
+calendar, a to-do list to add to, tick off and clear, and for a music player,
+what to play from its playlists and favourites.
 
 ### The buttons at the bottom
 

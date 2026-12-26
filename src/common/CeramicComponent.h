@@ -128,6 +128,11 @@ private:
     static void MakeRoom(size_t bytes);
     // The piece that nobody shows for longest; false for none
     static bool DropOldest();
+    static void Drop(size_t index);
+    // Every frame: what was painted for the colours before goes, and the copies
+    // made for drawing when the board's memory runs low
+    static void DropOld();
+    static void LeaveRoom();
 
     mutable Deki2D::ShapeComponent* m_Shape = nullptr;
     Piece* m_Piece = nullptr;

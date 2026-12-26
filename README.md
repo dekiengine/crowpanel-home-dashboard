@@ -29,7 +29,7 @@ Made with [Deki Engine](https://dekiengine.com).
 
 ## Build it
 
-You need the [Deki Editor](https://dekiengine.com), version 0.70 or newer, and
+You need the [Deki Editor](https://dekiengine.com), version 0.71 or newer, and
 the panel on a USB-C data cable.
 
 1. Open this folder in the Deki Editor. It fetches the engine packages.

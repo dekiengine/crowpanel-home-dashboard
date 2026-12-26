@@ -20,6 +20,10 @@
 #include <utility>
 #include <vector>
 
+#ifdef ESP_PLATFORM
+#include <esp_heap_caps.h>
+#endif
+
 using namespace Home;
 
 struct CeramicComponent::Piece
@@ -74,6 +78,8 @@ struct CeramicComponent::Piece
     uint32_t left = 0;
     // Somebody showed it, it was not only painted ahead
     bool used = false;
+    // Of the colours the panel had before: it goes once nobody shows it
+    bool old = false;
 
     // The one there is that looks so; and that or a new one, for one more to
     // show. nullptr for none, and where there is no memory
@@ -141,6 +147,31 @@ uint32_t s_Turn = 0;
 std::vector<CeramicComponent::Piece::Key> s_Known;
 size_t s_KnownDone = 0;
 int s_News = 0;
+// There may be pieces of the colours before, and in so many frames the copies
+// that were made for drawing those go too
+bool s_HasOld = false;
+int s_CopiesGoIn = 0;
+constexpr int kCopiesGoFrames = 30;
+// The board's large memory is to have a piece as big as this: a camera's picture
+// asks for 760 KB at once, and the panel starts again where something it cannot
+// do without gets none. How much is free says little, it is in small pieces.
+constexpr size_t kLeastPiece = 1024 * 1024;
+// Frames between two looks, and after all copies went for it
+constexpr int kLookFrames = 30;
+constexpr int kLeaveRoomFrames = 600;
+
+bool HasRoom()
+{
+#ifdef ESP_PLATFORM
+    // Asking for it and giving it back is far quicker than walking the memory
+    // deki-alloc-ok: only asks whether there is one
+    void* piece = heap_caps_malloc(kLeastPiece, MALLOC_CAP_SPIRAM);
+    heap_caps_free(piece);
+    return piece != nullptr;
+#else
+    return true;
+#endif
+}
 
 // How the known ones are written down: this, and their keys as they are. Of
 // another build, or for other colours, they are of no use.
@@ -427,11 +458,17 @@ bool CeramicComponent::DropOldest()
     {
         return false;
     }
-    // The board's blender keeps a copy by the address alone
-    QuadBlit::ForgetScaled((*oldest)->pixels.Data(), (*oldest)->pixels.Count());
-    s_Bytes -= (*oldest)->pixels.Count();
-    s_Pieces.erase(oldest);
+    Drop(static_cast<size_t>(oldest - s_Pieces.begin()));
     return true;
+}
+
+void CeramicComponent::Drop(size_t index)
+{
+    const PieceRoom& pixels = s_Pieces[index]->pixels;
+    // The board's blender keeps a copy by the address alone
+    QuadBlit::ForgetScaled(pixels.Data(), pixels.Count());
+    s_Bytes -= pixels.Count();
+    s_Pieces.erase(s_Pieces.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 void CeramicComponent::MakeRoom(size_t bytes)
@@ -597,11 +634,65 @@ void CeramicComponent::ForgetLearned()
     s_Known.clear();
     s_KnownDone = 0;
     s_News = 0;
+    // What is on the screen still shows its own until it is drawn anew
+    for (CeramicComponent* each : s_All)
+    {
+        if (!each->GetOwner()->IsActiveInHierarchy())
+        {
+            each->LetGo();
+            each->DropWhole();
+        }
+    }
     for (const auto& piece : s_Pieces)
     {
         piece->used = false;
+        piece->old = true;
     }
+    s_HasOld = true;
+    s_CopiesGoIn = kCopiesGoFrames;
     DropKept();
+}
+
+void CeramicComponent::DropOld()
+{
+    if (s_HasOld)
+    {
+        s_HasOld = false;
+        for (size_t i = s_Pieces.size(); i-- > 0;)
+        {
+            if (s_Pieces[i]->old && s_Pieces[i]->users == 0)
+            {
+                Drop(i);
+            }
+            else
+            {
+                s_HasOld = s_HasOld || s_Pieces[i]->old;
+            }
+        }
+    }
+    // Once they are done picking: all of them are made anew then
+    if (s_CopiesGoIn > 0 && --s_CopiesGoIn == 0)
+    {
+        QuadBlit::ClearScaledCache();
+        DropKept();
+    }
+}
+
+void CeramicComponent::LeaveRoom()
+{
+    // The pieces are in a room of their own (PieceRoom): it is the copies made
+    // for drawing that take from the rest
+    static int s_Wait = kLookFrames;
+    if (--s_Wait > 0)
+    {
+        return;
+    }
+    s_Wait = kLookFrames;
+    if (!HasRoom())
+    {
+        s_Wait = kLeaveRoomFrames;
+        QuadBlit::ClearScaledCache();
+    }
 }
 
 void CeramicComponent::DropKept()
@@ -706,6 +797,7 @@ CeramicComponent::Piece* CeramicComponent::Piece::Take(const Piece::Key& key)
     {
         ++same->users;
         same->used = true;
+        same->old = false;
         return same;
     }
     Piece* piece = Paint(key);
@@ -832,6 +924,8 @@ uint32_t CeramicComponent::LayerCount() const
 
 void CeramicComponent::LookAround()
 {
+    DropOld();
+    LeaveRoom();
     // An eighth of them each time: a page is away for longer than that
     static size_t s_Part = 0;
     s_Part = (s_Part + 1) % 8;
