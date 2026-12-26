@@ -1,5 +1,7 @@
 #include "cards/EnergyCard.h"
 
+#include "cards/Sizing.h"
+
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -58,11 +60,15 @@ void EnergyCard::Place(const FaceFrame& frame)
     // Clear of the pencil
     const float left = frame.rests ? 64.0f : 16.0f;
     const float textRight = big ? w * 0.6f : 172.0f;
+    const bool large = big && w > 300.0f;
+    SetLetters(m_Title, large ? 18 : 14);
+    SetLetters(m_Total, large ? 46 : 26);
+    SetLetters(m_Note, large ? 15 : 12);
     frame.Put(m_Title, left, textRight, big ? 28.0f : 26.0f);
     // Under the pencil there is the whole width again
     const float down = frame.rests ? 18.0f : 0.0f;
-    frame.Put(m_Total, 16.0f, textRight, (big ? 62.0f : 58.0f) + down);
-    frame.Put(m_Note, 16.0f, textRight, (big ? 92.0f : 86.0f) + down);
+    frame.Put(m_Total, 16.0f, textRight, (large ? 72.0f : big ? 62.0f : 58.0f) + down);
+    frame.Put(m_Note, 16.0f, textRight, (large ? 112.0f : big ? 92.0f : 86.0f) + down);
     const float legend = w - 124.0f;
     frame.Put(m_SolarDot, legend, 28.0f);
     frame.Put(m_Solar, legend + 12.0f, w - 10.0f, 28.0f);
@@ -76,7 +82,7 @@ void EnergyCard::Place(const FaceFrame& frame)
     const float start = from + std::floor((w - 16.0f - from - pitch * static_cast<float>(kHours)) * 0.5f);
     const float base = h - 28.0f;
     m_Base = (h * 0.5f - base) * OnePixel();
-    m_Tallest = base - (big ? 114.0f + down : 18.0f);
+    m_Tallest = base - (big ? (large ? 134.0f : 114.0f) + down : 18.0f);
     for (int i = 0; i < kHours; ++i)
     {
         const float x = start + pitch * static_cast<float>(i) + bar * 0.5f;

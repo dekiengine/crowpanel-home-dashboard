@@ -11,6 +11,7 @@
 // one at a time; more tiles than fit scroll under the finger (Deki's Scroll
 // Component, which spawns rows of tiles and uses them again).
 
+#include "cards/TileFill.h"
 #include "cards/TileGrid.h"
 #include "cards/TileLook.h"
 #include "common/IconArt.h"
@@ -210,7 +211,7 @@ private:
         bool IsNew() const { return room < 0 && thing < 0; }
     };
 
-    static constexpr size_t kParts = 5;
+    static constexpr size_t kParts = PartGrid::kMost;
     // A button for one device of a room
     struct Part
     {
@@ -218,6 +219,13 @@ private:
         DekiInput::InputCollider* hit = nullptr;
         Deki2D::SpriteComponent* icon = nullptr;
         Deki2D::TextComponent* name = nullptr;
+        Deki2D::TextComponent* says = nullptr;
+        // What the letters of its name were chosen for
+        std::string fitted{};
+        float room = 0.0f;
+        int letters = 0;
+        // Those it has room for
+        int fits = 0;
         // Of m_Spots; -1 for the room itself, which has more than fits
         int thing = -1;
     };
@@ -389,7 +397,10 @@ private:
     void PutTile(Tile& tile, const Item& item);
     void ShowTile(Tile& tile);
     void ColourTile(Tile& tile);
+    void ShowTopFade();
     void ShowParts(Tile& tile);
+    // Its icon and its words, as large as the tile lets them be
+    void FillPlain(Tile& tile, const Item& item, const TileLook& look);
     void ColourParts(Tile& tile);
     void PressPart(const Tile& tile, const Part& part);
     void ShowLevel(Tile& tile, std::optional<float> level);
@@ -491,6 +502,8 @@ private:
     // Fades what goes on below: over what is under the tiles, and at the foot of
     // the page; left and right
     std::array<std::array<Deki::Object*, 2>, 2> m_Fades{};
+    // Over the tiles, as far as they are scrolled
+    std::array<Deki2D::SpriteComponent*, 2> m_TopFades{};
     Deki2D::TextComponent* m_Note = nullptr;
 };
 

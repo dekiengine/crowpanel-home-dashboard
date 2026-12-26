@@ -39,6 +39,10 @@ struct GlazeLook
     GlazeSpot spot{};
     // Pressed into the ceramic rather than laid on it: what a slider runs in
     bool carved = false;
+    // Only its shade and its light, to lie over what fills it
+    bool shade = false;
+    // Of that only what its upper edge throws, gone at its foot
+    bool brow = false;
     // A carved ring, or a part of one: how thick it is in pixels, 0 for none,
     // and from where to where, in radians, against the clock from the right
     float ring = 0.0f;

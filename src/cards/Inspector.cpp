@@ -426,13 +426,14 @@ void Inspector::ShowBars()
             // The slider's middle is its 50 percent
             bar.mark->SetLocalPosition((*shown.goal / 100.0f - 0.5f) * bar.slider->width, 0.0f);
         }
-        // Grey while it is off. It says how much, not which colour: that is on the tile
+        // Grey while it is off, and a lamp's in the colour it shows
         const bool lit = shown.value > 0.0f;
+        const Deki::Color full = shown.level == Level::Light ? LitColour(LookOf(m_Thing)) : kAccent;
         for (Deki2D::ShapeComponent* part : { bar.fill, bar.knob, bar.end })
         {
             if (part)
             {
-                part->color = lit ? kAccent : kGroove;
+                part->color = lit ? full : kGroove;
             }
         }
         if (bar.dot)
@@ -665,11 +666,11 @@ void Inspector::ShowTones()
         const bool picked = m_Details.on && t == *m_Details.tone;
         if (m_Tones[t].shape)
         {
-            m_Tones[t].shape->color = picked ? WithAlpha(kToneChip[t], 0.22f) : WithAlpha(kChip, 0.0f);
+            m_Tones[t].shape->color = picked ? kToneChip[t] : WithAlpha(kChip, 0.0f);
         }
         if (m_Tones[t].text)
         {
-            m_Tones[t].text->SetColor(picked ? kToneChip[t] : kDim);
+            m_Tones[t].text->SetColor(picked ? InkOn(kToneChip[t]) : kDim);
         }
     }
 }

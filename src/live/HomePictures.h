@@ -63,6 +63,8 @@ public:
 
     // `file`, a JPEG or a PNG, as `want` has it.
     static Ready Picture(std::string_view file, const Want& want);
+    // Whether one had no memory since this was last asked: from any thread.
+    static bool WasShort();
 
     void Start(const std::string& server, const std::string& token);
     // In the place of what was asked before for the same.

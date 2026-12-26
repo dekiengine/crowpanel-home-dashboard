@@ -71,9 +71,9 @@ void LiveFaces::Change(const HomeSetup& setup)
     m_Solar = !setup.solar.empty();
 }
 
-bool LiveFaces::Has(std::string_view id, TileSize size) const
+bool LiveFaces::Has(const Spot& spot, TileSize size) const
 {
-    return KindOf(id, size) != Kind::None;
+    return KindOf(spot.ids.front(), size) != Kind::None;
 }
 
 LiveFaces::Kind LiveFaces::KindOf(std::string_view id, TileSize size) const
@@ -94,7 +94,7 @@ LiveFaces::Kind LiveFaces::KindOf(std::string_view id, TileSize size) const
            : !m_DoorId.empty() && id == m_DoorId             ? Kind::Lock
            : domain == "todo"                                ? Kind::Todo
            : domain == "climate" || domain == "water_heater" ? Kind::Dial
-           : level && size != TileSize::Wide                 ? Kind::Level
+           : level                                           ? Kind::Level
                                                              : Kind::None;
 }
 
@@ -104,34 +104,43 @@ bool LiveFaces::Refresh(Slot& slot)
     {
         return true;
     }
-    const Entity* now = m_Things->Find(slot.place.id);
-    if (!now)
+    const Entity* first = m_Things->Find(slot.place.id);
+    if (!first)
     {
         return false;
     }
-    if (slot.seen != *now)
+    const auto same = [this](const std::string& id, const Entity& seen)
     {
-        slot.seen = *now;
-        const Spot spot{ .ids = { slot.place.id } };
-        const Details details = DetailsOf(spot, m_Things->All());
+        const Entity* now = m_Things->Find(id);
+        return now ? *now == seen : seen == Entity{};
+    };
+    if (!std::ranges::equal(slot.spot.ids, slot.seen, same))
+    {
+        slot.seen.clear();
+        for (const std::string& id : slot.spot.ids)
+        {
+            const Entity* now = m_Things->Find(id);
+            slot.seen.push_back(now ? *now : Entity{});
+        }
+        const Details details = DetailsOf(slot.spot, m_Things->All());
         // What keeps people out is no bar to slide over: it asks before it opens
-        slot.sets = slot.kind == Kind::Dial ? details.heat.has_value() : !details.bars.empty() && !IsWayIn(now->cls);
+        slot.sets = slot.kind == Kind::Dial ? details.heat.has_value() : !details.bars.empty() && !IsWayIn(first->cls);
         if (slot.sets)
         {
-            slot.card->Show(ThingOf(spot, m_Things->All(), std::nullopt), details);
+            slot.card->Show(ThingOf(slot.spot, m_Things->All(), std::nullopt), details);
         }
     }
     return slot.sets;
 }
 
-bool LiveFaces::ShowCard(Kind kind, std::string_view id, Deki::Object* tile, const FaceFrame& frame,
+bool LiveFaces::ShowCard(Kind kind, const Spot& spot, Deki::Object* tile, const FaceFrame& frame,
                          const Deki2D::ClipComponent& clip)
 {
     // Its own, or the one unused for longest
     Slot* slot = nullptr;
     for (Slot& one : m_Slots)
     {
-        if (one.kind == kind && one.place.id == id)
+        if (one.kind == kind && one.spot.ids == spot.ids)
         {
             slot = &one;
             break;
@@ -145,10 +154,12 @@ bool LiveFaces::ShowCard(Kind kind, std::string_view id, Deki::Object* tile, con
     {
         return false;
     }
-    if (slot->place.id != id)
+    if (slot->spot != spot)
     {
-        slot->place.id = slot->card->id = id;
-        slot->seen.reset();
+        slot->spot = spot;
+        slot->place.id = spot.ids.front();
+        slot->card->ids = spot.ids;
+        slot->seen.clear();
     }
     const bool rests = m_Away || frame.rests;
     if (slot->frame != frame || slot->place.last == 0)
@@ -156,7 +167,7 @@ bool LiveFaces::ShowCard(Kind kind, std::string_view id, Deki::Object* tile, con
         slot->frame = frame;
         slot->card->Rest(rests);
         slot->card->Place(frame);
-        slot->seen.reset();
+        slot->seen.clear();
     }
     if (!Refresh(*slot))
     {
@@ -219,9 +230,9 @@ void LiveFaces::PutOn(Place& place, Deki::Object* tile)
     SetShown(place.root, true);
 }
 
-bool LiveFaces::Show(std::string_view id, Deki::Object* tile, float width, float height,
-                     const Deki2D::ClipComponent& clip)
+bool LiveFaces::Show(const Spot& spot, Deki::Object* tile, float width, float height, const Deki2D::ClipComponent& clip)
 {
+    const std::string_view id = spot.ids.front();
     const FaceFrame frame{ .width = std::round(width * PixelsPerMeter()),
                            .height = std::round(height * PixelsPerMeter()),
                            .rests = m_Rests };
@@ -243,7 +254,7 @@ bool LiveFaces::Show(std::string_view id, Deki::Object* tile, float width, float
     const Kind kind = KindOf(id, frame.IsBig() ? TileSize::Tall : TileSize::Wide);
     if (kind != Kind::Energy && kind != Kind::Power)
     {
-        return ShowCard(kind, id, tile, frame, clip);
+        return ShowCard(kind, spot, tile, frame, clip);
     }
     const bool energy = id == kEnergyToday;
     Place& place = energy ? m_EnergyPlace : m_PowerPlace;
@@ -382,7 +393,7 @@ void LiveFaces::Update(float seconds, std::optional<double> now, const HomeClock
         for (Slot& slot : m_Slots)
         {
             slot.card->Rest(rests || slot.frame.rests);
-            slot.seen.reset();
+            slot.seen.clear();
         }
         m_Scenes.Mark(std::nullopt);
     }

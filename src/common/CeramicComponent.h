@@ -42,6 +42,16 @@ public:
     DEKI_EXPORT
     bool carved = false;
 
+    DEKI_TOOLTIP("Of what is carved only the shade at its walls and the light on its edge: it lies over what fills it, "
+                 "such as the coloured part of a slider.")
+    DEKI_EXPORT
+    bool shade = false;
+
+    DEKI_TOOLTIP("Of a shade only what the upper edge throws, gone at its foot: it goes with the end of what fills a "
+                 "slider.")
+    DEKI_EXPORT
+    bool brow = false;
+
     DEKI_TOOLTIP(
         "How many pixels of the plain page are free under it, for its shadow. The page is then painted behind it, "
         "which is quicker to draw. 0 where it lies on anything else, or moves over other things.")
@@ -87,6 +97,8 @@ public:
     // The tiles kept for the pages that are away: before something that takes
     // large pieces of memory. They are put together again when they are back.
     static void DropKept();
+    // And all painted pieces that nobody shows: for when that was not enough.
+    static void DropSpare();
 
     // Every frame: what is away now is cut anew when it is back, as it may lie
     // somewhere else then. What stays keeps its place of the plate when it is

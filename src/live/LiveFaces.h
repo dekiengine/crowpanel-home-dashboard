@@ -22,6 +22,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace Deki2D
 {
@@ -40,12 +41,12 @@ public:
     void Change(const HomeSetup& setup);
 
     // Whether a tile of that size has more to show of the device.
-    bool Has(std::string_view id, TileSize size) const;
+    bool Has(const Spot& spot, TileSize size) const;
     // Each frame, the tiles that have one: between the two, Show for each. It
     // is in meters, and `clip` is what cuts the tile off. False when there is
     // none left. `rests`: the page is being changed.
     void Begin(bool rests);
-    bool Show(std::string_view id, Deki::Object* tile, float width, float height, const Deki2D::ClipComponent& clip);
+    bool Show(const Spot& spot, Deki::Object* tile, float width, float height, const Deki2D::ClipComponent& clip);
     void End();
     // That tile is of something else from now on.
     void Leave(const Deki::Object* tile);
@@ -58,7 +59,7 @@ public:
     void Update(float seconds, std::optional<double> now, const HomeClock& clock, std::optional<float> watts,
                 bool rests);
     // The to-do list on a tile now; empty for none, and what is on it
-    std::string ListShown() const { return m_TodoPlace->place.shown ? m_Todo.id : std::string(); }
+    std::string ListShown() const { return m_TodoPlace->place.shown ? m_Todo.ids.front() : std::string(); }
     void ShowList(const std::vector<Row>& rows, const std::string& note) { m_Todo.Tell(rows, note); }
     void SetScenes(const std::vector<std::string>& names) { m_Scenes.Load(names); }
     // The scene that just ran, or none
@@ -111,15 +112,17 @@ private:
         HomeCard* card = nullptr;
         Place place{};
         FaceFrame frame{};
-        // The device as last shown
-        std::optional<Entity> seen{};
+        // What the tile is of: the device, or all of a room's lights
+        Spot spot{};
+        // Those as last shown
+        std::vector<Entity> seen{};
         bool sets = false;
     };
     static constexpr size_t kDials = 4;
     static constexpr size_t kLevels = 6;
 
     Kind KindOf(std::string_view id, TileSize size) const;
-    bool ShowCard(Kind kind, std::string_view id, Deki::Object* tile, const FaceFrame& frame,
+    bool ShowCard(Kind kind, const Spot& spot, Deki::Object* tile, const FaceFrame& frame,
                   const Deki2D::ClipComponent& clip);
     // Whether there is something to set on it now
     bool Refresh(Slot& slot);

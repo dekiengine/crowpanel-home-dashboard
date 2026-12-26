@@ -6,6 +6,7 @@
 #include "art/ColourPaint.h"
 #include "art/OpeningArt.h"
 #include "art/Photo.h"
+#include "cards/TileFill.h"
 #include "cards/TileGrid.h"
 #include "common/Glaze.h"
 #include "common/HomeClock.h"
@@ -1865,6 +1866,50 @@ void TestPanelMenu()
 
 // Where the board's tiles go: the rooms fill the page, other tiles keep one
 // size, and more rows than fit scroll.
+// What is on a tile fills it, and stays on it
+void TestTileFill()
+{
+    for (const auto& [wide, tall] : { std::pair{ 188.0f, 62.0f }, { 188.0f, 122.0f }, { 265.0f, 122.0f },
+                                      { 420.0f, 122.0f }, { 188.0f, 316.0f }, { 420.0f, 316.0f } })
+    {
+        for (int count = 1; count <= 9; ++count)
+        {
+            const PartGrid grid = PartGrid::Of(wide, tall, count);
+            CHECK(grid.shown >= 1 && grid.shown <= std::min(count, PartGrid::kMost));
+            for (int p = 0; p < grid.shown; ++p)
+            {
+                const PartGrid::Spot spot = grid.SpotOf(p);
+                CHECK(spot.x - grid.side * 0.5f >= 0.0f && spot.x + grid.side * 0.5f <= wide);
+                CHECK(spot.y - grid.side * 0.5f >= 0.0f && spot.y + grid.side * 0.5f <= tall);
+                CHECK(spot.left >= 0.0f && spot.right <= wide && spot.right - spot.left >= 74.0f);
+                CHECK(spot.name + 8.0f <= tall && (!grid.says || spot.under + 9.0f <= tall));
+            }
+        }
+    }
+    // A larger tile shows more, or shows it larger
+    const PartGrid small = PartGrid::Of(188.0f, 122.0f, 8);
+    const PartGrid big = PartGrid::Of(420.0f, 316.0f, 8);
+    CHECK(small.shown == 2 && big.shown == 6 && big.columns == 3 && big.side > small.side && big.says);
+    CHECK(PartGrid::Of(188.0f, 122.0f, 1).beside && PartGrid::Of(420.0f, 122.0f, 1).side == 96.0f &&
+          PartGrid::Of(420.0f, 316.0f, 1).side == 112.0f);
+    CHECK(PartGrid::Of(188.0f, 122.0f, 0).shown == 0);
+
+    for (const auto& [width, height] : { std::pair{ 220.0f, 133.0f }, { 452.0f, 122.0f }, { 220.0f, 278.0f },
+                                         { 452.0f, 278.0f }, { 452.0f, 376.0f } })
+    {
+        for (const bool measures : { false, true })
+        {
+            for (const bool silent : { false, true })
+            {
+                const PlainFill fill = PlainFill::Of(width, height, measures && !silent, silent);
+                CHECK(fill.badgeY - fill.badge * 0.5f >= 8.0f && fill.nameY + 10.0f <= height && fill.saysY + 6.0f <= height);
+                CHECK(fill.left >= 12.0f && fill.right <= width - 10.0f && fill.right - fill.left > 150.0f);
+                CHECK(fill.badge == 48.0f || height > 200.0f || fill.left >= fill.badgeX + fill.badge * 0.5f + 8.0f);
+            }
+        }
+    }
+}
+
 void TestTileGrid()
 {
     const auto smalls = [](size_t n) { return std::vector<TileSize>(n, TileSize::Small); };
@@ -3706,6 +3751,7 @@ int main()
     TestThings();
     TestPlaces();
     TestPanelMenu();
+    TestTileFill();
     TestTileGrid();
     TestHomePage();
     TestDetails();

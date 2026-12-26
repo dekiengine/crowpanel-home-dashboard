@@ -56,7 +56,8 @@ struct FaceAct
         Lock,
     };
     What what = What::Switch;
-    std::string id{};
+    // Of the device, or of all of a room's lights
+    std::vector<std::string> ids{};
     float value = 0.0f;
 };
 using OnFaceAct = std::function<void(const FaceAct& act)>;
@@ -72,8 +73,8 @@ public:
     // The colours are others now, or it can be worked again
     void Rest(bool rests) { m_Rests = rests; }
 
-    // The device it is of
-    std::string id{};
+    // The device it is of, or a room's lights
+    std::vector<std::string> ids{};
     // What takes a touch on it
     const std::vector<DekiInput::InputCollider*>& Hits() const { return m_Hits; }
 
@@ -150,6 +151,9 @@ public:
 private:
     static constexpr int kColours = 3;
     void Wire(const Parts& parts) override;
+    void PlaceLying(const FaceFrame& frame);
+    void PlaceStanding(const FaceFrame& frame);
+    void PlaceBar(float x, float y, float width, float height);
     void PlaceHandle();
     void LetGo();
 
@@ -158,12 +162,20 @@ private:
     Deki2D::TextComponent* m_Title = nullptr;
     Deki2D::TextComponent* m_Says = nullptr;
     Deki2D::ShapeComponent* m_Groove = nullptr;
+    // The shade at its walls, over what fills it
+    Deki2D::ShapeComponent* m_Walls = nullptr;
     Deki2D::SliderComponent* m_Slider = nullptr;
     DekiInput::InputCollider* m_Bar = nullptr;
     Deki2D::ShapeComponent* m_Fill = nullptr;
-    Deki::Object* m_Handle = nullptr;
+    // The shade at the end of the fill, while the bar stands
+    Deki2D::ShapeComponent* m_Brow = nullptr;
+    Deki2D::ShapeComponent* m_Handle = nullptr;
     std::array<Deki2D::ShapeComponent*, kColours> m_Swatches{};
     std::array<Deki2D::ShapeComponent*, kColours> m_Rings{};
+    FaceFrame m_Frame;
+    int m_TitlePixels = 17;
+    // There is room for the colours
+    bool m_HasColours = true;
     float m_Least = 0.0f;
     bool m_Moving = false;
 };
@@ -183,6 +195,7 @@ private:
     {
         Deki2D::ShapeComponent* box = nullptr;
         Deki2D::ShapeComponent* on = nullptr;
+        Deki2D::SpriteComponent* check = nullptr;
         Deki2D::TextComponent* text = nullptr;
         Deki2D::ShapeComponent* strike = nullptr;
         // Of the rows

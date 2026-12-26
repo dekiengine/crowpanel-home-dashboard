@@ -221,6 +221,15 @@ def carved(name, cx, cy, w, h, color=GROOVE, radius=0.0, order=0, parent=None, *
     return o
 
 
+def walls(name, cx, cy, w, h, radius=0.0, order=0, parent=None, brow=False):
+    """The shade and the light at the walls of what is carved, over what fills it."""
+    o = obj(name, cx, cy, parent)
+    o.add('CeramicComponent', speckles=0, carved=True, shade=True, brow=brow, sortingOrder=order, alphaMode='Blend',
+          ignoreClip=False)
+    shape(o, w, h, GROOVE, radius=radius, order=order)
+    return o
+
+
 def text(name, x0, x1, cy, s, kind, size, color=TEXT, align='Left', order=10, parent=None, h=None,
          valign='Middle'):
     o = obj(name, (x0 + x1) / 2, cy, parent)
@@ -406,15 +415,22 @@ def home_cards(home):
         sprite(name + 'icon', cx, cy, 'icon_bulb', 28, 28, tint=TEXT, order=2, parent=b)
         text(name + 'title', cx - 45, cx + 45, cy, '', 'semibold', 17, order=1, parent=face)
         text(name + 'says', cx - 90, cx + 90, cy, '', 'semibold', 44, align='Center', order=1, parent=face, h=60)
-        carved(name + 'groove', cx, cy, 90, 238, radius=16, order=1, parent=face)
+        # What fills the groove goes up to its walls, whose shade lies over it
+        shape(obj(name + 'groove', cx, cy, face), 90, 238, GROOVE, radius=16, order=1, flat=True)
+        walls(name + 'walls', cx, cy, 90, 238, radius=16, order=3, parent=face)
         sl = obj(name + 'slider', cx, cy, face)
         sl.add('Deki2D::SliderComponent', value=50.0, minValue=0.0, maxValue=100.0, step=1.0, keyStep=0.0,
-               orientation='Vertical', width=m(84), height=m(232), knobSize=m(1), glideSpeed=0.0, inputCollider=sl.id)
-        collider(sl, 84, 232)
-        shape(obj('Track', cx, cy, sl), 84, 232, CLEAR, radius=13, order=1, flat=True)
-        shape(obj('Fill', cx, cy, sl), 84, 116, ACCENT, radius=13, order=2, flat=True)
+               orientation='Vertical', width=m(90), height=m(238), knobSize=m(1), glideSpeed=0.0, inputCollider=sl.id)
+        collider(sl, 90, 238)
+        shape(obj('Track', cx, cy, sl), 90, 238, CLEAR, radius=16, order=1, flat=True)
+        shape(obj('Fill', cx, cy, sl), 90, 119, ACCENT, radius=16, order=2, flat=True)
         shape(obj('Knob', cx, cy, sl), 1, 1, CLEAR, order=2, flat=True)
-        rect('Handle', cx - 15, cy - 2.5, cx + 15, cy + 2.5, WHITE, radius=2.5, order=3, parent=sl)
+        # The colour lies deeper than the groove: its upper edge throws a shade on it
+        walls('Brow', cx, cy, 90, 32, radius=16, order=3, parent=sl, brow=True)
+        # To take hold of: it stands out of the groove
+        grip = obj('Handle', cx, cy, sl)
+        grip.add('CeramicComponent', speckles=0, sortingOrder=4, alphaMode='Blend', ignoreClip=False)
+        shape(grip, 56, 24, CHIP, radius=12, order=4)
         for k in range(3):
             dot = obj(name + 'colour %d' % k, cx, cy, face)
             shape(dot, 28, 28, WHITE, kind='Ellipse', order=2)
@@ -973,23 +989,25 @@ def inspector(panel):
         rect('Insp bar back %d' % i, x0, top, x1, top + 98, CHIP, radius=18, order=o, parent=part)
         text('Insp bar label %d' % i, x0 + 18, 850, top + 25, '', 'medium', 14, DIM, order=o + 1, parent=part)
         text('Insp bar value %d' % i, 860, x1 - 18, top + 25, '', 'medium', 15, align='Right', order=o + 1, parent=part)
-        carved('Insp bar groove %d' % i, (bx0 + bx1) / 2, by, bx1 - bx0 + 10, 46, radius=23, order=o + 1, parent=part)
-        shape(obj('Insp bar end %d' % i, bx0 + 18, by, part), 36, 36, ACCENT, kind='Ellipse', order=o + 2, flat=True)
+        shape(obj('Insp bar groove %d' % i, (bx0 + bx1) / 2, by, part), bx1 - bx0 + 10, 46, GROOVE, radius=23, order=o + 1,
+              flat=True)
+        walls('Insp bar walls %d' % i, (bx0 + bx1) / 2, by, bx1 - bx0 + 10, 46, radius=23, order=o + 5, parent=part)
+        shape(obj('Insp bar end %d' % i, bx0 + 18, by, part), 46, 46, ACCENT, kind='Ellipse', order=o + 2, flat=True)
         sl = obj('Insp slider %d' % i, cx, by, part)
         wide = bx1 - bx0 - 36
         sl.add('Deki2D::SliderComponent', value=80.0, minValue=0.0, maxValue=100.0, step=1.0, keyStep=0.0,
-               orientation='Horizontal', width=m(wide), height=m(36), knobSize=m(36), glideSpeed=0.0,
+               orientation='Horizontal', width=m(wide), height=m(46), knobSize=m(46), glideSpeed=0.0,
                inputCollider=sl.id)
         collider(sl, x1 - x0, 56)
-        shape(obj('Track', cx, by, sl), wide, 36, CLEAR, order=o + 1)
-        shape(obj('Fill', cx, by, sl), wide, 36, ACCENT, order=o + 2, flat=True)
+        shape(obj('Track', cx, by, sl), wide, 46, CLEAR, order=o + 1)
+        shape(obj('Fill', cx, by, sl), wide, 46, ACCENT, order=o + 2, flat=True)
         # Where a blind goes, while it is on its way: the knob passes over it
         shape(obj('Insp bar mark %d' % i, cx, by, sl), 5, 22, WHITE, radius=2.5, order=o + 3)
         knob = obj('Knob', cx, by, sl)
-        shape(knob, 36, 36, ACCENT, kind='Ellipse', order=o + 4, flat=True)
+        shape(knob, 46, 46, ACCENT, kind='Ellipse', order=o + 4, flat=True)
         dot = obj('Insp bar dot %d' % i, cx, by, knob)
-        dot.add('CeramicComponent', speckles=0, sortingOrder=o + 5, alphaMode='Blend', ignoreClip=False)
-        shape(dot, 30, 30, WHITE, kind='Ellipse', order=o + 5)
+        dot.add('CeramicComponent', speckles=0, sortingOrder=o + 6, alphaMode='Blend', ignoreClip=False)
+        shape(dot, 34, 34, WHITE, kind='Ellipse', order=o + 6)
 
     part = obj('Insp tones', cx, 500)
     rect('Insp tones back', x0, 474, x1, 526, CHIP, radius=18, order=o, parent=part)
@@ -1122,22 +1140,24 @@ def board_tile(name, x, cy, order, parent=None):
     outline(frame, 184, 160, ACCENT, 16, 3.0, order + 3)
     frame.active = False
     badge = obj('Badge', x - 60, cy - 48, tile)
-    shape(badge, 48, 48, TRACK, radius=14, order=order + 1)
+    # As a pencil it is over all else on the tile
+    shape(badge, 48, 48, TRACK, radius=14, order=order + 8)
     button(badge, 64, 64)
     sprite('Icon', x - 60, cy - 48, 'icon_bulb', 28, 28, tint=TEXT, order=order + 2, parent=badge)
     # What is in a room, on the tile of that room
-    for i in range(5):
+    for i in range(6):
         part = obj('Part %d' % i, x, cy, tile)
         shape(part, 60, 60, TRACK, radius=16, order=order + 1)
         button(part, 80, 92)
         sprite('Part icon', x, cy, 'icon_bulb', 30, 30, tint=DIM, order=order + 2, parent=part)
         text('Part name', x - 40, x + 40, cy + 45, '', 'medium', 13, DIM, align='Center', order=order + 2, parent=part)
+        text('Part says', x - 40, x + 40, cy + 62, '', 'regular', 14, DIM, align='Center', order=order + 2, parent=part)
         part.active = False
     text('Corner', x - 34, x + 78, cy - 48, '', 'medium', 15, DIM, align='Right', order=order + 2, parent=tile)
     text('Name', x - 78, x + 80, cy + 42, 'Room', 'semibold', 17, order=order + 2, parent=tile)
     text('State', x - 78, x + 80, cy + 62, '', 'regular', 13, DIM, order=order + 2, parent=tile)
     # Its corner, to make it larger and smaller, while the page is changed
-    sprite('Grip', x + 76, cy + 64, 'icon_grip', 24, 24, tint=TEXT, order=order + 3, parent=tile).active = False
+    sprite('Grip', x + 76, cy + 64, 'icon_grip', 24, 24, tint=TEXT, order=order + 8, parent=tile).active = False
     return tile
 
 
@@ -1457,6 +1477,11 @@ def build():
     sprite('Fade low right', 820, 487, 'fade_narrow', 384, 42, tint=FADE, order=7)
     sprite('Fade left', 358, 565, 'fade_wide', 540, 42, tint=FADE, order=7)
     sprite('Fade right', 820, 565, 'fade_narrow', 384, 42, tint=FADE, order=7)
+    # The same above, once they are scrolled
+    for name, x, art, wide in (('left', 358, 'fade_wide', 540), ('right', 820, 'fade_narrow', 384)):
+        o = sprite('Fade top ' + name, x, 151, art, wide, 42, tint=FADE, order=7)
+        o.components[0]['properties']['flipVertical'] = True
+        o.active = False
 
     # ---- The card beside them, or over them on a page of somebody's own. Its
     # orders are over those of the tiles

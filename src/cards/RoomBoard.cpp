@@ -1,5 +1,6 @@
 #include "cards/RoomBoard.h"
 
+#include "cards/Sizing.h"
 #include "cards/TileLook.h"
 #include "ScrollComponent.h"
 #include "ScrollElement.h"
@@ -9,6 +10,7 @@
 #include "screen/TouchFeedback.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <format>
 #include <string_view>
@@ -31,7 +33,6 @@ constexpr float kShadowRoom = 10.0f;
 // One of the buttons for all, at the top right
 constexpr float kAllWidth = 108.0f;
 // How bright or how far open it is, at the top right
-constexpr float kPartStep = 84.0f;
 constexpr float kLevelWide = 8.0f;
 constexpr float kLevelTall = 48.0f;
 // A camera's picture: this far inside its tile, and dark under its name
@@ -112,6 +113,8 @@ void RoomBoard::Wire(const Parts& parts, const Sources& sources, TouchFeedback& 
     m_Info = parts.Get<Deki2D::TextComponent>("Board info");
     m_Fades = { { { parts.Find("Fade low left"), parts.Find("Fade low right") },
                   { parts.Find("Fade left"), parts.Find("Fade right") } } };
+    m_TopFades = { parts.Get<Deki2D::SpriteComponent>("Fade top left"),
+                   parts.Get<Deki2D::SpriteComponent>("Fade top right") };
     m_Note = parts.Get<Deki2D::TextComponent>("Board note");
     m_Held = TileOf(parts.Find("Board held"));
     SetShown(ObjectOf(m_Held.shape), false);
@@ -651,7 +654,8 @@ RoomBoard::Tile RoomBoard::TileOf(Deki::Object* o)
                 tile.parts[p] = { .shape = part->GetComponent<Deki2D::ShapeComponent>(),
                                   .hit = part->GetComponent<DekiInput::InputCollider>(),
                                   .icon = In<Deki2D::SpriteComponent>(part, "Part icon"),
-                                  .name = In<Deki2D::TextComponent>(part, "Part name") };
+                                  .name = In<Deki2D::TextComponent>(part, "Part name"),
+                                  .says = In<Deki2D::TextComponent>(part, "Part says") };
             }
         }
     }
@@ -839,14 +843,6 @@ void RoomBoard::PlaceTile(Tile& tile, const Item& item)
     {
         place(tile.name, left + 18.0f * px, -left - 80.0f * px, top - 30.0f * px);
         place(tile.state, left + 18.0f * px, -left - 80.0f * px, top - 53.0f * px);
-        for (size_t p = 0; p < tile.parts.size(); ++p)
-        {
-            if (Deki::Object* o = ObjectOf(tile.parts[p].shape))
-            {
-                o->SetLocalPosition(WholePixels(left + (50.0f + kPartStep * static_cast<float>(p)) * px),
-                                    WholePixels(-top + 68.0f * px));
-            }
-        }
         return;
     }
     // Clear of the lock at the front door
@@ -982,18 +978,41 @@ void RoomBoard::ShowTile(Tile& tile)
             SetShown(ObjectOf(tile.corner), !m_Page.editing);
             SetShown(ObjectOf(tile.badge), m_Page.editing);
         }
-        else if (tile.name && tile.hit)
-        {
-            // Lower where nothing is under it
-            Deki::Object* o = tile.name->GetOwner();
-            o->SetLocalPosition(o->GetX(), tile.hit->height * -0.5f + (look.says.empty() ? 27.0f : 45.0f) * OnePixel());
-        }
-        if (!room)
+        else
         {
             SetShown(ObjectOf(tile.badge), !tile.faced || m_Page.editing);
         }
     }
+    FillPlain(tile, item, look);
     ShowParts(tile);
+}
+
+// What is scrolled off above fades out, as it does below.
+void RoomBoard::ShowTopFade()
+{
+    if (!m_Scroll)
+    {
+        return;
+    }
+    constexpr float kFull = 24.0f;
+    const float past = m_Grid.more ? m_Scroll->GetScrollPosition() / OnePixel() : 0.0f;
+    const auto alpha = static_cast<uint8_t>(std::clamp(past / kFull, 0.0f, 1.0f) * 255.0f);
+    for (size_t i = 0; i < m_TopFades.size(); ++i)
+    {
+        Deki2D::SpriteComponent* fade = m_TopFades[i];
+        if (!fade)
+        {
+            continue;
+        }
+        const bool here = alpha > 0 && (i == 0 || !Narrow());
+        SetShown(fade->GetOwner(), here);
+        if (here)
+        {
+            fade->tintColor.a = alpha;
+            Deki::Object* o = fade->GetOwner();
+            o->SetLocalPosition(o->GetX(), (kScreenHeight * 0.5f - m_Grid.top - 21.0f) * OnePixel());
+        }
+    }
 }
 
 void RoomBoard::ShowLevel(Tile& tile, std::optional<float> level)
@@ -1061,6 +1080,52 @@ void RoomBoard::ShowStatus(int room)
 }
 
 // What is in the room, as many as there is room for.
+void RoomBoard::FillPlain(Tile& tile, const Item& item, const TileLook& look)
+{
+    if (!tile.hit || !tile.name || !tile.state || !tile.badge || !tile.corner)
+    {
+        return;
+    }
+    const float px = OnePixel();
+    const float width = tile.hit->width / px;
+    const float height = tile.hit->height / px;
+    const bool room = item.thing < 0 && !item.IsNew();
+    const bool plain = !tile.faced && !room && !IsCamera(item);
+    const ThingState* thing = item.thing >= 0 ? &(*m_Things)[static_cast<size_t>(item.thing)] : nullptr;
+    const bool measures = thing && thing->known && !thing->taps && !look.says.empty() &&
+                          (std::isdigit(static_cast<unsigned char>(look.says.front())) != 0 || look.says[0] == '-');
+    // As small as it was where something else fills the tile
+    const PlainFill fill = plain ? PlainFill::Of(width, height, measures, look.says.empty()) : PlainFill{};
+    // The pencil has one place on all of them
+    const bool pencil = !plain || (m_Page.editing && !item.IsNew());
+    const float badge = pencil ? PlainFill{}.badge : fill.badge;
+    m_Touch->SetSize(tile.badge, badge * px, badge * px);
+    // Without a button round it, it is larger
+    const bool bare = thing && !thing->taps;
+    SetIcon(tile.icon, pencil || badge < 60.0f ? 28.0f : bare ? 56.0f : badge * 0.5f);
+    if (tile.badgeHit)
+    {
+        tile.badgeHit->width = tile.badgeHit->height = (badge + 16.0f) * px;
+    }
+    SetLetters(tile.name, fill.name);
+    SetLetters(tile.state, fill.says);
+    const Deki2D::TextAlign align = fill.middle ? Deki2D::TextAlign::Center : Deki2D::TextAlign::Left;
+    tile.name->SetAlign(align);
+    tile.state->SetAlign(align);
+    if (!plain)
+    {
+        return;
+    }
+    const auto x = [&](float at) { return WholePixels((at - width * 0.5f) * px); };
+    const auto y = [&](float at) { return WholePixels((height * 0.5f - at) * px); };
+    tile.badge->GetOwner()->SetLocalPosition(x(pencil ? PlainFill{}.badgeX : fill.badgeX),
+                                             y(pencil ? PlainFill{}.badgeY : fill.badgeY));
+    const float wide = std::floor((fill.right - fill.left) * 0.5f) * 2.0f;
+    tile.name->width = tile.state->width = wide * px;
+    tile.name->GetOwner()->SetLocalPosition(x(fill.left + wide * 0.5f), y(fill.nameY));
+    tile.state->GetOwner()->SetLocalPosition(x(fill.left + wide * 0.5f), y(fill.saysY));
+}
+
 void RoomBoard::ShowParts(Tile& tile)
 {
     const Item& item = ItemOn(tile);
@@ -1072,12 +1137,25 @@ void RoomBoard::ShowParts(Tile& tile)
             things.push_back(static_cast<int>(i));
         }
     }
-    const float width = tile.hit ? tile.hit->width / OnePixel() : 0.0f;
-    const size_t fit = std::min(kParts, static_cast<size_t>(std::max(0.0f, (width - 8.0f) / kPartStep)));
+    if (!tile.hit)
+    {
+        return;
+    }
+    // Under the name of the room, and under how it is where it says something
+    const float px = OnePixel();
+    const float width = tile.hit->width / px;
+    const float height = tile.hit->height / px;
+    const bool told = tile.state && !tile.state->GetText().empty();
+    // While the page is changed the pencil has its place there
+    const float top = told || m_Page.editing ? 68.0f : 48.0f;
+    constexpr float kSide = 16.0f;
+    const PartGrid grid = PartGrid::Of(width - 2.0f * kSide, height - top - 12.0f, static_cast<int>(things.size()));
+    const auto fit = static_cast<size_t>(grid.shown);
+    int letters = grid.NamePixels();
     for (size_t p = 0; p < tile.parts.size(); ++p)
     {
         Part& part = tile.parts[p];
-        const bool shown = p < fit && p < things.size();
+        const bool shown = p < fit;
         SetShown(ObjectOf(part.shape), shown);
         if (!shown || !part.icon)
         {
@@ -1088,6 +1166,62 @@ void RoomBoard::ShowParts(Tile& tile)
         const ThingState* thing = more ? nullptr : &(*m_Things)[static_cast<size_t>(part.thing)];
         m_Art->Put(part.icon, thing ? thing->icon : std::string_view("dots"));
         SetTextFit(part.name, thing ? thing->name : std::format("{} more", things.size() - p));
+        SetShown(ObjectOf(part.says), grid.says);
+        if (grid.says)
+        {
+            // The first of what it says: there is no room for all
+            const std::string_view says = thing && thing->known ? std::string_view(thing->says) : std::string_view();
+            // The name of a song would slide by, all the time
+            const bool plays = thing && thing->on && thing->icon == "pause";
+            SetTextFit(part.says, plays                             ? std::string_view("Playing")
+                                  : thing && !thing->corner.empty() ? std::string_view(thing->corner)
+                                                                    : says.substr(0, says.find(" · ")));
+        }
+        const PartGrid::Spot spot = grid.SpotOf(static_cast<int>(p));
+        Deki::Object* o = part.shape->GetOwner();
+        o->SetLocalPosition(WholePixels((kSide + spot.x - width * 0.5f) * px),
+                            WholePixels((height * 0.5f - top - spot.y) * px));
+        m_Touch->SetSize(part.shape, grid.side * px, grid.side * px);
+        SetIcon(part.icon, grid.side * 0.5f);
+        if (part.hit)
+        {
+            part.hit->width = (grid.side + 16.0f) * px;
+            part.hit->height = (grid.beside ? std::min(grid.side + 16.0f, grid.cellTall) : grid.side + 24.0f) * px;
+        }
+        const auto put = [&](Deki2D::TextComponent* text, float y)
+        {
+            if (text)
+            {
+                text->SetAlign(grid.beside ? Deki2D::TextAlign::Left : Deki2D::TextAlign::Center);
+                const float wide = std::floor((spot.right - spot.left) * 0.5f) * 2.0f;
+                text->width = wide * px;
+                text->GetOwner()->SetLocalPosition(WholePixels((spot.left + wide * 0.5f - spot.x) * px),
+                                                   WholePixels((spot.y - y) * px));
+            }
+        };
+        put(part.name, grid.beside && more ? spot.y : spot.name);
+        // A long name in smaller letters, before it has to slide
+        if (part.name && (part.fitted != part.name->GetText() || part.room != spot.right - spot.left ||
+                          part.letters != grid.NamePixels()))
+        {
+            part.fitted = part.name->GetText();
+            part.room = spot.right - spot.left;
+            part.letters = grid.NamePixels();
+            SetLetters(part.name, part.letters);
+            Shrink(part.name, part.letters);
+            part.fits = part.name->fontSize;
+        }
+        letters = std::min(letters, part.fits);
+        put(part.says, spot.under);
+        SetLetters(part.says, grid.SaysPixels());
+    }
+    // All in the same letters: one smaller than the rest looks like a mistake
+    for (size_t p = 0; p < fit; ++p)
+    {
+        if (tile.parts[p].name)
+        {
+            tile.parts[p].name->SetFontSize(letters);
+        }
     }
     ColourParts(tile);
 }
@@ -1101,13 +1235,18 @@ void RoomBoard::ColourParts(Tile& tile)
         {
             continue;
         }
-        const bool lit =
-            !m_Rests && part.thing >= 0 && Home::LitOf((*m_Things)[static_cast<size_t>(part.thing)]) > 0.0f;
-        part.shape->color = lit ? kAccent : kTrack;
-        part.icon->tintColor = lit ? kDarkText : kDim;
+        const ThingState* thing = part.thing >= 0 ? &(*m_Things)[static_cast<size_t>(part.thing)] : nullptr;
+        const bool lit = !m_Rests && thing && Home::LitOf(*thing) > 0.0f;
+        const Deki::Color colour = lit ? LitColour(Home::LookOf(*thing)) : kTrack;
+        part.shape->color = colour;
+        part.icon->tintColor = lit ? InkOn(colour) : kDim;
         if (part.name)
         {
             part.name->SetColor(lit ? kText : kDim);
+        }
+        if (part.says)
+        {
+            part.says->SetColor(kDim);
         }
     }
 }
@@ -1158,7 +1297,7 @@ void RoomBoard::ColourTile(Tile& tile)
     ColourParts(tile);
     if (tile.level && tile.levelNow)
     {
-        tile.levelNow->color = fills ? kAccent : kDim;
+        tile.levelNow->color = fills ? LitColour(look) : kDim;
     }
     if (m_Page.editing)
     {
@@ -1169,9 +1308,10 @@ void RoomBoard::ColourTile(Tile& tile)
     }
     const ThingState* thing = item.thing >= 0 ? &(*m_Things)[static_cast<size_t>(item.thing)] : nullptr;
     // At once, not little by little: its glaze is drawn anew for every colour
-    tile.badge->color = fills ? kAccent : thing && thing->taps ? kTrack : WithAlpha(kTrack, 0.0f);
+    const Deki::Color colour = LitColour(look);
+    tile.badge->color = fills ? colour : thing && thing->taps ? kTrack : WithAlpha(kTrack, 0.0f);
     const bool lit = !m_Rests && LitOf(item) > 0.0f;
-    tile.icon->tintColor = fills ? kDarkText : lit ? look.colour : kDim;
+    tile.icon->tintColor = fills ? InkOn(colour) : lit ? look.colour : kDim;
     // What a sensor says is all there is to it
     tile.state->SetColor(onPicture                                                      ? kWhite
                          : !m_Rests && (lit || (thing && thing->known && !thing->taps)) ? kTold
@@ -1190,6 +1330,7 @@ void RoomBoard::Update(float seconds, float fadeSpeed)
             ShowRowOf(static_cast<int>(picked - m_Items.begin()));
         }
     }
+    ShowTopFade();
     UpdateHold(seconds);
     const bool sliding = Slide(seconds);
     const float step = fadeSpeed * 0.67f * seconds;
@@ -1246,8 +1387,8 @@ void RoomBoard::ShowFaces()
             Tile& on = held && m_Held.hit ? m_Held : tile;
             // What is on a camera's picture leaves its name there
             const bool faced =
-                item.thing >= 0 && m_Faces->Has(SpotOf(item).ids.front(), item.size) &&
-                m_Faces->Show(SpotOf(item).ids.front(), ObjectOf(on.shape), on.hit->width, on.hit->height, *m_Clip) &&
+                item.thing >= 0 && m_Faces->Has(SpotOf(item), item.size) &&
+                m_Faces->Show(SpotOf(item), ObjectOf(on.shape), on.hit->width, on.hit->height, *m_Clip) &&
                 !IsCamera(item);
             if (on.faced != faced)
             {

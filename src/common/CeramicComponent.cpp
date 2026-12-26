@@ -35,6 +35,8 @@ struct CeramicComponent::Piece
         bool button = false;
         uint32_t seed = 0;
         bool carved = false;
+        bool shade = false;
+        bool brow = false;
         float ring = 0.0f;
         float from = 0.0f;
         float to = 0.0f;
@@ -139,7 +141,7 @@ int s_News = 0;
 // another build, or for other colours, they are of no use.
 struct KnownHead
 {
-    uint32_t version = 1;
+    uint32_t version = 2;
     uint32_t each = sizeof(CeramicComponent::Piece::Key);
     uint32_t tile = 0;
     uint32_t page = 0;
@@ -449,8 +451,12 @@ CeramicComponent::Piece::Key::Key(const CeramicComponent& tile, const Deki2D::Sh
     size.width = pixels(shape.width);
     size.height = pixels(shape.height);
     colour = Number(shape.color);
-    button = Far(shape.color, kAccent) < Far(shape.color, kChip);
+    // A lamp's button has the lamp's colour
+    constexpr int kOther = 150;
+    button = Far(shape.color, kAccent) < Far(shape.color, kChip) || Far(shape.color, kChip) > kOther;
     carved = tile.carved;
+    shade = tile.carved && tile.shade;
+    brow = shade && tile.brow;
     if (carved && shape.kind == Deki2D::ShapeKind::Arc)
     {
         ring = shape.lineWidth * ppm;
@@ -595,6 +601,23 @@ void CeramicComponent::DropKept()
     }
 }
 
+void CeramicComponent::DropSpare()
+{
+    DropKept();
+    std::erase_if(s_Pieces,
+                  [](const auto& piece)
+                  {
+                      if (piece->users > 0)
+                      {
+                          return false;
+                      }
+                      // The board's blender keeps a copy by the address alone
+                      QuadBlit::ForgetScaled(piece->pixels.Data(), piece->pixels.Count());
+                      s_Bytes -= piece->pixels.Count();
+                      return true;
+                  });
+}
+
 bool CeramicComponent::PaintAhead()
 {
     while (s_KnownDone < s_Known.size())
@@ -693,7 +716,9 @@ CeramicComponent::Piece* CeramicComponent::Piece::Take(const Piece::Key& key)
     {
         piece->users = 1;
         piece->used = true;
-        s_News += std::ranges::contains(s_Known, key) ? 0 : 1;
+        // Not those of a lamp's colour: each new one would have all written
+        const bool ours = std::ranges::any_of(g_Look, [&key](const Deki::Color& c) { return Number(c) == key.colour; });
+        s_News += !ours || std::ranges::contains(s_Known, key) ? 0 : 1;
     }
     return piece;
 }
@@ -723,6 +748,8 @@ CeramicComponent::Piece* CeramicComponent::Piece::Paint(const Piece::Key& key)
                           .cut = !whole,
                           .spot = key.spot,
                           .carved = key.carved,
+                          .shade = key.shade,
+                          .brow = key.brow,
                           .ring = key.ring,
                           .from = key.from,
                           .to = key.to,
@@ -996,7 +1023,9 @@ bool CeramicComponent::RenderContent(const Deki::Object* owner, QuadBlit::Source
     if (m_Flat || !Suits(*shape, carved) || !Bake(*shape))
     {
         LetGo();
-        return shape->RenderContent(owner, outSource, outPivotX, outPivotY, outTintR, outTintG, outTintB, outTintA);
+        // Without its paint a shade is nothing, not a flat face over what it is on
+        return !(carved && shade) &&
+               shape->RenderContent(owner, outSource, outPivotX, outPivotY, outTintR, outTintG, outTintB, outTintA);
     }
     const GlazeSize& size = m_Piece->key.size;
     outSource = QuadBlit::MakeSource(m_Piece->pixels.Data(), size.Wide(), size.Rows(),
@@ -1037,7 +1066,8 @@ bool CeramicComponent::GetDrawKey(uint64_t& outKey) const
     f.Add(static_cast<uint32_t>(own >> 32));
     f.Add(m_Piece ? m_Piece->revision : 0u);
     f.Add(static_cast<uint32_t>(speckles));
-    f.Add(static_cast<uint32_t>(carved) | static_cast<uint32_t>(m_Flat) << 1);
+    f.Add(static_cast<uint32_t>(carved) | static_cast<uint32_t>(m_Flat) << 1 |
+          static_cast<uint32_t>(shade) << 2 | static_cast<uint32_t>(brow) << 3);
     f.Add(OnPage() ? Number(g_Look[Palette::Page]) << 5 | static_cast<uint32_t>(pageBelow) : 0u);
     outKey = f.Value();
     return true;

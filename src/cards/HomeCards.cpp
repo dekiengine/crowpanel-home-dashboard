@@ -4,6 +4,7 @@
 #include "InputDispatch.h"
 #include "SliderComponent.h"
 #include "cards/SceneBar.h"
+#include "cards/Sizing.h"
 #include "cards/TileLook.h"
 #include "ha/Forecast.h"
 #include "ha/Words.h"
@@ -21,15 +22,8 @@ namespace
 {
 // The colours a lamp's tile has room for, of kSwatches: yellow, red and blue
 constexpr std::array<int, 3> kLampColours{ 2, 0, 5 };
-
-void SetSize(Deki2D::ShapeComponent* shape, float width, float height)
-{
-    if (shape)
-    {
-        shape->width = width * OnePixel();
-        shape->height = height * OnePixel();
-    }
-}
+// How far down the shade goes at the end of what fills a bar, in pixels
+constexpr float kBrow = 32.0f;
 
 void Tint(Deki2D::SpriteComponent* sprite, const Deki::Color& colour)
 {
@@ -51,27 +45,10 @@ void Paint(Deki2D::ShapeComponent* shape, const Deki::Color& colour)
 // slides past.
 void Fit(Deki2D::TextComponent* text, std::string_view value, int most)
 {
-    constexpr int kLeast = 13;
-    if (!text)
-    {
-        return;
-    }
-    SetTextFit(text, value);
-    const float room = text->width * PixelsPerMeter();
-    int size = most;
-    text->SetFontSize(size);
-    while (size > kLeast && static_cast<float>(text->GetTextWidth()) > room)
-    {
-        text->SetFontSize(--size);
-    }
-}
-
-void Size(Deki2D::TextComponent* text, int pixels)
-{
     if (text)
     {
-        text->SetFontSize(pixels);
-        text->height = static_cast<float>(pixels) * 1.4f * OnePixel();
+        SetTextFit(text, value);
+        Shrink(text, most);
     }
 }
 }  // namespace
@@ -90,7 +67,7 @@ void HomeCard::Start(const Parts& parts, const IconArt& art, TouchFeedback& touc
 
 void HomeCard::Act(FaceAct::What what, float value) const
 {
-    m_Act({ .what = what, .id = id, .value = value });
+    m_Act({ .what = what, .ids = ids, .value = value });
 }
 
 void HomeCard::Resize(Deki2D::ShapeComponent* shape, float width, float height) const
@@ -144,17 +121,22 @@ void ClockCard::Place(const FaceFrame& frame)
     const float h = frame.height;
     const bool wide = w > 300.0f;
     const bool tall = frame.IsBig();
-    Size(m_Time, wide ? tall ? 112 : 72 : 58);
+    SetLetters(m_Time, wide ? tall ? 128 : 72 : 58);
+    SetLetters(m_Date, wide && tall ? 24 : 16);
+    SetLetters(m_Degrees, wide && tall ? 48 : 34);
+    SetIcon(m_Sky, wide && tall ? 56.0f : 40.0f);
     // On a wide one the weather is beside the time, else under it
     const bool beside = wide && !tall;
     const float timeY = tall ? h * 0.32f : beside ? h * 0.43f : h * 0.33f;
-    frame.Put(m_Time, 24.0f, beside ? w - 140.0f : w - 8.0f, timeY);
-    const float dateY = tall ? timeY + (wide ? 74.0f : 48.0f) : h - (beside ? 26.0f : 50.0f);
+    // Clear of the pencil, where there is room for that
+    frame.Put(m_Time, frame.rests && wide ? 76.0f : 24.0f, beside ? w - 140.0f : w - 8.0f, timeY);
+    const float dateY = tall ? timeY + (wide ? 84.0f : 48.0f) : h - (beside ? 26.0f : 50.0f);
     frame.Put(m_Date, 26.0f, beside ? w - 140.0f : w - 12.0f, dateY);
-    const float skyX = beside ? w - 112.0f : 42.0f;
-    const float skyY = beside ? h * 0.5f : h - (tall ? 40.0f : 24.0f);
+    const float skyX = beside ? w - 112.0f : tall && wide ? 54.0f : 42.0f;
+    const float skyY = beside ? h * 0.5f : h - (tall ? wide ? 46.0f : 40.0f : 24.0f);
     frame.Put(ObjectOf(m_Sky), skyX, skyY);
-    frame.Put(m_Degrees, skyX + 26.0f, skyX + 100.0f, skyY);
+    const float apart = tall && wide ? 40.0f : 26.0f;
+    frame.Put(m_Degrees, skyX + apart, skyX + apart + (tall && wide ? 130.0f : 74.0f), skyY);
 }
 
 void ClockCard::Tell(const std::string& time, const std::string& date, const Entity* weather)
@@ -210,7 +192,7 @@ void DialCard::Place(const FaceFrame& frame)
         m_Ticks->width = m_Ticks->height = side * OnePixel();
         frame.Put(m_Ticks->GetOwner(), x, y);
     }
-    Size(m_Target, tall && wide ? 58 : 38);
+    SetLetters(m_Target, tall && wide ? 58 : 38);
     frame.Put(m_Target, x - 80.0f, x + 80.0f, y);
     const float nowY = tall ? y + side * 0.36f : y + 36.0f;
     frame.Put(ObjectOf(m_Thermo), x - 26.0f, nowY);
@@ -273,10 +255,12 @@ void LevelCard::Wire(const Parts& parts)
     m_Title = Get<Deki2D::TextComponent>(parts, "title");
     m_Says = Get<Deki2D::TextComponent>(parts, "says");
     m_Groove = Get<Deki2D::ShapeComponent>(parts, "groove");
+    m_Walls = Get<Deki2D::ShapeComponent>(parts, "walls");
     m_Slider = Get<Deki2D::SliderComponent>(parts, "slider");
     Deki::Object* slider = ObjectOf(m_Slider);
     m_Fill = In<Deki2D::ShapeComponent>(slider, "Fill");
-    m_Handle = slider ? slider->FindChildByName("Handle") : nullptr;
+    m_Brow = In<Deki2D::ShapeComponent>(slider, "Brow");
+    m_Handle = In<Deki2D::ShapeComponent>(slider, "Handle");
     if (m_Slider)
     {
         m_Bar = slider->GetComponent<DekiInput::InputCollider>();
@@ -334,43 +318,151 @@ void LevelCard::Update()
 
 void LevelCard::Place(const FaceFrame& frame)
 {
+    m_Frame = frame;
+    frame.IsBig() ? PlaceStanding(frame) : PlaceLying(frame);
+}
+
+// On a wide one: its name and how it is over a bar that lies.
+void LevelCard::PlaceLying(const FaceFrame& frame)
+{
     const float w = frame.width;
     const float h = frame.height;
-    const bool wide = w > 300.0f;
-    const float barW = EvenPixels(wide ? 130.0f : std::min(96.0f, w * 0.41f));
-    const float barH = EvenPixels(h - 40.0f);
-    const float barX = w - 20.0f - barW * 0.5f;
-    frame.Put(ObjectOf(m_Badge), 42.0f, 42.0f);
-    SetSize(m_Groove, barW, barH);
-    frame.Put(ObjectOf(m_Groove), barX, h * 0.5f);
+    constexpr float kTopY = 38.0f;
     if (m_Slider)
     {
-        m_Slider->width = (barW - 6.0f) * OnePixel();
-        m_Slider->height = (barH - 6.0f) * OnePixel();
-        frame.Put(m_Slider->GetOwner(), barX, h * 0.5f);
-        PlaceHandle();
+        m_Slider->orientation = Deki2D::BarOrientation::Horizontal;
     }
-    const float right = barX - barW * 0.5f - 6.0f;
-    frame.Put(m_Title, 16.0f, right, h - 30.0f);
-    SetShown(ObjectOf(m_Says), wide);
-    frame.Put(m_Says, 100.0f, right, h * 0.5f);
+    Resize(m_Badge, 48.0f, 48.0f);
+    SetIcon(m_Icon, 28.0f);
+    frame.Put(ObjectOf(m_Badge), 40.0f, kTopY);
+    const float barTop = kTopY + 36.0f;
+    const float barH = EvenPixels(h - barTop - 16.0f);
+    PlaceBar(w * 0.5f, barTop + barH * 0.5f, EvenPixels(w - 32.0f), barH);
+    SetShown(ObjectOf(m_Says), true);
+    SetLetters(m_Says, 26);
+    if (m_Says)
+    {
+        m_Says->SetAlign(Deki2D::TextAlign::Right);
+    }
+    frame.Put(m_Says, w - 118.0f, w - 20.0f, kTopY);
+    m_TitlePixels = 20;
+    m_HasColours = w > 420.0f;
+    frame.Put(m_Title, 78.0f, w - (m_HasColours ? 252.0f : 124.0f), kTopY);
     for (int i = 0; i < kColours; ++i)
     {
-        frame.Put(ObjectOf(m_Swatches[static_cast<size_t>(i)]), 42.0f,
-                  h * 0.5f - 32.0f + 42.0f * static_cast<float>(i));
+        Deki::Object* o = ObjectOf(m_Swatches[static_cast<size_t>(i)]);
+        frame.Put(o, w - 226.0f + 44.0f * static_cast<float>(i), kTopY);
+        if (o)
+        {
+            o->SetScale(1.0f, 1.0f);
+        }
     }
 }
 
-// On the fill, or over it while that is too low for it.
+// On a tall one the bar is as tall as the tile, beside the rest.
+void LevelCard::PlaceStanding(const FaceFrame& frame)
+{
+    const float w = frame.width;
+    const float h = frame.height;
+    const bool wide = w > 300.0f;
+    if (m_Slider)
+    {
+        m_Slider->orientation = Deki2D::BarOrientation::Vertical;
+    }
+    const float badge = wide ? 72.0f : 48.0f;
+    Resize(m_Badge, badge, badge);
+    SetIcon(m_Icon, wide ? 42.0f : 28.0f);
+    const float badgeAt = 18.0f + badge * 0.5f;
+    frame.Put(ObjectOf(m_Badge), badgeAt, badgeAt);
+    const float barW = EvenPixels(wide ? w * 0.32f : std::min(96.0f, w * 0.41f));
+    const float barX = w - 20.0f - barW * 0.5f;
+    PlaceBar(barX, h * 0.5f, barW, EvenPixels(h - 40.0f));
+    const float right = barX - barW * 0.5f - 8.0f;
+    m_TitlePixels = wide ? 22 : 17;
+    m_HasColours = true;
+    frame.Put(m_Title, wide ? 20.0f : 16.0f, right, h - (wide ? 36.0f : 30.0f));
+    SetShown(ObjectOf(m_Says), wide);
+    // As large as "100%" has room for, so that it stays as it is while it changes
+    constexpr float kLettersWide = 2.8f;
+    const float saysX = 18.0f + badge + 14.0f;
+    SetLetters(m_Says, static_cast<int>(std::clamp((right - saysX) / kLettersWide, 20.0f, 46.0f)));
+    if (m_Says)
+    {
+        m_Says->SetAlign(Deki2D::TextAlign::Left);
+    }
+    // How much beside its button, and the colours in a row under both
+    frame.Put(m_Says, saysX, right, badgeAt);
+    const float step = wide ? 54.0f : 42.0f;
+    const float under = 18.0f + badge;
+    const float rowY = under + (h - 52.0f - under) * 0.5f;
+    for (int i = 0; i < kColours; ++i)
+    {
+        Deki::Object* o = ObjectOf(m_Swatches[static_cast<size_t>(i)]);
+        const float along = step * static_cast<float>(i);
+        frame.Put(o, wide ? 38.0f + along : badgeAt, wide ? rowY : h * 0.5f - 32.0f + along);
+        if (o)
+        {
+            o->SetScale(wide ? 1.2f : 1.0f, wide ? 1.2f : 1.0f);
+        }
+    }
+}
+
+void LevelCard::PlaceBar(float x, float y, float width, float height)
+{
+    for (Deki2D::ShapeComponent* part : { m_Groove, m_Walls })
+    {
+        SetSize(part, width, height);
+        m_Frame.Put(ObjectOf(part), x, y);
+    }
+    if (!m_Slider)
+    {
+        return;
+    }
+    m_Slider->width = width * OnePixel();
+    m_Slider->height = height * OnePixel();
+    if (m_Bar)
+    {
+        // The slider does so too, but not before its value changes for the first
+        // time: what the scene has stands, and would take touches beside a bar
+        // that lies
+        m_Bar->width = m_Slider->width;
+        m_Bar->height = m_Slider->height;
+    }
+    m_Frame.Put(m_Slider->GetOwner(), x, y);
+    // What fills it keeps its round corners, however little that is: a value
+    // of 0 is where they end
+    const bool lies = m_Slider->orientation == Deki2D::BarOrientation::Horizontal;
+    constexpr float kRound = 16.0f;
+    const float length = lies ? width : height;
+    m_Slider->minValue = -std::ceil(100.0f * 2.0f * kRound / std::max(1.0f, length - 2.0f * kRound));
+    const float across = lies ? height : width;
+    const float grip = std::clamp(across * 0.6f, 24.0f, 84.0f);
+    SetSize(m_Handle, lies ? 24.0f : EvenPixels(grip), lies ? EvenPixels(grip) : 24.0f);
+    SetSize(m_Brow, width, kBrow);
+    PlaceHandle();
+}
+
+// On the fill, or past it while that is too short for it.
 void LevelCard::PlaceHandle()
 {
-    if (m_Handle && m_Slider)
+    if (!m_Handle || !m_Slider || !m_Fill)
     {
-        const float tall = m_Slider->height * PixelsPerMeter();
-        const float top = tall * std::clamp(m_Slider->value / 100.0f, 0.0f, 1.0f);
-        m_Handle->SetLocalPosition(0.0f,
-                                   WholePixels((top - tall * 0.5f + (top < 26.0f ? 14.0f : -14.0f)) * OnePixel()));
+        return;
     }
+    // There is nothing in it at 0
+    SetShown(ObjectOf(m_Fill), m_Slider->value > 0.0f);
+    const bool lies = m_Slider->orientation == Deki2D::BarOrientation::Horizontal;
+    const float length = (lies ? m_Slider->width : m_Slider->height) * PixelsPerMeter();
+    const float share = (m_Slider->value - m_Slider->minValue) / (m_Slider->maxValue - m_Slider->minValue);
+    const float end = m_Slider->value > 0.0f ? length * std::clamp(share, 0.0f, 1.0f) : 0.0f;
+    SetShown(ObjectOf(m_Brow), !lies && m_Slider->value > 0.0f);
+    if (m_Brow)
+    {
+        m_Brow->GetOwner()->SetLocalPosition(0.0f, WholePixels((end - length * 0.5f - kBrow * 0.5f) * OnePixel()));
+    }
+    constexpr float kIn = 22.0f;
+    const float at = WholePixels((end - length * 0.5f + (end < 2.0f * kIn ? kIn : -kIn)) * OnePixel());
+    m_Handle->GetOwner()->SetLocalPosition(lies ? at : 0.0f, lies ? 0.0f : at);
 }
 
 void LevelCard::Show(const ThingState& thing, const Details& details)
@@ -378,10 +470,13 @@ void LevelCard::Show(const ThingState& thing, const Details& details)
     const TileLook look = LookOf(thing);
     const Details::Bar* bar = details.bars.empty() ? nullptr : &details.bars.front();
     const bool on = thing.known && look.fills;
-    Paint(m_Badge, on ? kAccent : kTrack);
+    const Deki::Color colour = LitColour(look);
+    // The pencil has its place while the page is changed
+    SetShown(ObjectOf(m_Badge), !m_Frame.rests);
+    Paint(m_Badge, on ? colour : kTrack);
     m_Art->Put(m_Icon, look.icon);
-    Tint(m_Icon, on ? kDarkText : kDim);
-    Fit(m_Title, thing.name, 17);
+    Tint(m_Icon, on ? InkOn(colour) : kDim);
+    Fit(m_Title, thing.name, m_TitlePixels);
     SetText(m_Says, bar ? std::string_view(bar->says) : std::string_view());
     if (m_Slider && bar)
     {
@@ -391,11 +486,13 @@ void LevelCard::Show(const ThingState& thing, const Details& details)
         m_Moving = false;
         PlaceHandle();
     }
-    Paint(m_Fill, details.tint ? SwatchColour(*details.tint) : kAccent);
+    Paint(m_Handle, kChip);
+    Paint(m_Groove, kGroove);
+    Paint(m_Fill, colour);
     const std::optional<int> has = details.tint ? SwatchOf(*details.tint) : std::nullopt;
     for (size_t i = 0; i < m_Swatches.size(); ++i)
     {
-        SetShown(ObjectOf(m_Swatches[i]), details.tints);
+        SetShown(ObjectOf(m_Swatches[i]), details.tints && m_HasColours);
         Paint(m_Swatches[i], SwatchColour(kSwatches[kLampColours[i]]));
         Paint(m_Rings[i], WithAlpha(kText, has == kLampColours[i] ? 1.0f : 0.0f));
     }
@@ -413,6 +510,7 @@ void TodoCard::Wire(const Parts& parts)
         line.box =
             Button(parts, name + "box", [this, &line] { Act(FaceAct::What::Tick, static_cast<float>(line.row)); });
         line.on = Get<Deki2D::ShapeComponent>(parts, name + "on");
+        line.check = Get<Deki2D::SpriteComponent>(parts, name + "check");
         line.text = Get<Deki2D::TextComponent>(parts, name + "text");
         line.strike = Get<Deki2D::ShapeComponent>(parts, name + "strike");
     }
@@ -439,7 +537,13 @@ void TodoCard::Write()
 {
     const std::vector<Row> none;
     const std::vector<Row>& rows = m_Told ? *m_Told : none;
-    const size_t fit = m_Frame.IsBig() ? kRows : kRows / 2;
+    const bool tall = m_Frame.IsBig();
+    const bool wide = m_Frame.width > 300.0f;
+    // On a wide one they are two and two, on a big one large
+    const bool large = tall && wide;
+    const size_t across = !tall && wide ? 2 : 1;
+    const size_t down = tall ? kRows : kRows / 2;
+    const size_t fit = across * down;
     // What is done makes room for what is not
     std::vector<int> shown;
     size_t over = rows.size() > fit ? rows.size() - fit : 0;
@@ -452,14 +556,17 @@ void TodoCard::Write()
         }
         shown.push_back(static_cast<int>(i));
     }
-    const float step = m_Frame.IsBig() ? 61.0f : 52.0f;
-    const float first = m_Frame.height * 0.5f - step * static_cast<float>(fit - 1) * 0.5f;
+    const float step = tall ? std::floor((m_Frame.height - 32.0f) / static_cast<float>(down)) : 52.0f;
+    const float first = m_Frame.height * 0.5f - step * static_cast<float>(down - 1) * 0.5f;
+    const float column = m_Frame.width / static_cast<float>(across);
+    const float side = large ? 44.0f : 34.0f;
     for (size_t i = 0; i < m_Lines.size(); ++i)
     {
         Line& line = m_Lines[i];
         const bool used = i < shown.size();
         line.row = used ? shown[i] : -1;
-        SetShown(ObjectOf(line.box), used);
+        // Under the pencil there is none
+        SetShown(ObjectOf(line.box), used && !(m_Frame.rests && i == 0));
         SetShown(ObjectOf(line.text), used);
         SetShown(ObjectOf(line.strike), used && rows[static_cast<size_t>(line.row)].marked);
         if (!used || !line.text || !line.strike)
@@ -467,17 +574,24 @@ void TodoCard::Write()
             continue;
         }
         const Row& row = rows[static_cast<size_t>(line.row)];
-        const float y = first + step * static_cast<float>(i);
-        m_Frame.Put(ObjectOf(line.box), 40.0f, y);
+        const float y = first + step * static_cast<float>(i % down);
+        const float x = column * static_cast<float>(i / down);
+        const float left = x + (large ? 88.0f : 70.0f);
+        const float right = x + column - 12.0f;
+        Resize(line.box, side, side);
+        SetSize(line.on, side, side);
+        SetIcon(line.check, side * 0.65f);
+        SetLetters(line.text, large ? 25 : 19);
+        m_Frame.Put(ObjectOf(line.box), x + (large ? 46.0f : 40.0f), y);
         SetShown(ObjectOf(line.on), row.marked);
-        m_Frame.Put(line.text, 70.0f, m_Frame.width - 12.0f, y);
+        m_Frame.Put(line.text, left, right, y);
         SetTextFit(line.text, row.text);
         line.text->SetColor(row.marked ? kDim : kText);
         Paint(line.on, kAccent);
-        const float wide =
-            EvenPixels(std::min(static_cast<float>(line.text->GetTextWidth()), m_Frame.width - 82.0f)) + 4.0f;
-        SetSize(line.strike, wide, 2.0f);
-        m_Frame.Put(ObjectOf(line.strike), 68.0f + wide * 0.5f, y + 1.0f);
+        const float strike =
+            EvenPixels(std::min(static_cast<float>(line.text->GetTextWidth()), right - left)) + 4.0f;
+        SetSize(line.strike, strike, 2.0f);
+        m_Frame.Put(ObjectOf(line.strike), left - 2.0f + strike * 0.5f, y + 1.0f);
         Paint(line.strike, kDim);
     }
     m_Frame.Put(m_Note, 12.0f, m_Frame.width - 12.0f, m_Frame.height * 0.5f);
@@ -535,6 +649,8 @@ void ScenesCard::Place(const FaceFrame& frame)
         // Low ones have the icon alone
         const bool named = h > 90.0f;
         SetShown(ObjectOf(scene.name), named);
+        // Under the pencil there is none
+        SetShown(ObjectOf(scene.icon), !(frame.rests && i == 0));
         if (scene.icon && scene.name)
         {
             scene.icon->GetOwner()->SetLocalPosition(0.0f, (named ? 20.0f : 0.0f) * OnePixel());

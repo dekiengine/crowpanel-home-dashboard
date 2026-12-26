@@ -76,7 +76,9 @@ def fades():
         img = Image.new('RGBA', (w, 42), (255, 255, 255, 0))
         px = img.load()
         for y in range(42):
-            a = 255 * min(1.0, y / 36) ** 1.3
+            # It begins and ends softly: a steep end is a line, too
+            t = min(1.0, y / 38)
+            a = 255 * t * t * (3 - 2 * t)
             by = min(48.0, 255 - a)
             for x in range(w):
                 px[x, y] = (255, 255, 255, max(0, round(a + (order[y % 8][x % 8] / 64 - 0.8) * by)))

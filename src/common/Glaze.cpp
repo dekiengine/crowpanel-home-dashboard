@@ -879,15 +879,19 @@ private:
 // edge across from it shines.
 void PaintCarved(const GlazeLook& look, const GlazeSize& size, uint8_t* out, int16_t* spans)
 {
-    const float least = std::min(static_cast<float>(size.width), static_cast<float>(size.height));
+    // A brow is the top of something that goes on under it
+    GlazeSize whole = size;
+    whole.height += look.brow ? 100 : 0;
+    const float least = std::min(static_cast<float>(whole.width), static_cast<float>(whole.height));
     const float round = std::min(look.round, least * 0.5f);
     const float across = look.ring > 0.0f ? look.ring : least;
     // As deep as there is room for
-    const float deep = std::clamp(across * 0.16f, 1.5f, 5.0f);
+    const float deep = look.brow ? 6.0f : std::clamp(across * 0.16f, 1.5f, 5.0f);
+    const float slant = look.brow ? 0.0f : 0.4f;
     const bool dark = IsDark(look.colour);
     const float shine = dark ? 0.24f : 0.9f;
     const std::array<Fine, kRamp> plain = RampOf(look.colour, look.colour, 0.0f);
-    const Carving carving(look, size, round);
+    const Carving carving(look, whole, round);
     for (int y = -GlazeSize::kAbove; y < size.height + size.below; ++y, spans += 2)
     {
         for (int x = -GlazeSize::kSide; x < size.width + GlazeSize::kSide; ++x, out += size.PixelBytes())
@@ -900,10 +904,11 @@ void PaintCarved(const GlazeLook& look, const GlazeSize& size, uint8_t* out, int
             if (distance > 2.4f || distance < -(2.0f * deep + 2.5f))
             {
                 const bool in = distance < 0.0f;
-                const uint16_t flat = in ? Pack(plain[0], Tone{}, kDither[static_cast<size_t>((y & 7) * 8 + (x & 7))])
+                const uint16_t flat = in && look.shade ? uint16_t{ 0 }
+                                      : in ? Pack(plain[0], Tone{}, kDither[static_cast<size_t>((y & 7) * 8 + (x & 7))])
                                          : uint16_t{ 0xFFFF };
                 std::memcpy(out, &flat, 2);
-                out[2] = in ? 255 : 0;
+                out[2] = in && !look.shade ? 255 : 0;
                 continue;
             }
             const float covers = std::clamp(0.5f - distance, 0.0f, 1.0f);
@@ -911,19 +916,35 @@ void PaintCarved(const GlazeLook& look, const GlazeSize& size, uint8_t* out, int
             float alpha = covers;
             if (covers > 0.0f)
             {
-                const float wall = 0.50f * Blurred(away(0.4f * deep, deep), deep * 0.6f);
-                const float line = 0.30f * std::clamp(away(0.4f, 1.0f) + 0.5f, 0.0f, 1.0f);
+                const float wall = 0.50f * Blurred(away(slant * deep, deep), deep * 0.6f);
+                const float line = 0.30f * std::clamp(away(slant, 1.0f) + 0.5f, 0.0f, 1.0f);
                 const float keep = (1.0f - wall) * (1.0f - line);
-                colour = Pack(plain[0], ToneFrom(keep, 0.0f), kDither[static_cast<size_t>((y & 7) * 8 + (x & 7))]);
+                colour = look.shade ? uint16_t{ 0 }
+                                    : Pack(plain[0], ToneFrom(keep, 0.0f),
+                                           kDither[static_cast<size_t>((y & 7) * 8 + (x & 7))]);
+                alpha = look.shade ? covers * (1.0f - keep) : covers;
             }
-            if (covers < 1.0f)
+            if (look.brow)
+            {
+                alpha *= std::clamp(1.0f - py / static_cast<float>(size.height), 0.0f, 1.0f);
+            }
+            else if (covers < 1.0f)
             {
                 const float lip = shine * std::clamp(0.5f - away(0.6f, 1.6f), 0.0f, 1.0f) * (1.0f - covers);
-                if (lip > covers)
+                if (look.shade)
                 {
-                    colour = 0xFFFF;
+                    // Black and white in one pixel: as much of each as there is
+                    const float both = 1.0f - (1.0f - alpha) * (1.0f - lip);
+                    const float white = both > 0.0f ? lip / both : 0.0f;
+                    colour = static_cast<uint16_t>(std::lround(white * 31.0f) << 11 | std::lround(white * 63.0f) << 5 |
+                                                   std::lround(white * 31.0f));
+                    alpha = both;
                 }
-                alpha = std::max(covers, lip);
+                else
+                {
+                    colour = lip > covers ? uint16_t{ 0xFFFF } : colour;
+                    alpha = std::max(alpha, lip);
+                }
             }
             std::memcpy(out, &colour, 2);
             out[2] = static_cast<uint8_t>(alpha * 255.0f + 0.5f);

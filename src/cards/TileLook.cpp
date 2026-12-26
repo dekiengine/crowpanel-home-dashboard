@@ -41,6 +41,18 @@ bool Fills(const ThingState& thing)
 }
 }  // namespace
 
+Deki::Color LitColour(const TileLook& look)
+{
+    return look.icon == "bulb" ? look.colour : kAccent;
+}
+
+Deki::Color InkOn(const Deki::Color& colour)
+{
+    constexpr float kLight = 0.36f;
+    const Deki::Color ink(29, 26, 24);
+    return colour == kAccent ? kDarkText : Luminance({ colour.r, colour.g, colour.b }) > kLight ? ink : kWhite;
+}
+
 std::string RoomSays(const House::Room& r)
 {
     std::string out;

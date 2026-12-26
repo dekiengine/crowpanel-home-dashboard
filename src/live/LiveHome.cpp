@@ -355,7 +355,7 @@ void LiveHome::OnFace(const FaceAct& act)
         }
         return;
     }
-    const auto spot = std::ranges::find_if(Spots(), [&act](const Spot& s) { return s.ids.front() == act.id; });
+    const auto spot = std::ranges::find_if(Spots(), [&act](const Spot& s) { return s.ids == act.ids; });
     if (spot == Spots().end())
     {
         return;
@@ -364,7 +364,7 @@ void LiveHome::OnFace(const FaceAct& act)
     switch (act.what)
     {
         case What::Switch: TapTile(tile); break;
-        case What::Level: SetLevel(tile, DomainOf(act.id) == "cover" ? Level::Open : Level::Light, act.value); break;
+        case What::Level: SetLevel(tile, DomainOf(act.ids.front()) == "cover" ? Level::Open : Level::Light, act.value); break;
         case What::Settle: Settle(tile); break;
         case What::Tint: SetTint(tile, kSwatches[static_cast<size_t>(act.value)]); break;
         case What::Target: SetTarget(tile, act.value); break;

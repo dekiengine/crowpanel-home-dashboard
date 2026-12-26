@@ -36,6 +36,11 @@ TileLook LookOfNew();
 TileLook LookOf(const House::Room& room);
 TileLook LookOf(const ThingState& thing);
 
+// The colour of its button and its bar while it is on: a lamp's own, so that
+// it is seen from afar which it shows. And of what is on that.
+Deki::Color LitColour(const TileLook& look);
+Deki::Color InkOn(const Deki::Color& colour);
+
 // 0 off; on, from kLitLeast at its lowest to 1
 float LitOf(const House::Room& room);
 float LitOf(const ThingState& thing);
