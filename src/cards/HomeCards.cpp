@@ -413,6 +413,10 @@ void LevelCard::PlaceStanding(const FaceFrame& frame)
     }
 }
 
+// The least that fills a bar: its grip, 24 across, with as much around it on
+// every side
+constexpr float kLeastFill = 40.0f;
+
 void LevelCard::PlaceBar(float x, float y, float width, float height)
 {
     for (Deki2D::ShapeComponent* part : { m_Groove, m_Walls })
@@ -435,12 +439,11 @@ void LevelCard::PlaceBar(float x, float y, float width, float height)
         m_Bar->height = m_Slider->height;
     }
     m_Frame.Put(m_Slider->GetOwner(), x, y);
-    // What fills it keeps its round corners, however little that is: a value
-    // of 0 is where they end
+    // What fills it has room for the grip, however little that is: a value of 0
+    // is where that ends
     const bool lies = m_Slider->orientation == Deki2D::BarOrientation::Horizontal;
-    constexpr float kRound = 16.0f;
     const float length = lies ? width : height;
-    m_Slider->minValue = -std::ceil(100.0f * 2.0f * kRound / std::max(1.0f, length - 2.0f * kRound));
+    m_Slider->minValue = -std::ceil(100.0f * kLeastFill / std::max(1.0f, length - kLeastFill));
     const float across = lies ? height : width;
     const float grip = std::clamp(across * 0.6f, 24.0f, 84.0f);
     SetSize(m_Handle, lies ? 24.0f : EvenPixels(grip), lies ? EvenPixels(grip) : 24.0f);
@@ -448,7 +451,8 @@ void LevelCard::PlaceBar(float x, float y, float width, float height)
     PlaceHandle();
 }
 
-// On the fill, or past it while that is too short for it.
+// Always in the fill, and where that would begin while there is none: the grip
+// moves with the finger all the way from 0.
 void LevelCard::PlaceHandle()
 {
     if (!m_Handle || !m_Slider || !m_Fill)
@@ -466,8 +470,7 @@ void LevelCard::PlaceHandle()
     {
         m_Brow->GetOwner()->SetLocalPosition(0.0f, WholePixels((end - length * 0.5f - kBrow * 0.5f) * OnePixel()));
     }
-    constexpr float kIn = 22.0f;
-    const float at = WholePixels((end - length * 0.5f + (end < 2.0f * kIn ? kIn : -kIn)) * OnePixel());
+    const float at = WholePixels((std::max(end, kLeastFill) - (length + kLeastFill) * 0.5f) * OnePixel());
     m_Handle->GetOwner()->SetLocalPosition(lies ? at : 0.0f, lies ? 0.0f : at);
 }
 
