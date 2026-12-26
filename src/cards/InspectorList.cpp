@@ -23,7 +23,7 @@ void InspectorList::Wire(const Parts& parts, const IconArt& art, std::function<v
     for (int i = 0; i < kRows; ++i)
     {
         const std::string name = std::format("Insp row {}", i);
-        parts.Button(name,
+        parts.HomeButton(name,
                      [this, i]
                      {
                          if (const int at = m_First + i; at < static_cast<int>(m_Shown.size()))
@@ -59,11 +59,12 @@ void InspectorList::Wire(const Parts& parts, const IconArt& art, std::function<v
                  });
 }
 
-void InspectorList::Show(std::vector<Row> rows, std::string note, bool items)
+void InspectorList::Show(std::vector<Row> rows, std::string note, bool items, bool away)
 {
     m_Shown = std::move(rows);
     m_Note = std::move(note);
     m_Items = items;
+    m_Away = away;
     Draw();
 }
 
@@ -99,11 +100,16 @@ void InspectorList::Draw()
         const Row& row = m_Shown[at];
         slot.shape->GetOwner()->SetLocalPosition(
             0.0f, WholePixels((tall * 0.5f - kLeastTall * 0.5f - kRowStep * static_cast<float>(i)) * px));
-        slot.shape->color = row.marked && !m_Items ? kPicked : kChip;
+        const Deki::Color face = row.marked && !m_Items ? kPicked : kChip;
+        slot.shape->color = face;
         SetTextFit(slot.text, row.text);
         if (slot.text)
         {
-            slot.text->SetColor(row.marked && m_Items ? kDim : kText);
+            slot.text->SetColor(m_Away ? kDim : row.marked && m_Items ? kDim : kText);
+        }
+        if (slot.icon)
+        {
+            slot.icon->tintColor = m_Away ? kDim : kAccent;
         }
         SetText(slot.side, row.side);
         SetShown(ObjectOf(slot.icon), row.marked || row.opens || row.adds);
@@ -116,7 +122,7 @@ void InspectorList::Draw()
         SetText(m_Page, std::format("{} of {}", m_First / m_Fit + 1, (count + m_Fit - 1) / m_Fit));
     }
     SetShown(ObjectOf(m_NoteText), count == 0);
-    SetText(m_NoteText, m_Note);
+    SetText(m_NoteText, m_Away ? std::string_view("Can't reach your home right now") : std::string_view(m_Note));
 }
 
 }

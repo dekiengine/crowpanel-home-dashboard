@@ -165,7 +165,7 @@ bool LiveFaces::ShowCard(Kind kind, const Spot& spot, Deki::Object* tile, const 
     if (slot->frame != frame || slot->place.last == 0)
     {
         slot->frame = frame;
-        slot->card->Rest(rests);
+        slot->card->Rest(rests, m_Away);
         slot->card->Place(frame);
         slot->seen.clear();
     }
@@ -292,6 +292,18 @@ void LiveFaces::Leave(const Deki::Object* tile)
         });
 }
 
+void LiveFaces::ShowAnew()
+{
+    for (Slot& slot : m_Slots)
+    {
+        slot.seen.clear();
+    }
+    for (Music& music : m_Music)
+    {
+        music.player.reset();
+    }
+}
+
 void LiveFaces::CancelInput()
 {
     const auto cancel = [](const auto& hits)
@@ -392,8 +404,13 @@ void LiveFaces::Update(float seconds, std::optional<double> now, const HomeClock
     {
         for (Slot& slot : m_Slots)
         {
-            slot.card->Rest(rests || slot.frame.rests);
+            slot.card->Rest(rests || slot.frame.rests, rests);
             slot.seen.clear();
+        }
+        m_Todo.Forget();
+        for (Music& music : m_Music)
+        {
+            music.card.Rest(rests);
         }
         m_Scenes.Mark(std::nullopt);
     }

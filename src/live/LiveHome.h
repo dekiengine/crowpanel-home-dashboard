@@ -42,6 +42,7 @@ public:
         Header& header;
         const IconArt& art;
         TouchFeedback& touch;
+        HomeGate& gate;
     };
 
     // The house has its rooms from here on.
@@ -55,6 +56,8 @@ public:
     void Update(float seconds, const HomeLink::News* news, bool network, const HomeClock& clock);
     // The home cannot be reached: what shows is how it was.
     bool Rests() const { return m_Reach.Rests(); }
+    // To somebody who just touched what cannot be done now; else empty
+    std::string Refusal() const { return m_Reach.Telling() ? m_Reach.Says() : std::string(); }
     // The weather outside, once it is known
     const Entity* Weather() const { return Find(m_Setup.weather); }
     const std::string& WeatherId() const { return m_Setup.weather; }
@@ -67,6 +70,9 @@ public:
     void ShowTiles(std::vector<Spot> spots) { m_Tiles.Show(std::move(spots), Clock()); }
     // `changed` from here on: one is not as it was.
     void OnTiles(std::function<void()> changed) { m_TilesChanged = std::move(changed); }
+    // `moved` from here on: what can be set is to be shown where it is again,
+    // wherever a finger left it.
+    void OnMoved(std::function<void()> moved) { m_Moved = std::move(moved); }
     void TapTile(int tile);
     const std::vector<Spot>& Spots() const { return m_Tiles.Spots(); }
     const std::vector<ThingState>& Tiles() const { return m_Tiles.Things(); }
@@ -112,6 +118,9 @@ private:
     // and shows what is.
     bool Gets();
     void Rest(bool rests);
+    // The gate follows the link at once, before anything looks different: what
+    // changes the home is shut as soon as it cannot be reached.
+    void MindGate();
     // What somebody did on a large tile
     void OnFace(const FaceAct& act);
     void WorkFrontDoor();
@@ -129,6 +138,7 @@ private:
     std::function<void(int)> m_Changed;
     LiveTiles m_Tiles;
     std::function<void()> m_TilesChanged;
+    std::function<void()> m_Moved;
     LiveLocks m_Locks;
     LiveLists m_Lists;
     // On a tile

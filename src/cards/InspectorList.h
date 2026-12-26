@@ -31,8 +31,9 @@ public:
     // From its first page, for another device.
     void Restart() { m_First = 0; }
     // `items`: a list of things to do, where a ticked one is done. `note`
-    // stands in for rows there are not, or not yet.
-    void Show(std::vector<Row> rows, std::string note, bool items);
+    // stands in for rows there are not, or not yet. `away`: none of them can be
+    // tapped now.
+    void Show(std::vector<Row> rows, std::string note, bool items, bool away);
 
 private:
     static constexpr int kRows = 7;
@@ -51,6 +52,7 @@ private:
     std::vector<Row> m_Shown;
     std::string m_Note;
     bool m_Items = false;
+    bool m_Away = false;
     float m_Tall = kLeastTall;
     // The first row shown, and how many fit
     int m_First = 0;

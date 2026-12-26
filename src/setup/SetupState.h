@@ -28,6 +28,13 @@ struct SetupState
     // Gives a device another name in Home Assistant: its entity, and the name
     // it has now (SetupPage)
     std::function<void(std::string, std::string)> rename{};
+    // Home Assistant cannot be reached: it gives no names now
+    bool away = false;
+    // What a row for that says under it
+    std::string RenameNote() const
+    {
+        return away ? "Can't reach your home right now" : "Changes its name in Home Assistant";
+    }
 
     bool Changed() const { return !(draft == kept); }
     // The home, as Home Assistant wrote it (kListTemplate), and with the energy

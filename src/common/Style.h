@@ -84,6 +84,16 @@ inline Deki::Color WithAlpha(Deki::Color c, float alpha)
     return c;
 }
 
+// What is filled, of what nobody can set now as the home cannot be reached: no
+// colour is left in it. A veil in the page's colour lies over all of that
+// (Board veil, Insp veil), so that it is half gone as well.
+constexpr float kVeil = 0.5f;
+inline Deki::Color Asleep(const Deki::Color& c)
+{
+    const int grey = (c.r * 2 + c.g * 5 + c.b) / 8;
+    const auto less = [grey](uint8_t groove) { return static_cast<uint8_t>((groove * 7 + grey) / 9); };
+    return Deki::Color(less(kGroove.r), less(kGroove.g), less(kGroove.b), c.a);
+}
 inline float PixelsPerMeter()
 {
     return Deki::EngineSettings::Global().pixelsPerMeter;

@@ -63,6 +63,8 @@ public:
     void Watch(int tile);
     // The picked tile changed in the home.
     void Refresh();
+    // The same, with all that can be set put where it is again.
+    void Renew();
     // The page shows anew: the camera is put away.
     void ShowTiles();
     // The scene editor is open in its place, or no longer is.

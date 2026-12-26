@@ -480,6 +480,8 @@ private:
     // showing it, 0 to 1
     bool m_Rests = false;
     float m_Rest = 0.0f;
+    // Over the tiles then
+    Deki2D::ShapeComponent* m_Veil = nullptr;
     bool m_Covered = false;
     // Covered or uncovered since the last frame: the tiles move next frame,
     // not in the middle of the tap that did it

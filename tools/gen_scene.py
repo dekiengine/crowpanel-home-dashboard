@@ -937,9 +937,11 @@ def inspector(panel):
     text('Insp info', x0, 912, 138, '', 'regular', 14, DIM, order=o)
     switch('Insp switch', 952, 124, order=o)
     cross = obj('Insp close', 960, 124)
-    shape(cross, 40, 40, CHIP, kind='Ellipse', order=o)
+    # Over the veil: it can always be closed
+    shape(cross, 40, 40, CHIP, kind='Ellipse', order=o + 8)
     button(cross, 56, 56)
-    sprite('Insp close icon', 960, 124, 'icon_close', 20, 20, tint=TEXT, order=o + 1, parent=cross)
+    sprite('Insp close icon', 960, 124, 'icon_close', 20, 20, tint=TEXT, order=o + 9, parent=cross)
+    rect('Insp veil', 632, 84, RIGHT, 584, BG[:7] + '80', radius=16, order=o + 7).active = False
     text('Insp note', x0, x1, 300, '', 'regular', 15, DIM, align='Center', order=o).active = False
 
     part = obj('Insp picture part', cx, 301)
@@ -1497,6 +1499,9 @@ def build():
         o = sprite('Fade top ' + name, x, 151, art, wide, 42, tint=FADE, order=7)
         o.components[0]['properties']['flipVertical'] = True
         o.active = False
+
+    # Over all of them while the home cannot be reached (RoomBoard)
+    shade_over('Board veil', 92 - 12, 0, SW + 20, SH, BG[:7] + '80', order=7, parent=page_home).active = False
 
     # ---- The card beside them, or over them on a page of somebody's own. Its
     # orders are over those of the tiles

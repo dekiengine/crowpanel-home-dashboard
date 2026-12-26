@@ -10,7 +10,7 @@ void LiveDoor::Wire(const Parts& parts, const HomeSetup& setup, LiveLocks& locks
     m_Text = parts.Get<Deki2D::TextComponent>("Door text");
     m_LockIcon = parts.Get<Deki2D::SpriteComponent>("Lock icon");
     m_UnlockIcon = parts.Get<Deki2D::SpriteComponent>("Unlock icon");
-    parts.Button("Door", [this] { Tap(); });
+    parts.HomeButton("Door", [this] { Tap(); });
     m_Chip = parts.Find("Door");
     SetShown(m_Chip, false);
 }

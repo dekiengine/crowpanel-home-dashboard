@@ -62,6 +62,12 @@ public:
 
     // `closes`: it lies over the tiles, and has a cross to put it away.
     void Show(const ThingState& thing, const Details& details, bool closes);
+    // With the next Refresh all is put where it is again, also what a finger moved.
+    void Renew()
+    {
+        m_Renew = true;
+        m_InstallLeft = 0.0f;
+    }
     // The same device, changed.
     void Refresh(const ThingState& thing, const Details& details);
     void Update(float seconds);
@@ -107,6 +113,9 @@ private:
     };
 
     void Fill();
+    // The home cannot be reached: nothing of it can be set, and it looks so
+    bool Away() const { return m_Details.rests; }
+    void DimHead();
     // On and off is all there is to set now: that gets the large button
     bool OnlySwitches() const;
     // Its name, as wide as what is beside it leaves.
@@ -138,6 +147,7 @@ private:
     ThingState m_Thing;
     Details m_Details;
     bool m_Closes = false;
+    bool m_Renew = false;
     // An update installs on a second tap: the seconds left to give it
     float m_InstallLeft = 0.0f;
     // The code moving a widget, not a touch
@@ -145,6 +155,8 @@ private:
 
     Deki2D::TextComponent* m_Name = nullptr;
     Deki2D::TextComponent* m_Info = nullptr;
+    // Over all but the cross, while the home cannot be reached
+    Deki::Object* m_Veil = nullptr;
     Deki2D::SwitchComponent* m_Switch = nullptr;
     Deki::Object* m_Close = nullptr;
     Deki::Object* m_ValuePart = nullptr;
@@ -161,6 +173,8 @@ private:
     Deki2D::ShapeComponent* m_Indicator = nullptr;
     Deki2D::TextComponent* m_Target = nullptr;
     Deki2D::TextComponent* m_Status = nullptr;
+    // Cooler, warmer
+    std::array<Button, 2> m_Nudges{};
     Deki::Object* m_ModePart = nullptr;
     std::array<Button, kModes> m_Modes{};
     Deki::Object* m_ActPart = nullptr;

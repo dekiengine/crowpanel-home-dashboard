@@ -88,14 +88,14 @@ void HomeCard::Resize(Deki2D::ShapeComponent* shape, float width, float height) 
 
 Deki2D::ShapeComponent* HomeCard::Button(const Parts& parts, const std::string& part, std::function<void()> tap)
 {
-    auto* button = parts.Button(m_Name + part,
-                                [this, tap = std::move(tap)]
-                                {
-                                    if (!m_Rests)
+    auto* button = parts.HomeButton(m_Name + part,
+                                    [this, tap = std::move(tap)]
                                     {
-                                        tap();
-                                    }
-                                });
+                                        if (!m_Rests)
+                                        {
+                                            tap();
+                                        }
+                                    });
     if (!button)
     {
         return nullptr;
@@ -229,6 +229,7 @@ void DialCard::Show(const ThingState& thing, const Details& details)
     const bool cools = m_Heat && m_Heat->air == Air::Cooling;
     if (m_Ticks)
     {
+        m_Ticks->away = m_Away;
         m_Ticks->share = on ? (*m_Heat->target - m_Heat->least) / std::max(1.0f, m_Heat->most - m_Heat->least) : 0.0f;
         m_Ticks->cool = cools;
     }
@@ -236,12 +237,19 @@ void DialCard::Show(const ThingState& thing, const Details& details)
     Fit(m_Title, thing.name, 16);
     SetText(m_Now, thing.corner);
     SetShown(ObjectOf(m_Thermo), !thing.corner.empty());
-    Tint(m_Thermo, cools ? kCool : m_Heat && m_Heat->air == Air::Heating ? kAccent : kDim);
+    for (Deki2D::TextComponent* text : { m_Target, m_Title })
+    {
+        if (text)
+        {
+            text->SetColor(m_Away ? kDim : kText);
+        }
+    }
+    Tint(m_Thermo, m_Away ? kDim : cools ? kCool : m_Heat && m_Heat->air == Air::Heating ? kAccent : kDim);
     for (size_t i = 0; i < m_Buttons.size(); ++i)
     {
-        SetShown(ObjectOf(m_Buttons[i]), on && !m_Rests);
-        Paint(m_Buttons[i], i == 0 ? kTrack : kAccent);
-        Tint(m_Signs[i], i == 0 ? kText : kDarkText);
+        SetShown(ObjectOf(m_Buttons[i]), on && (m_Away || !m_Rests));
+        Paint(m_Buttons[i], m_Away ? kTrack : i == 0 ? kTrack : kAccent);
+        Tint(m_Signs[i], m_Away ? kDim : i == 0 ? kText : kDarkText);
     }
 }
 
@@ -265,6 +273,7 @@ void LevelCard::Wire(const Parts& parts)
     {
         m_Bar = slider->GetComponent<DekiInput::InputCollider>();
         m_Hits.push_back(m_Bar);
+        parts.AtGate(m_Slider);
         if (m_Bar)
         {
             // The finger is the bar's alone: the page would scroll with it. A
@@ -465,7 +474,7 @@ void LevelCard::Show(const ThingState& thing, const Details& details)
 {
     const TileLook look = LookOf(thing);
     const Details::Bar* bar = details.bars.empty() ? nullptr : &details.bars.front();
-    const bool on = thing.known && look.fills;
+    const bool on = thing.known && look.fills && !m_Away;
     const Deki::Color colour = LitColour(look);
     // The pencil has its place while the page is changed
     SetShown(ObjectOf(m_Badge), !m_Frame.rests);
@@ -473,6 +482,13 @@ void LevelCard::Show(const ThingState& thing, const Details& details)
     m_Art->Put(m_Icon, look.icon);
     Tint(m_Icon, on ? InkOn(colour) : kDim);
     Fit(m_Title, thing.name, m_TitlePixels);
+    for (Deki2D::TextComponent* text : { m_Title, m_Says })
+    {
+        if (text)
+        {
+            text->SetColor(m_Away ? kDim : kText);
+        }
+    }
     SetText(m_Says, bar ? std::string_view(bar->says) : std::string_view());
     if (m_Slider && bar)
     {
@@ -482,15 +498,16 @@ void LevelCard::Show(const ThingState& thing, const Details& details)
         m_Moving = false;
         PlaceHandle();
     }
-    Paint(m_Handle, kChip);
+    Paint(m_Handle, m_Away ? kTrack : kChip);
     Paint(m_Groove, kGroove);
-    Paint(m_Fill, colour);
+    Paint(m_Fill, m_Away ? Asleep(colour) : colour);
     const std::optional<int> has = details.tint ? SwatchOf(*details.tint) : std::nullopt;
     for (size_t i = 0; i < m_Swatches.size(); ++i)
     {
         SetShown(ObjectOf(m_Swatches[i]), details.tints && m_HasColours);
-        Paint(m_Swatches[i], SwatchColour(kSwatches[kLampColours[i]]));
-        Paint(m_Rings[i], WithAlpha(kText, has == kLampColours[i] ? 1.0f : 0.0f));
+        const Deki::Color own = SwatchColour(kSwatches[kLampColours[i]]);
+        Paint(m_Swatches[i], m_Away ? Asleep(own) : own);
+        Paint(m_Rings[i], WithAlpha(m_Away ? kDim : kText, has == kLampColours[i] ? 1.0f : 0.0f));
     }
 }
 
@@ -582,8 +599,8 @@ void TodoCard::Write()
         SetShown(ObjectOf(line.on), row.marked);
         m_Frame.Put(line.text, left, right, y);
         SetTextFit(line.text, row.text);
-        line.text->SetColor(row.marked ? kDim : kText);
-        Paint(line.on, kAccent);
+        line.text->SetColor(m_Away ? kDim : row.marked ? kDim : kText);
+        Paint(line.on, m_Away ? Asleep(kAccent) : kAccent);
         const float strike =
             EvenPixels(std::min(static_cast<float>(line.text->GetTextWidth()), right - left)) + 4.0f;
         SetSize(line.strike, strike, 2.0f);
@@ -663,10 +680,10 @@ void ScenesCard::Mark(std::optional<int> button)
     {
         const bool lit = button == static_cast<int>(i);
         Paint(m_Scenes[i].shape, lit ? kAccent : kChip);
-        Tint(m_Scenes[i].icon, lit ? kDarkText : m_Rests ? kDim : kAccent);
+        Tint(m_Scenes[i].icon, lit ? kDarkText : m_Away ? kDim : kAccent);
         if (m_Scenes[i].name)
         {
-            m_Scenes[i].name->SetColor(lit ? kDarkText : m_Rests ? kDim : kText);
+            m_Scenes[i].name->SetColor(lit ? kDarkText : m_Away ? kDim : kText);
         }
     }
 }
@@ -690,10 +707,11 @@ void LockCard::Place(const FaceFrame& frame)
 void LockCard::Tell(const Entity* lock, bool asks)
 {
     const bool known = lock && lock->Available();
-    SetShown(ObjectOf(m_Button), known && !m_Rests);
+    SetShown(ObjectOf(m_Button), known && (m_Away || !m_Rests));
     const bool locked = known && (lock->state == "locked" || lock->state == "locking");
     m_Art->Put(m_Icon, locked && !asks ? "lock" : "unlock");
-    Paint(m_Button, locked && !asks ? kAccent : kRed);
+    Paint(m_Button, m_Away ? kTrack : locked && !asks ? kAccent : kRed);
+    Tint(m_Icon, m_Away ? kDim : kDarkText);
     SetText(m_Ask, asks ? "Tap again to open" : "");
 }
 

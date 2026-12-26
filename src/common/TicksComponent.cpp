@@ -59,7 +59,7 @@ bool TicksComponent::GetDrawKey(uint64_t& outKey) const
     f.Add(width);
     f.Add(height);
     f.Add(static_cast<uint32_t>(Lit()));
-    f.Add(static_cast<uint32_t>(dial) | static_cast<uint32_t>(cool) << 1);
+    f.Add(static_cast<uint32_t>(dial) | static_cast<uint32_t>(cool) << 1 | static_cast<uint32_t>(away) << 2);
     f.Add(dial ? 0u : seed);
     f.Add(Number(cool ? kCool : kAccent));
     f.Add(Number(kGroove));
@@ -114,7 +114,8 @@ void TicksComponent::Paint()
     std::memset(m_Pixels.Data(), 0, m_Pixels.Count());
     const int count = Count();
     const int lit = Lit();
-    const Deki::Color& on = cool ? kCool : kAccent;
+    const Deki::Color own = cool ? kCool : kAccent;
+    const Deki::Color on = away ? Asleep(own) : own;
     const auto wide = static_cast<float>(m_Wide);
     const auto tall = static_cast<float>(m_Tall);
     if (dial)
@@ -135,7 +136,8 @@ void TicksComponent::Paint()
         {
             Draw(line(static_cast<float>(i) / static_cast<float>(count), in, out, thick), i < lit ? on : kGroove);
         }
-        Draw(line(static_cast<float>(lit) / static_cast<float>(count), in - 4.0f, out + 3.0f, thick + 2.0f), kText);
+        Draw(line(static_cast<float>(lit) / static_cast<float>(count), in - 4.0f, out + 3.0f, thick + 2.0f),
+             away ? on : kText);
         return;
     }
     uint32_t dice = seed | 1u;

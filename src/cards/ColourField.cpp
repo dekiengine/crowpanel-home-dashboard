@@ -34,6 +34,7 @@ void ColourField::Wire(const Parts& parts, std::function<void(const Swatch&)> pi
     {
         return;
     }
+    parts.AtGate(m_Hit);
     m_Hit->onPointerDown.push_back(
         [this](float x, float y)
         {
@@ -59,6 +60,19 @@ void ColourField::Show(const std::optional<Swatch>& colour)
     }
     m_Colour = colour;
     PutRing();
+}
+
+void ColourField::Dim(bool dim)
+{
+    if (m_Field)
+    {
+        m_Field->tintColor = WithAlpha(kWhite, dim ? 0.3f : 1.0f);
+    }
+    if (m_Dot && m_Colour)
+    {
+        const Deki::Color own = HueToColour(m_Colour->hue, m_Colour->saturation);
+        m_Dot->color = dim ? Asleep(own) : own;
+    }
 }
 
 void ColourField::SetTall(int tall)

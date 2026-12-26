@@ -45,8 +45,19 @@ void EditMode::Set(bool on, bool guide)
 void EditMode::ShowPage(bool fills)
 {
     SetShown(m_Add, fills);
-    SetText(m_Hint, fills ? "Drag, resize or tap a tile. Show more puts things here"
-                          : "Follows Home Assistant. Drag a tile to move it");
+    m_Fills = fills;
+    SetText(m_Hint, !m_Says.empty() ? std::string_view(m_Says)
+                    : fills         ? "Drag, resize or tap a tile. Show more puts things here"
+                                    : "Follows Home Assistant. Drag a tile to move it");
+}
+
+void EditMode::Say(const std::string& says)
+{
+    if (says != m_Says)
+    {
+        m_Says = says;
+        ShowPage(m_Fills);
+    }
 }
 
 void EditMode::ReadGuide()

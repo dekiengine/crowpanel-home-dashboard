@@ -91,7 +91,7 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
     m_Events = std::move(events);
     const auto button = [&parts](const std::string& name, std::function<void()> run)
     {
-        parts.Button(name, std::move(run));
+        parts.HomeButton(name, std::move(run));
         Deki::Object* o = parts.Find(name);
         Deki::Object* icon = o ? o->FindChildByName(name + " icon") : nullptr;
         Deki::Object* text = o ? o->FindChildByName(name + " text") : nullptr;
@@ -99,6 +99,10 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
                        .icon = icon ? icon->GetComponent<Deki2D::SpriteComponent>() : nullptr,
                        .text = text ? text->GetComponent<Deki2D::TextComponent>() : nullptr };
     };
+    if (auto* veil = parts.Get<Deki2D::ShapeComponent>("Insp veil"))
+    {
+        m_Veil = veil->GetOwner();
+    }
     m_Name = parts.Get<Deki2D::TextComponent>("Insp name");
     m_Info = parts.Get<Deki2D::TextComponent>("Insp info");
     m_Note = parts.Get<Deki2D::TextComponent>("Insp note");
@@ -113,6 +117,7 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
     m_OpeningPart = parts.Find("Insp opening part");
     m_Opening.Wire(parts);
     m_Switch = parts.Get<Deki2D::SwitchComponent>("Insp switch");
+    parts.AtGate(m_Switch);
     if (m_Switch)
     {
         m_Switch->AddOnToggledCallback(
@@ -130,6 +135,7 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
     m_Indicator = parts.Get<Deki2D::ShapeComponent>("Indicator");
     m_Target = parts.Get<Deki2D::TextComponent>("Target");
     m_Status = parts.Get<Deki2D::TextComponent>("Climate status");
+    parts.AtGate(m_Dial);
     if (m_Dial)
     {
         m_Dial->AddOnValueChangedCallback(
@@ -144,8 +150,7 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
                 m_Events.target(value);
             });
     }
-    parts.Button("Warmer", [this] { Nudge(1.0f); });
-    parts.Button("Cooler", [this] { Nudge(-1.0f); });
+    m_Nudges = { button("Cooler", [this] { Nudge(-1.0f); }), button("Warmer", [this] { Nudge(1.0f); }) };
     m_ModePart = parts.Find("Insp modes");
     for (int i = 0; i < kModes; ++i)
     {
@@ -199,6 +204,7 @@ void Inspector::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touc
         bar.dot = parts.Get<Deki2D::ShapeComponent>(std::format("Insp bar dot {}", i));
         bar.end = parts.Get<Deki2D::ShapeComponent>(std::format("Insp bar end {}", i));
         bar.mark = parts.Find(std::format("Insp bar mark {}", i));
+        parts.AtGate(bar.slider);
         if (bar.slider)
         {
             bar.slider->AddOnValueChangedCallback(
@@ -252,7 +258,7 @@ void Inspector::Show(const ThingState& thing, const Details& details, bool close
 
 void Inspector::Refresh(const ThingState& thing, const Details& details)
 {
-    if (thing != m_Thing || details != m_Details)
+    if (std::exchange(m_Renew, false) || thing != m_Thing || details != m_Details)
     {
         m_Thing = thing;
         m_Details = details;
@@ -264,6 +270,7 @@ void Inspector::Refresh(const ThingState& thing, const Details& details)
 void Inspector::Fill()
 {
     ShowHead();
+    DimHead();
     SetText(m_Value, m_Details.value);
     SetText(m_Under, m_Details.under);
     if (m_Value)
@@ -310,6 +317,29 @@ void Inspector::ShowHead()
     // Nobody can answer while the home cannot be reached
     const std::string says = m_Details.rests && !m_Thing.known ? std::string() : m_Thing.says;
     SetTextFit(m_Info, kind.empty() || kind == says ? says : says.empty() ? kind : kind + " · " + says);
+}
+
+void Inspector::DimHead()
+{
+    SetShown(m_Veil, Away());
+    if (m_Switch)
+    {
+        m_Switch->onColor = Away() ? Asleep(kAccent) : kAccent;
+    }
+    for (Deki2D::TextComponent* text : { m_Value, m_Target })
+    {
+        if (text)
+        {
+            text->SetColor(Away() ? kDim : kText);
+        }
+    }
+    for (const Button& nudge : m_Nudges)
+    {
+        if (nudge.icon)
+        {
+            nudge.icon->tintColor = Away() ? kDim : kText;
+        }
+    }
 }
 
 bool Inspector::OnlySwitches() const
@@ -433,12 +463,16 @@ void Inspector::ShowBars()
         {
             if (part)
             {
-                part->color = lit ? full : kGroove;
+                part->color = !lit ? kGroove : Away() ? Asleep(full) : full;
             }
         }
         if (bar.dot)
         {
-            bar.dot->color = kChip;
+            bar.dot->color = Away() ? kTrack : kChip;
+        }
+        if (bar.value)
+        {
+            bar.value->SetColor(Away() ? kDim : kText);
         }
     }
 }
@@ -468,11 +502,12 @@ void Inspector::ShowHeat()
     SetText(m_Status, heating ? "Heating" : cooling ? "Cooling" : heat.air == Air::Idle ? "Holding" : "On");
     if (m_Status)
     {
-        m_Status->SetColor(heating || cooling ? colour : kDim);
+        m_Status->SetColor(Away() ? kDim : heating || cooling ? colour : kDim);
     }
     if (m_Indicator)
     {
-        m_Indicator->color = cooling ? kCool : kAccent;
+        const Deki::Color own = cooling ? kCool : kAccent;
+        m_Indicator->color = Away() ? Asleep(own) : own;
     }
 }
 
@@ -525,8 +560,8 @@ void Inspector::ShowChoice()
         b.text->width = wide * px;
         SetText(b.text, choice.names[i]);
         const bool now = i == choice.picked;
-        b.shape->color = WithAlpha(kChip, now ? 1.0f : 0.0f);
-        b.text->SetColor(kText);
+        b.shape->color = WithAlpha(Away() ? kTrack : kChip, now ? 1.0f : 0.0f);
+        b.text->SetColor(Away() ? kDim : kText);
     }
 }
 
@@ -574,7 +609,7 @@ void Inspector::TapRow(int at)
 
 void Inspector::ShowList()
 {
-    m_List.Show(RowsNow(), m_LookNote, m_Details.list == ListKind::Items);
+    m_List.Show(RowsNow(), m_LookNote, m_Details.list == ListKind::Items, Away());
 }
 
 void Inspector::ShowActs()
@@ -587,9 +622,10 @@ void Inspector::ShowActs()
         m_Art->Put(m_Go.icon, "power");
         if (m_Go.shape && m_Go.text && m_Go.icon)
         {
-            m_Go.shape->color = on ? kChip : kAccent;
-            m_Go.text->SetColor(on ? kText : kDarkText);
-            m_Go.icon->tintColor = on ? kText : kDarkText;
+            const Deki::Color ink = Away() ? kDim : on ? kText : kDarkText;
+            m_Go.shape->color = Away() ? kTrack : on ? kChip : kAccent;
+            m_Go.text->SetColor(ink);
+            m_Go.icon->tintColor = ink;
         }
         return;
     }
@@ -608,9 +644,9 @@ void Inspector::ShowActs()
         m_Art->Put(m_Go.icon, face.icon);
         if (m_Go.shape && m_Go.text && m_Go.icon)
         {
-            m_Go.shape->color = asks ? kWarm : kAccent;
-            m_Go.text->SetColor(kDarkText);
-            m_Go.icon->tintColor = kDarkText;
+            m_Go.shape->color = Away() ? kTrack : asks ? kWarm : kAccent;
+            m_Go.text->SetColor(Away() ? kDim : kDarkText);
+            m_Go.icon->tintColor = Away() ? kDim : kDarkText;
         }
         return;
     }
@@ -642,15 +678,15 @@ void Inspector::ShowActs()
         m_Art->Put(b.icon, face.icon);
         // Music's large one
         const bool main = acts[i] == Act::Play || acts[i] == Act::Pause;
-        b.shape->color = asks ? kWarm : main ? kAccent : kChip;
+        b.shape->color = Away() ? kTrack : asks ? kWarm : main ? kAccent : kChip;
         if (b.text)
         {
-            b.text->SetColor(asks ? kDarkText : kDim);
+            b.text->SetColor(Away() ? kDim : asks ? kDarkText : kDim);
         }
         if (b.icon)
         {
             b.icon->GetOwner()->SetLocalPosition(0.0f, (named ? 13.0f : 0.0f) * px);
-            b.icon->tintColor = asks || main ? kDarkText : kText;
+            b.icon->tintColor = Away() ? kDim : asks || main ? kDarkText : kText;
         }
     }
 }
@@ -666,11 +702,12 @@ void Inspector::ShowTones()
         const bool picked = m_Details.on && t == *m_Details.tone;
         if (m_Tones[t].shape)
         {
-            m_Tones[t].shape->color = picked ? kToneChip[t] : WithAlpha(kChip, 0.0f);
+            const Deki::Color own = Away() ? kTrack : kToneChip[t];
+            m_Tones[t].shape->color = picked ? own : WithAlpha(kChip, 0.0f);
         }
         if (m_Tones[t].text)
         {
-            m_Tones[t].text->SetColor(picked ? InkOn(kToneChip[t]) : kText);
+            m_Tones[t].text->SetColor(Away() ? kDim : picked ? InkOn(kToneChip[t]) : kText);
         }
     }
 }
@@ -682,12 +719,18 @@ void Inspector::ShowSwatches()
         return;
     }
     m_Colours.Show(m_Details.tint);
+    m_Colours.Dim(Away());
     const std::optional<int> dot = m_Details.tint ? SwatchOf(*m_Details.tint) : std::nullopt;
     for (int i = 0; i < kSwatchCount; ++i)
     {
         if (m_Rings[i])
         {
-            m_Rings[i]->color = WithAlpha(kText, i == dot ? 1.0f : 0.0f);
+            m_Rings[i]->color = WithAlpha(Away() ? kDim : kText, i == dot ? 1.0f : 0.0f);
+        }
+        if (m_Swatches[i].shape)
+        {
+            const Deki::Color own = SwatchColour(kSwatches[i]);
+            m_Swatches[i].shape->color = Away() ? Asleep(own) : own;
         }
     }
 }

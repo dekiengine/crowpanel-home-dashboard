@@ -139,7 +139,7 @@ void SmartHome::Start()
 
 void SmartHome::Wire()
 {
-    const Parts parts(GetOwner()->GetOwnerScene(),
+    const Parts parts(GetOwner()->GetOwnerScene(), m_Gate,
                       [this](Deki2D::ButtonComponent* button, Deki2D::ShapeComponent* shape)
                       { m_Touch.AddPress(button, shape); });
 
@@ -197,6 +197,7 @@ void SmartHome::Wire()
                            m_Watch.Forget();
                            m_Live.SetWaiting(0);
                        },
+                       .rests = [this] { return m_Live.Rests(); },
                        .warnings = [this] { return m_Live.Warned().Ongoing(); },
                        .warn = [this] { m_Live.Warned().ShowAgain(); },
                        .reset = [this](const HomeSetup& setup) { return Reset(setup); },
@@ -225,7 +226,7 @@ void SmartHome::WireHome(const Parts& parts)
                            SetShown(m_InspectorCard, !open);
                            ShowBoard();
                        });
-    m_Live.Start(parts, { .house = m_House, .scenes = m_Scenes, .header = m_Header, .art = m_Art, .touch = m_Touch },
+    m_Live.Start(parts, { .house = m_House, .scenes = m_Scenes, .header = m_Header, .art = m_Art, .touch = m_Touch, .gate = m_Gate },
                  m_Link, m_Setup,
                  { .ask = [this](LiveLocks::Pad::Ask ask) { m_SetupPage.AskLockCode(std::move(ask)); },
                    .again = [this](std::string_view why) { m_SetupPage.CodeWrong(why); },
@@ -244,6 +245,7 @@ void SmartHome::WireBoard(const Parts& parts)
             m_Board.RefreshThings();
             m_Side.Refresh();
         });
+    m_Live.OnMoved([this] { m_Side.Renew(); });
     m_Board.Wire(
         parts, { .house = m_House, .setup = m_Setup, .things = m_Live.Tiles(), .art = m_Art, .faces = m_Live.Faces() },
         m_Touch,
@@ -708,6 +710,7 @@ void SmartHome::Update()
     // Home has the whole screen: the line at the top is for the other pages
     const bool whole = m_HasHome && m_Pages.HomeShows() && m_Board.Shown().view == RoomBoard::View::Home &&
                        !m_Edit.On() && !m_Side.Watching();
+    m_Edit.Say(m_Live.Refusal());
     m_Edit.Update(seconds, m_HasHome && !m_Pages.SetupWanted() && !m_Pages.WifiWanted(), !whole);
     m_Header.ShowPill(whole);
     if (std::exchange(m_Refresh, false) && m_RestartIn <= 0.0f)

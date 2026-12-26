@@ -1027,6 +1027,9 @@ public:
     // The network takes the sign-in, but not what all the devices say
     std::atomic<bool> holdsDevices{ false };
     std::atomic<bool> starting{ false };
+    // It is there, but nothing gets through any more, either way
+    std::atomic<bool> silent{ false };
+    std::atomic<int> calls{ 0 };
     std::atomic<int> signIns{ 0 };
     // How often it was asked what the devices say
     std::atomic<int> asks{ 0 };
@@ -1126,6 +1129,14 @@ private:
         };
         while (more())
         {
+            if (silent)
+            {
+                while (silent && !m_Stop)
+                {
+                    std::this_thread::sleep_for(2ms);
+                }
+                return;
+            }
             if (flip.exchange(false))
             {
                 change(m_State == "on" ? "off" : "on");
@@ -1210,6 +1221,7 @@ private:
                 }
                 else if (type == "call_service")
                 {
+                    ++calls;
                     const bool lock = m["domain"].Text() == "lock";
                     const bool code = m["service_data"]["code"].Text() == "1234";
                     const bool known = m["target"]["entity_id"].Raw() == "[\"light.a\"]";
@@ -2462,6 +2474,37 @@ void TestMjpeg()
     CHECK(MjpegReader("image/jpeg").Broken() && MjpegReader("multipart/mixed").Broken());
 }
 
+// Home Assistant is gone without a word: a cable is out, or the Wi-Fi.
+void TestSilence()
+{
+    HomeLink link;
+    FakeHome home(18123);
+    link.Start(Sample());
+    link.SetNetwork(true);
+    CHECK(Wait([&] { return link.State() == LinkState::Online; }));
+    link.TakeDropped();
+    std::this_thread::sleep_for(300ms);
+    home.silent = true;
+    std::this_thread::sleep_for(50ms);
+    const auto from = std::chrono::steady_clock::now();
+    CHECK(link.Call(LightsOn({ "light.a" }, 50, {})));
+    // Somebody waits for it: that is known sooner than with nobody there, and
+    // said, as it was not done
+    CHECK(Wait([&] { return link.State() == LinkState::Unreachable; }, 9000ms));
+    CHECK(std::chrono::steady_clock::now() - from > 5s);
+    CHECK(link.TakeDropped());
+    CHECK(!link.Call(LightsOn({ "light.a" }, 50, {})) && link.TakeDropped());
+    home.silent = false;
+    CHECK(Wait([&] { return link.State() == LinkState::Online; }, 15000ms));
+    std::this_thread::sleep_for(500ms);
+    // Nothing of that is done now that it is back
+    CHECK(home.calls == 0);
+    // It is asked, answers, and is not taken for gone
+    CHECK(link.Call(LightsOn({ "light.a" }, 50, {})));
+    std::this_thread::sleep_for(3s);
+    CHECK(home.calls == 1 && link.State() == LinkState::Online && !link.TakeDropped());
+}
+
 void TestGlides()
 {
     // A blind that Home Assistant reports every second, ten percent at a time:
@@ -2790,6 +2833,41 @@ void TestBlindsByHand()
     no.refused = true;
     things.Take(no);
     CHECK(*things.Find(id) == news.entities[id]);
+}
+
+// The home goes away while somebody sets things.
+void TestLetGo()
+{
+    HomeLink link;
+    Home::LiveThings things;
+    things.Start(link);
+    HomeLink::News news;
+    Home::Entity lamp;
+    lamp.state = "on";
+    lamp.brightness = 40.0f;
+    Home::Entity blind;
+    blind.state = "open";
+    blind.position = 100.0f;
+    blind.features = 15.0f;
+    news.entities = { { "light.a", lamp }, { "cover.a", blind }, { "cover.b", blind } };
+    things.Take(news);
+    // A finger is on a lamp's bar and on a blind's, and another blind is on
+    // its way
+    things.SetLevel({ "light.a" }, Home::Level::Light, 90.0f);
+    things.SetLevel({ "cover.a" }, Home::Level::Open, 20.0f);
+    things.Do("cover.b", Home::Act::Close);
+    things.Update(0.02f);
+    CHECK(*things.Find("light.a") != lamp && *things.Find("cover.a") != blind);
+    things.LetGo();
+    CHECK(*things.Find("light.a") == lamp && *things.Find("cover.a") == blind && *things.Find("cover.b") == blind);
+    CHECK(!things.Goal("cover.a") && !things.Goal("cover.b"));
+    // And nothing of it comes later
+    link.TakeDropped();
+    for (int i = 0; i < 500; ++i)
+    {
+        things.Update(0.02f);
+    }
+    CHECK(!link.TakeDropped() && *things.Find("cover.a") == blind && *things.Find("light.a") == lamp);
 }
 
 void TestNewDevices()
@@ -3787,9 +3865,11 @@ int main()
     TestClock();
     TestAsked();
     TestLink();
+    TestSilence();
     TestGlides();
     TestTravels();
     TestBlindsByHand();
+    TestLetGo();
     TestNewDevices();
     TestNames();
     TestTyping();

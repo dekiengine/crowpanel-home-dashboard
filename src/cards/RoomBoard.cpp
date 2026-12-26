@@ -78,6 +78,7 @@ void RoomBoard::Wire(const Parts& parts, const Sources& sources, TouchFeedback& 
     Deki::Object* clip = m_Scroll ? m_Scroll->GetOwner()->FindChildByName("Clip") : nullptr;
     m_Clip = clip ? clip->GetComponent<Deki2D::ClipComponent>() : nullptr;
     m_Element = In<Deki2D::ScrollElement>(clip, "Template");
+    m_Veil = parts.Get<Deki2D::ShapeComponent>("Board veil dark");
     if (m_Scroll)
     {
         m_Scroll->SetOnBindItem([this](Deki::Object* slot, int32_t index) { FillRow(slot, index); });
@@ -89,7 +90,7 @@ void RoomBoard::Wire(const Parts& parts, const Sources& sources, TouchFeedback& 
         m_Buttons[b] = { .shape = parts.Get<Deki2D::ShapeComponent>(name),
                          .text = parts.Get<Deki2D::TextComponent>(name + " text") };
     }
-    m_AllButtons = { ObjectOf(parts.Button("Board all 1",
+    m_AllButtons = { ObjectOf(parts.HomeButton("Board all 1",
                                            [this]
                                            {
                                                if (m_Page.view == View::Lights)
@@ -101,7 +102,7 @@ void RoomBoard::Wire(const Parts& parts, const Sources& sources, TouchFeedback& 
                                                    m_Events.blinds(false);
                                                }
                                            })),
-                     ObjectOf(parts.Button("Board all 0", [this] { m_Events.blinds(true); })) };
+                     ObjectOf(parts.HomeButton("Board all 0", [this] { m_Events.blinds(true); })) };
     m_AllTexts = { parts.Get<Deki2D::TextComponent>("Board all 1 text"),
                    parts.Get<Deki2D::TextComponent>("Board all 0 text") };
     m_Back = ObjectOf(parts.Button("Board back", [this] { m_Events.back(); }));
@@ -435,6 +436,16 @@ void RoomBoard::Lay(bool fromTop, bool anew)
     board->SetWorldPosition((kLeft + width * 0.5f - kScreenWidth * 0.5f) * px,
                             (kScreenHeight * 0.5f - (top + Foot()) * 0.5f) * px);
     m_Clip->width = m_Hit->width = m_Element->width = width * px;
+    if (m_Veil)
+    {
+        // From the first tiles down, over the scenes too: not over what leads
+        // to another page
+        constexpr float kAbove = 4.0f;
+        constexpr float kPast = 20.0f;
+        Deki::Object* veil = m_Veil->GetOwner()->GetParent();
+        m_Veil->height = (kScreenHeight - top + kAbove + kPast) * px;
+        veil->SetWorldPosition(veil->GetWorldTransform().x, (kAbove - kPast - top) * 0.5f * px);
+    }
     m_WindowHeight = m_Hit->height = height * px;
     // Where nothing goes on below, the last tiles' shadows show
     m_Clip->height = m_WindowHeight + (more ? 0.0f : 2.0f * kShadowRoom * px);
@@ -1034,6 +1045,13 @@ void RoomBoard::Rest(bool rests)
     if (m_Rests != rests)
     {
         m_Rests = rests;
+        for (Deki2D::TextComponent* text : m_AllTexts)
+        {
+            if (text)
+            {
+                text->SetColor(rests ? kDim : kAccent);
+            }
+        }
         EachTile([this](Tile& tile, const Item&) { ShowTile(tile); });
     }
 }
@@ -1240,7 +1258,7 @@ void RoomBoard::ColourParts(Tile& tile)
         part.icon->tintColor = lit ? InkOn(colour) : kDim;
         if (part.name)
         {
-            part.name->SetColor(lit ? kText : kDim);
+            part.name->SetColor(lit || m_Rests ? kText : kDim);
         }
         if (part.says)
         {
@@ -1290,7 +1308,7 @@ void RoomBoard::ColourTile(Tile& tile)
     }
     // A camera's picture is always dark under them
     const bool onPicture = IsCamera(item) && tile.picture && tile.picture->sprite.Get();
-    tile.name->SetColor(onPicture ? kWhite : m_Rests ? kDim : kText);
+    tile.name->SetColor(onPicture ? kWhite : kText);
     tile.corner->SetColor(kDim);
     ColourParts(tile);
     if (tile.level && tile.levelNow)
@@ -1333,6 +1351,13 @@ void RoomBoard::Update(float seconds, float fadeSpeed)
     const bool sliding = Slide(seconds);
     const float step = fadeSpeed * 0.67f * seconds;
     const float rest = std::exchange(m_Rest, MoveTowards(m_Rest, m_Rests ? 1.0f : 0.0f, kRestSpeed * seconds));
+    if (m_Veil)
+    {
+        // The tiles can still be moved
+        const float share = m_Page.editing ? 0.0f : m_Rest;
+        SetShown(m_Veil->GetOwner()->GetParent(), share > 0.0f);
+        m_Veil->color = WithAlpha(g_Look[Palette::Page], share * kVeil);
+    }
     const bool settling = m_Settle.Running();
     m_Settle.Update(seconds);
     for (Row& row : m_Rows)

@@ -7,7 +7,9 @@
 #include <deki/Scene.h>
 
 #include "ButtonComponent.h"
+#include "InputCollider.h"
 #include "ShapeComponent.h"
+#include "common/HomeGate.h"
 
 #include <functional>
 #include <string>
@@ -23,8 +25,9 @@ class Parts
 public:
     using AddPress = std::function<void(Deki2D::ButtonComponent*, Deki2D::ShapeComponent*)>;
 
-    Parts(Deki::Scene* scene, AddPress addPress)
+    Parts(Deki::Scene* scene, HomeGate& gate, AddPress addPress)
         : m_Scene(scene),
+          m_Gate(&gate),
           m_AddPress(std::move(addPress))
     {
     }
@@ -62,8 +65,30 @@ public:
         return button;
     }
 
+    // The same for one that changes the home: it does nothing while that cannot
+    // be reached (HomeGate).
+    Deki2D::ButtonComponent* HomeButton(const std::string& name, std::function<void()> onClick) const
+    {
+        Deki2D::ButtonComponent* button = Button(name, std::move(onClick));
+        if (button)
+        {
+            m_Gate->Add(button->GetOwner()->GetComponent<DekiInput::InputCollider>(), false);
+        }
+        return button;
+    }
+
+    // And for what a finger is drawn over or switches: a bar, a dial, a switch.
+    void AtGate(const Deki::Component* part) const
+    {
+        if (part)
+        {
+            m_Gate->Add(part->GetOwner()->GetComponent<DekiInput::InputCollider>(), true);
+        }
+    }
+
 private:
     Deki::Scene* m_Scene = nullptr;
+    HomeGate* m_Gate = nullptr;
     AddPress m_AddPress;
 };
 

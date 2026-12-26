@@ -39,6 +39,9 @@ public:
     DEKI_EXPORT
     bool cool = false;
 
+    // Nobody can set it now: what is lit is pale
+    bool away = false;
+
     // Which sound it is, side by side: another number, other heights
     uint32_t seed = 1;
 

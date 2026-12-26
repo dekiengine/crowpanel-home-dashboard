@@ -31,6 +31,8 @@ public:
     void Take(const HomeLink::News& news);
     void Update(float seconds);
     void Tap(int row);
+    // The home cannot be reached: a tick it did not answer did not happen.
+    void LetGo();
     // That row is the one to add one
     bool AddsAt(int row) const;
 
@@ -60,6 +62,8 @@ private:
     float m_Waited = 0.0f;
     bool m_Failed = false;
     std::vector<ListItem> m_Items;
+    // As Home Assistant gave them
+    std::vector<ListItem> m_Said;
     // Music: the folders opened, the last the one shown
     std::vector<Place> m_Path;
     std::vector<Row> m_Rows;

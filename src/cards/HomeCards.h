@@ -70,8 +70,13 @@ public:
     virtual void Place(const FaceFrame& frame) = 0;
     // The device it is of, as it is now.
     virtual void Show([[maybe_unused]] const ThingState& thing, [[maybe_unused]] const Details& details) {}
-    // The colours are others now, or it can be worked again
-    void Rest(bool rests) { m_Rests = rests; }
+    // `rests`: nothing on it does anything. `away`: that is as the home cannot
+    // be reached, and it looks so.
+    void Rest(bool rests, bool away)
+    {
+        m_Rests = rests;
+        m_Away = away;
+    }
 
     // The device it is of, or a room's lights
     std::vector<std::string> ids{};
@@ -96,6 +101,7 @@ protected:
     // "Dial 0 "
     std::string m_Name;
     bool m_Rests = false;
+    bool m_Away = false;
     std::vector<DekiInput::InputCollider*> m_Hits;
 
 private:

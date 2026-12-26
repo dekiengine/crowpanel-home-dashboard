@@ -37,7 +37,7 @@ public:
 
     // A pencil on each, and a tap changes it.
     void ShowEdit(bool edit);
-    // The home cannot be reached: their names are dim.
+    // The home cannot be reached: they are dim.
     void Rest(bool rests);
 
     // The button whose scene ran, or none: a light set by hand since.

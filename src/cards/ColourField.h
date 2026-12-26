@@ -32,6 +32,8 @@ public:
     void Wire(const Parts& parts, std::function<void(const Swatch&)> picked);
     // The colour the light shows; none for one that is off or white.
     void Show(const std::optional<Swatch>& colour);
+    // None can be picked now.
+    void Dim(bool dim);
     // In pixels of the scene
     void SetTall(int tall);
     Deki::Object* Part() const { return m_Part; }

@@ -17,6 +17,11 @@
 namespace Home
 {
 
+namespace
+{
+constexpr std::string_view kNotReached = "Can't reach your home right now";
+}
+
 void SetupPage::Wire(const Parts& parts, const IconArt& art, TouchFeedback& touch, HomeLink& link,
                      const HomeSetup& setup, Gallery& gallery, ArtSettings& artSettings, HomePhotos& photos,
                      ScreenSettings& screen, ThemeChoice& colours, Events events)
@@ -60,6 +65,12 @@ void SetupPage::Begin()
     m_State.rename = [this](std::string entity, std::string now)
     {
         m_Screens.Trouble().clear();
+        if (m_Link->State() != LinkState::Online)
+        {
+            m_Screens.Trouble() = kNotReached;
+            m_Screens.Redraw();
+            return;
+        }
         m_Screens.Type("Name", "Changes its name in Home Assistant",
                        { .text = std::move(now),
                          .capital = true,
@@ -245,9 +256,15 @@ void SetupPage::Update(float seconds, bool network)
     }
     const LinkState link = m_Link->State();
     const bool linked = std::exchange(m_LinkWas, link) != link;
+    if (linked && link == LinkState::Online && m_Screens.Trouble() == kNotReached)
+    {
+        m_Screens.Trouble().clear();
+    }
+    const bool away = m_Events.rests && m_Events.rests();
+    const bool rests = std::exchange(m_State.away, away) != away;
     const size_t warnings = m_Events.warnings().size();
     const bool warned = std::exchange(m_WarningsWere, warnings) != warnings;
-    if ((changed && m_Screens.AtFirst()) || ((changed || linked || warned) && m_Screens.Shown().live))
+    if ((changed && m_Screens.AtFirst()) || ((changed || linked || warned || rests) && m_Screens.Shown().live))
     {
         m_Screens.Redraw();
     }

@@ -38,6 +38,10 @@ public:
     // The same, by itself: it goes back to what Home Assistant says.
     bool Update(float seconds);
 
+    // The home cannot be reached: what it did not answer did not happen, and
+    // nothing waits to be sent. All is shown as Home Assistant said it last.
+    void LetGo();
+
     // Lamps, plugs, fans, thermostats...
     void Switch(const std::vector<std::string>& ids, bool on);
     void SetLevel(const std::vector<std::string>& ids, Level level, float percent);
@@ -84,6 +88,8 @@ private:
     void Go(const std::string& id, float to, ServiceCall call);
     // `change` is what it will be.
     void Hold(const std::string& id, bool quick, const std::function<void(Entity&)>& change);
+    // What was asked did not happen. Whether that changed what is shown.
+    bool TakeBack();
     // What Home Assistant has, of one that is shown otherwise
     const Entity& RealOf(const std::string& id, const Entity& shown) const;
     // Only the last of those with the same key, a few times a second.

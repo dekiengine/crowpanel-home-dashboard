@@ -29,6 +29,10 @@ constexpr auto kTurn = 10ms;
 constexpr auto kQuiet = 15s;
 // No answer to that either: the link is gone
 constexpr auto kGone = 25s;
+// The same while something asked of it is not answered: somebody stands there
+// and waits for the light
+constexpr auto kQuietAsked = 2s;
+constexpr auto kGoneAsked = 6s;
 constexpr auto kEnergyEvery = 5min;
 // Seconds until the next try, after each failure in a row
 constexpr std::array<int, 5> kRetrySeconds{ 1, 2, 4, 8, 15 };
@@ -189,12 +193,14 @@ void HomeLink::AskTime()
 
 bool HomeLink::Call(ServiceCall call)
 {
+    // Under it, as in Lost: one that comes just as the link goes would be kept
+    // for the next
+    const std::lock_guard lock(m_Mutex);
     if (m_State != LinkState::Online)
     {
         m_Dropped = true;
         return false;
     }
-    const std::lock_guard lock(m_Mutex);
     m_Calls.push_back(std::move(call));
     return true;
 }
@@ -360,12 +366,14 @@ void HomeLink::Tend()
         m_HeardAt = now;
         m_Pinged = false;
     }
-    else if (now - m_HeardAt > kGone)
+    else if (const bool asked = m_AskedAt > m_HeardAt; now - (asked ? m_AskedAt : m_HeardAt) > (asked ? kGoneAsked : kGone))
     {
+        // Whoever asked last is told that it did not happen
+        m_Dropped = m_Dropped || asked;
         Lost(LinkState::Unreachable);
         return;
     }
-    else if (now - m_HeardAt > kQuiet && !m_Pinged)
+    else if (now - (asked ? m_AskedAt : m_HeardAt) > (asked ? kQuietAsked : kQuiet) && !m_Pinged)
     {
         m_Pinged = true;
         m_Socket.Ping();
@@ -406,11 +414,12 @@ void HomeLink::Lost(LinkState state)
 {
     m_Socket.Close();
     m_SignedIn = false;
-    m_State = state;
     const int wait = kRetrySeconds[std::min<size_t>(static_cast<size_t>(m_Failures), kRetrySeconds.size() - 1)];
     ++m_Failures;
     m_TryAt = Clock::now() + std::chrono::seconds(wait);
     const std::lock_guard lock(m_Mutex);
+    m_State = state;
+    m_Dropped = m_Dropped || !m_Calls.empty();
     m_Calls.clear();
     m_Note.reset();
     for (const auto& [id, serial] : std::exchange(m_MediaAsked, {}))
@@ -601,6 +610,11 @@ void HomeLink::SendCalls()
     {
         const std::lock_guard lock(m_Mutex);
         calls.swap(m_Calls);
+    }
+    if (!calls.empty() && m_AskedAt <= m_HeardAt)
+    {
+        m_AskedAt = Clock::now();
+        m_Pinged = false;
     }
     for (const ServiceCall& call : calls)
     {

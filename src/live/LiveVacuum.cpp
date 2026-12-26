@@ -11,7 +11,7 @@ namespace Home
 void LiveVacuum::Wire(const Parts& parts, const HomeSetup& setup, HomeLink& link)
 {
     m_Chip =
-        ObjectOf(parts.Button("Robot chip", [this, &link, id = setup.vacuum] { link.Call(TapVacuum(id, m_Vacuum)); }));
+        ObjectOf(parts.HomeButton("Robot chip", [this, &link, id = setup.vacuum] { link.Call(TapVacuum(id, m_Vacuum)); }));
     m_Text = parts.Get<Deki2D::TextComponent>("Robot text");
     m_Icon = parts.Get<Deki2D::SpriteComponent>("Robot chip icon");
     SetShown(m_Chip, false);

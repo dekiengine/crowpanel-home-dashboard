@@ -118,6 +118,12 @@ void LiveTiles::Tap(int tile)
     Dress();
 }
 
+void LiveTiles::LetGo()
+{
+    m_Asking = m_Ran = -1;
+    Dress();
+}
+
 void LiveTiles::Dress()
 {
     m_Things = m_Plain;

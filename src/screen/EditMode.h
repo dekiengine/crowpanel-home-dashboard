@@ -46,6 +46,9 @@ public:
     // What there is to do on the page that shows. `fills`: somebody chooses
     // what is on it; the rooms follow the home by themselves.
     void ShowPage(bool fills);
+    // In place of that for as long as it says something: this lies over the
+    // line at the top, which would.
+    void Say(const std::string& says);
     // The picked room's cover, over the place of its card.
     void ShowRoom(bool show, const std::string& name);
     // How to get here, to somebody new.
@@ -74,6 +77,8 @@ private:
     Deki::Object* m_RoomCover = nullptr;
     Deki::Object* m_Add = nullptr;
     Deki2D::TextComponent* m_Hint = nullptr;
+    bool m_Fills = false;
+    std::string m_Says;
     // The round pencil on the room's cover
     Deki2D::TextComponent* m_RoomName = nullptr;
 };

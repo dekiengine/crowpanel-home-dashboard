@@ -53,7 +53,7 @@ void SceneBar::Wire(const Parts& parts, std::function<void(int)> run)
     for (int s = 0; s < kScenes; ++s)
     {
         const std::string name = std::format("Scene {}", s);
-        m_Buttons[s] = parts.Button(name, [this, run, s]
+        m_Buttons[s] = parts.HomeButton(name, [this, run, s]
                                     {
                                         const bool held = std::exchange(m_Held[s], 0.0f) >= kHoldSeconds;
                                         if (m_Edit && (s >= m_Used || held || m_Editing))
@@ -91,7 +91,7 @@ void SceneBar::Load(const std::vector<std::string>& names)
         m_Suits[s] = used ? IconFor(names[s]) : kPlusIcon;
         if (m_Names[s])
         {
-            m_Names[s]->SetColor(used && !m_Rests ? kText : kDim);
+            m_Names[s]->SetColor(m_Rests ? kDim : used ? kText : kDim);
         }
     }
     ShowIcons();
@@ -116,7 +116,14 @@ void SceneBar::Rest(bool rests)
     {
         if (m_Names[s])
         {
-            m_Names[s]->SetColor(s < m_Used && !rests ? kText : kDim);
+            m_Names[s]->SetColor(rests ? kDim : s < m_Used ? kText : kDim);
+        }
+        for (Deki::Object* o : m_Icons[s])
+        {
+            if (auto* icon = o ? o->GetComponent<Deki2D::SpriteComponent>() : nullptr)
+            {
+                icon->tintColor = rests ? kDim : kTold;
+            }
         }
     }
 }

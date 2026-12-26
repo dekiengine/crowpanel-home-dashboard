@@ -63,20 +63,31 @@ bool LiveThings::Take(const HomeLink::News& news)
     }
     if (news.refused)
     {
-        // It did not happen: the panel shows what is
-        for (auto& [id, held] : m_Held)
-        {
-            m_Shown.insert_or_assign(id, std::move(held.real));
-        }
-        changed |= !m_Held.empty();
-        m_Held.clear();
-        for (auto& [id, real] : m_Travels.Refused())
-        {
-            m_Shown.insert_or_assign(id, std::move(real));
-            changed = true;
-        }
+        changed |= TakeBack();
     }
     return changed;
+}
+
+bool LiveThings::TakeBack()
+{
+    bool changed = !m_Held.empty();
+    for (auto& [id, held] : m_Held)
+    {
+        m_Shown.insert_or_assign(id, std::move(held.real));
+    }
+    m_Held.clear();
+    for (auto& [id, real] : m_Travels.Refused())
+    {
+        m_Shown.insert_or_assign(id, std::move(real));
+        changed = true;
+    }
+    return changed;
+}
+
+void LiveThings::LetGo()
+{
+    m_Dues.clear();
+    TakeBack();
 }
 
 bool LiveThings::Update(float seconds)

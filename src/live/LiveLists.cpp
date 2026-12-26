@@ -47,6 +47,7 @@ void LiveLists::Ask()
     }
     m_Link->Look(m_Which, std::move(ask));
     m_Items.clear();
+    m_Said.clear();
     m_Waiting = true;
     m_Waited = 0.0f;
     m_Failed = false;
@@ -63,7 +64,7 @@ void LiveLists::Take(const HomeLink::News& news)
         }
         m_Waiting = false;
         m_Failed = answer.failed;
-        m_Items = answer.items;
+        m_Items = m_Said = answer.items;
         if (!m_Path.empty() && !answer.title.empty())
         {
             m_Path.back().title = answer.title;
@@ -83,6 +84,15 @@ void LiveLists::Update(float seconds)
     {
         m_Waiting = false;
         m_Failed = true;
+        MakeRows();
+    }
+}
+
+void LiveLists::LetGo()
+{
+    if (m_Kind != ListKind::None)
+    {
+        m_Items = m_Said;
         MakeRows();
     }
 }

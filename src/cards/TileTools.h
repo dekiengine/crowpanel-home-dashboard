@@ -27,6 +27,8 @@ public:
     void Wire(const Parts& parts, Events events);
     // `named`: the picked tile's name is one that can be changed.
     void Show(bool shown, bool picked, bool named);
+    // The home cannot be reached, which has the names.
+    void Rest(bool rests);
 
 private:
     Events m_Events;
@@ -34,6 +36,7 @@ private:
     Deki::Object* m_Buttons = nullptr;
     Deki::Object* m_Hint = nullptr;
     Deki::Object* m_Name = nullptr;
+    Deki2D::TextComponent* m_NameText = nullptr;
 };
 
 }

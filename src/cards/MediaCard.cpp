@@ -35,13 +35,15 @@ void MediaCard::Wire(const Parts& parts, int which, std::function<void(std::stri
     m_Speaker = parts.Get<Deki2D::TextComponent>(name + "speaker");
     m_PlayIcon = parts.Find(name + "play icon");
     m_PauseIcon = parts.Find(name + "pause icon");
+    m_SideIcons = { parts.Get<Deki2D::SpriteComponent>(name + "prev icon"),
+                    parts.Get<Deki2D::SpriteComponent>(name + "next icon") };
     m_Wave = parts.Get<TicksComponent>(name + "wave");
     m_PlainCover = parts.Get<Deki2D::ShapeComponent>(name + "cover none");
     m_OwnCover = parts.Get<Deki2D::SpriteComponent>(name + "cover own");
     m_Controls = parts.Find(name + "controls");
-    m_Back = ObjectOf(parts.Button(name + "prev", [this] { m_Command("media_previous_track"); }));
-    m_PlayButton = ObjectOf(parts.Button(name + "play", [this] { Play(!m_Playing); }));
-    m_Skip = ObjectOf(parts.Button(name + "next", [this] { m_Command("media_next_track"); }));
+    m_Back = ObjectOf(parts.HomeButton(name + "prev", [this] { m_Command("media_previous_track"); }));
+    m_PlayButton = ObjectOf(parts.HomeButton(name + "play", [this] { Play(!m_Playing); }));
+    m_Skip = ObjectOf(parts.HomeButton(name + "next", [this] { m_Command("media_next_track"); }));
     const std::array buttons{ m_Back, m_PlayButton, m_Skip };
     for (size_t i = 0; i < buttons.size(); ++i)
     {
@@ -156,6 +158,36 @@ void MediaCard::Play(bool play)
     m_Command(play ? "media_play" : "media_pause");
     m_Playing = play;
     ShowPlaying();
+}
+
+void MediaCard::Rest(bool rests)
+{
+    if (auto* play = m_PlayButton ? m_PlayButton->GetComponent<Deki2D::ShapeComponent>() : nullptr)
+    {
+        play->color = rests ? kTrack : kAccent;
+    }
+    for (Deki::Object* o : { m_PlayIcon, m_PauseIcon })
+    {
+        if (auto* icon = o ? o->GetComponent<Deki2D::SpriteComponent>() : nullptr)
+        {
+            icon->tintColor = rests ? kDim : kDarkText;
+        }
+    }
+    for (Deki2D::SpriteComponent* icon : m_SideIcons)
+    {
+        if (icon)
+        {
+            icon->tintColor = rests ? kDim : kText;
+        }
+    }
+    if (m_Wave)
+    {
+        m_Wave->away = rests;
+    }
+    if (m_Title)
+    {
+        m_Title->SetColor(rests ? kDim : kText);
+    }
 }
 
 void MediaCard::ShowPlaying()

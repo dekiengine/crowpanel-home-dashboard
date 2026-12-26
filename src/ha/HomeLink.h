@@ -253,6 +253,8 @@ private:
     int m_DayHour = 0;
     Clock::time_point m_TryAt{};
     Clock::time_point m_HeardAt{};
+    // The first thing asked of it since it was last heard
+    Clock::time_point m_AskedAt{};
     Clock::time_point m_EnergyAt{};
     bool m_Pinged = false;
     int m_Failures = 0;

@@ -28,6 +28,8 @@ public:
     // Whether something shown changed by itself.
     bool Update(float seconds);
     void Tap(int tile);
+    // The home cannot be reached: none waits for its second tap any more.
+    void LetGo();
 
     const std::vector<Spot>& Spots() const { return m_Spots; }
     const std::vector<ThingState>& Things() const { return m_Things; }

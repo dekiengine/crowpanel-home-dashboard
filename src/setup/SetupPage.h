@@ -59,6 +59,8 @@ public:
         std::function<const std::vector<std::string>&()> waiting;
         // Somebody saw those, and placed the ones they wanted
         std::function<void()> seen;
+        // The panel shows how the home was: it cannot be reached
+        std::function<bool()> rests;
         // Water, smoke or gas somebody saw, and that goes on
         std::function<std::vector<Warning>()> warnings;
         // That again, over the whole screen

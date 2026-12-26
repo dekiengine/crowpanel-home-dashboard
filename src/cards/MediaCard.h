@@ -59,6 +59,8 @@ public:
     // The side of the cover, in pixels, as there is room for it
     int CoverSide() const { return m_CoverSide; }
     void Update(float seconds);
+    // The home cannot be reached: its buttons do nothing, and look so.
+    void Rest(bool rests);
     // What takes a touch on it
     const std::array<DekiInput::InputCollider*, 3>& Hits() const { return m_Hits; }
 
@@ -87,6 +89,8 @@ private:
     Deki::Object* m_Skip = nullptr;
     Deki::Object* m_PlayButton = nullptr;
     std::array<DekiInput::InputCollider*, 3> m_Hits{};
+    // Those of the buttons beside the one that plays
+    std::array<Deki2D::SpriteComponent*, 2> m_SideIcons{};
     std::function<void(std::string_view)> m_Command;
 
     // The track's length in seconds, 0 when nobody says

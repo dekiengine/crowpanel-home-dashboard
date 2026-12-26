@@ -78,6 +78,7 @@ void LiveHome::Start(const Parts& parts, const Panel& panel, HomeLink& link, con
     m_Setup.token.clear();
     m_Link = &link;
     m_Panel.emplace(panel);
+    panel.gate.OnTouch([this] { m_Reach.Tell(); });
     m_Changed = std::move(changed);
 
     panel.house.Load(setup.rooms);
@@ -177,6 +178,10 @@ Details LiveHome::DetailsFor(int tile) const
 
 void LiveHome::Settle(int tile)
 {
+    if (!Gets())
+    {
+        return;
+    }
     m_Things.Settle(Spots()[static_cast<size_t>(tile)].ids.front());
     Changed();
 }
@@ -383,6 +388,7 @@ void LiveHome::Update(float seconds, const HomeLink::News* news, bool network, c
     {
         m_Reach.Tell();
     }
+    MindGate();
     if (m_Reach.Rests() != m_Resting)
     {
         Rest(m_Reach.Rests());
@@ -546,6 +552,25 @@ void LiveHome::ShowNotice()
     else
     {
         header.SetNotice({});
+    }
+}
+
+void LiveHome::MindGate()
+{
+    HomeGate& gate = m_Panel->gate;
+    gate.Update();
+    if (const bool shut = !m_Reach.Here(); shut != gate.IsShut())
+    {
+        // A finger that is on one is let go of by this
+        gate.Shut(shut);
+        m_Things.LetGo();
+        m_Tiles.LetGo();
+        m_Lists.LetGo();
+        m_Todo.LetGo();
+        m_DoorAsks = 0.0f;
+        m_Faces.ShowAnew();
+        Changed();
+        m_Moved();
     }
 }
 

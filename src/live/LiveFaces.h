@@ -50,6 +50,8 @@ public:
     void End();
     // That tile is of something else from now on.
     void Leave(const Deki::Object* tile);
+    // All of them as they are, wherever a finger left something.
+    void ShowAnew();
     // The finger on them is somebody else's now.
     void CancelInput();
 

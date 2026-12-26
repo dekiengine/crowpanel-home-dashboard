@@ -206,8 +206,15 @@ void TileSide::Watch(int tile)
     LieOver(false);
 }
 
+void TileSide::Renew()
+{
+    m_Inspector.Renew();
+    Refresh();
+}
+
 void TileSide::Refresh()
 {
+    m_Tools.Rest(m_Needs.live.Rests());
     if (const int tile = m_Needs.board.Picked(); tile >= 0 && !m_Needs.editing())
     {
         m_Inspector.Refresh(m_Needs.live.Tiles()[tile], m_Needs.live.DetailsFor(tile));

@@ -124,6 +124,9 @@ private:
     void ShowBoard();
     float ScreenTarget() const;
 
+    // Before all that has something at it
+    Home::HomeGate m_Gate;
+
     // The house.
     Home::House m_House;
     // There is a home set up

@@ -28,16 +28,17 @@ void PlaceScreens::ShowPlaces(SetupView& view, const ListedDevice& device, size_
     const std::string id(device.id);
     view.title = "Where should it show?";
     view.leaves = true;
-    view.note = [name] { return name; };
+    view.live = true;
+    view.note = [this, name] { return m_Screens.Trouble().empty() ? name : m_Screens.Trouble(); };
 
     std::vector<SetupLine> lines;
     if (m_State.rename)
     {
         lines.push_back({ .row = { .icon = "pencil",
                                    .name = "Name",
-                                   .note = "Changes its name in Home Assistant",
+                                   .note = m_State.RenameNote(),
                                    .value = name,
-                                   .end = SetupRow::End::Open },
+                                   .end = m_State.away ? SetupRow::End::None : SetupRow::End::Open },
                           .tap = [this, id, name](RowTap) { m_State.rename(id, name); } });
     }
     // `add` puts it there; without one there is a reason in `value`
