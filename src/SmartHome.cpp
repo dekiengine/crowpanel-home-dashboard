@@ -771,7 +771,8 @@ void SmartHome::UpdateHome(float seconds, const HomeLink::News* news)
     }
     // Not while somebody is at it: three seconds after the last touch
     m_Watch.Update(seconds, news, m_SetupPage.IsOpen() || m_SceneKeeper.IsOpen() || m_Idle < 3.0f);
-    m_Live.Stills().Hold(m_Edit.On() || m_Touching);
+    // Nor under the weather page, which moves itself
+    m_Live.Stills().Hold(m_Edit.On() || m_Touching || m_WeatherPage.IsOpen());
     m_Live.Update(seconds, news, m_WifiPage.IsOnline(), m_Clock);
     m_Board.Rest(m_Live.Rests());
     if (m_ArtScreen.IsUp() || m_Pages.SetupWanted() || m_Pages.WifiWanted())
