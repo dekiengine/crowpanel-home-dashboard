@@ -13,13 +13,13 @@
       "version": "0.60.0"
     },
     "deki-display": {
-      "version": "0.70.0"
+      "version": "0.71.0"
     },
     "deki-elecrow-boards": {
       "version": "0.70.0"
     },
     "deki-esp32-integration": {
-      "version": "0.70.0"
+      "version": "0.71.0"
     },
     "deki-gpio": {
       "version": "0.60.0"
@@ -40,7 +40,7 @@
       "version": "0.70.0"
     },
     "deki-rendering": {
-      "version": "0.70.0"
+      "version": "0.71.0"
     },
     "deki-sdcard": {
       "version": "0.60.0"

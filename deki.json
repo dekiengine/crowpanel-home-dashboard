@@ -1,7 +1,7 @@
 {
   "activePlatformId": "elecrow_crowpanel_advanced_9_p4",
   "engine": "deki",
-  "engineVersion": "0.70.0",
+  "engineVersion": "0.71.0",
   "forceIncludeGuids": [
     "a415cbe1-6893-dda6-9210-20eee99ce285",
     "d4660631-f260-0805-69d0-0a6a331b5f12",

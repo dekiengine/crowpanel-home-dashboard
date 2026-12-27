@@ -49,9 +49,10 @@
       "source": "custom"
     },
     "deki-display": {
-      "commit": "351d107468b0905daa85063825cf52621d1880c2",
+      "commit": "8e11e4c9b30827257c338a50fac86fc8b720485b",
+      "description": "Deki's own display library: panel controllers on SPI, quad SPI or 8- and 16-bit parallel buses, touch controllers, and frames that never tear",
       "displayName": "deki-display",
-      "installedVersion": "0.70.0",
+      "installedVersion": "0.71.0",
       "name": "deki-display",
       "packageType": "deki_package",
       "requires": [
@@ -61,7 +62,8 @@
         "deki-input",
         "deki-rendering"
       ],
-      "source": "custom"
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-display"
     },
     "deki-elecrow-boards": {
       "commit": "a78e6728a01eb045648a825e50f5a8eb2badad20",
@@ -83,9 +85,10 @@
       "source": "custom"
     },
     "deki-esp32-integration": {
-      "commit": "afeb59dbada83171aa008489735c16289dbc03ca",
+      "commit": "9675b4b757103f63e3b1684344a7780d9e0ee5ed",
+      "description": "ESP32 memory, filesystem, serial, and SD card providers",
       "displayName": "deki-esp32-integration",
-      "installedVersion": "0.70.0",
+      "installedVersion": "0.71.0",
       "name": "deki-esp32-integration",
       "packageType": "deki_package",
       "requires": [
@@ -100,7 +103,8 @@
         "deki-rendering"
       ],
       "resolvedBy": "deki-elecrow-boards",
-      "source": "custom"
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-esp32-integration"
     },
     "deki-gpio": {
       "commit": "0d6a46b8d3301dbd0b1681ebe7d60efb70ada91a",
@@ -156,13 +160,15 @@
       "source": "custom"
     },
     "deki-rendering": {
-      "commit": "d2810f8042660145eaf791aa3e43687f81645e91",
+      "commit": "f2c61bdb72ce8db8592b4601e98195e39a3b641a",
+      "description": "Core rendering system with camera and renderer components",
       "displayName": "deki-rendering",
-      "installedVersion": "0.70.0",
+      "installedVersion": "0.71.0",
       "name": "deki-rendering",
       "packageType": "deki_package",
       "resolvedBy": "deki-2d",
-      "source": "custom"
+      "source": "custom",
+      "url": "https://github.com/dekiengine/deki-rendering"
     },
     "deki-sdcard": {
       "commit": "7f5ceb08c844b822e679810b4e0b69c928761de7",
